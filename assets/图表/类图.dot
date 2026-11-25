@@ -1,0 +1,27 @@
+digraph G {
+graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.6", fontname="PingFang SC", fontsize=18];
+node [shape=box, style="rounded,filled", fillcolor="#F1F7F8", color="#537B82", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
+edge [fontname="PingFang SC", fontsize=12, color="#536476", arrowsize=0.7];
+
+ node [shape=record,style=filled,fontsize=13];
+ User[label="{{User|id; username; passwordHash\lrole; status; pointsBalance\l|canPublish(); ban(); unban()\l}}"];
+ Session[label="{{Session|idHash; userId; expiresAt; revokedAt\l|isValid(); revoke()\l}}"];
+ Board[label="{{Board|id; name; description\l|listPublishedPosts()\l}}"];
+ Post[label="{{Post|id; authorId; boardId; title; body\lanonymous; status; createdAt; nextFloor\l|publish(); softDelete(); allocateFloor()\l}}"];
+ Reply[label="{{Reply|id; postId; authorId; quoteReplyId?\lfloorNo; body; status; createdAt\l|publish(); softDelete(); quotePreview()\l}}"];
+ PointEntry[label="{{PointEntry|id; userId; sourceType; sourceId\ldelta; eventKey; reversesEntryId?; createdAt\l|award(); reverseOnce()\l}}"];
+ AuditLog[label="{{AuditLog|id; operatorId; action; targetType\ltargetId; reason; createdAt\l|append()\l}}"];
+ Receipt[label="{{OperationReceipt|id; userId; operation; requestKey\lpayloadHash; resultId; createdAt\l|matchPayload(); findResult()\l}}"];
+ edge [dir=none,labeldistance=2.3];
+ User -> Session [taillabel="1",headlabel="0..*",label="会话"];
+ User -> Post [taillabel="1",headlabel="0..*",label="内部作者"];
+ User -> Reply [taillabel="1",headlabel="0..*",label="作者"];
+ Board -> Post [taillabel="1",headlabel="0..*",label="所属版块"];
+ Post -> Reply [taillabel="1",headlabel="0..*",label="所属帖子"];
+ Reply -> Reply [taillabel="0..*",headlabel="0..1",label="同帖引用目标"];
+ User -> PointEntry [taillabel="1",headlabel="0..*",label="积分流水"];
+ PointEntry -> PointEntry [taillabel="0..1",headlabel="0..1",label="冲正对应原奖励"];
+ User -> AuditLog [taillabel="1",headlabel="0..*",label="操作人"];
+ User -> Receipt [taillabel="1",headlabel="0..*",label="成功请求凭据"];
+
+}
