@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>回声 ECHO · 校园 BBS 原型</title>
+  <style>
+    :root { color-scheme: light; --paper:#f3f0e7; --ink:#183d33; --accent:#dc502d; --line:#b7bcaa; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:"PingFang SC","Microsoft YaHei",sans-serif; }
+    .gallery { max-width:1480px; margin:auto; padding:34px 32px 22px; }
+    .masthead { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; padding-bottom:24px; border-bottom:2px solid var(--ink); }
+    .eyebrow { margin:0 0 12px; font:12px Georgia,serif; letter-spacing:3px; }
+    h1 { margin:0; font:600 clamp(25px,3.2vw,40px)/1.25 "Songti SC","Noto Serif CJK SC",serif; }
+    .intro { margin:12px 0 0; color:#62705f; font-size:14px; line-height:1.6; }
+    .edition { flex-shrink:0; text-align:right; font:14px/1.8 Georgia,serif; letter-spacing:1px; }
+    .toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:20px 0; }
+    nav { display:flex; flex-wrap:wrap; gap:8px; }
+    button { border:1px solid var(--line); background:transparent; color:var(--ink); padding:12px 21px; border-radius:3px; cursor:pointer; font-family:inherit; font-size:15px; font-weight:500; }
+    button span { margin-right:10px; font:italic 15px Georgia,serif; opacity:.65; }
+    button:hover { background:#e6e7d9; }
+    button[aria-selected="true"] { color:#fff9e9; background:var(--ink); border-color:var(--ink); }
+    button:focus-visible, a:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
+    a { color:var(--ink); text-underline-offset:4px; }
+    .original { flex-shrink:0; font-size:13px; }
+    figure { margin:0; }
+    .canvas { background:#f6f2e9; border:1px solid #c7c5b6; box-shadow:0 10px 30px #183d3310; }
+    img { display:block; width:100%; height:auto; aspect-ratio:3/2; object-fit:contain; }
+    figcaption { display:flex; justify-content:space-between; gap:18px; margin-top:16px; font-size:13px; line-height:1.7; }
+    #caption { margin:0; color:#5b6b59; }
+    .index { white-space:nowrap; font:16px Georgia,serif; }
+    footer { margin-top:26px; padding-top:14px; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:20px; color:#667160; font-size:12px; line-height:1.7; }
+    @media(max-width:650px) {
+      .gallery { padding:24px 14px 16px; }
+      .edition { display:none; }
+      .toolbar { align-items:flex-start; flex-direction:column; gap:12px; }
+      nav { width:100%; }
+      button { padding:10px 12px; flex:1; font-size:13px; }
+      button span { margin-right:5px; }
+      figcaption, footer { flex-direction:column; gap:8px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="gallery">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">ECHO CAMPUS / INTERFACE STUDIES</p>
+        <h1>回声 · 三个校园场景</h1>
+        <p class="intro">从浏览到讨论，再写下自己的想法。</p>
+      </div>
+      <div class="edition">CAMPUS BBS<br>VOL. 01 / 2026</div>
+    </header>
+    <div class="toolbar">
+      <nav role="tablist" aria-label="选择原型场景">
+        <button id="tab-home" role="tab" aria-controls="scene-panel" aria-selected="true" data-scene="home"><span>01</span>论坛首页</button>
+        <button id="tab-thread" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="thread"><span>02</span>帖子详情</button>
+        <button id="tab-compose" role="tab" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-scene="compose"><span>03</span>发布帖子</button>
+      </nav>
+      <a class="original" id="original" href="首页.png" target="_blank" rel="noopener">放大查看 ↗</a>
+    </div>
+    <figure id="scene-panel" role="tabpanel" aria-labelledby="tab-home">
+      <div class="canvas"><img id="screen" src="首页.png" width="1536" height="1024" alt="论坛首页：校园插画、讨论版块、最新帖子与十大热门"></div>
+      <figcaption><p id="caption">01 / 浏览 · 在版块、最新讨论和热门话题之间发现校园生活。</p><span id="page-index" class="index">01 / 03</span></figcaption>
+    </figure>
+    <footer>
+      <span>静态界面示意 · 页面中的人物、帖子与数据均为示例。</span>
+      <a href="../../需求分析.md#9-ui-原型">查看原型说明 ↗</a>
+    </footer>
+  </main>
+  <script>
+    const scenes = {
+      home: { file:'首页.png', alt:'论坛首页：校园插画、讨论版块、最新帖子与十大热门', caption:'01 / 浏览 · 在版块、最新讨论和热门话题之间发现校园生活。', page:'01' },
+      thread: { file:'帖子详情.png', alt:'帖子详情：阅读正文与楼层回复，引用已有回复并参与讨论', caption:'02 / 参与 · 阅读正文与回复，引用一段话，让讨论继续。', page:'02' },
+      compose: { file:'发布帖子.png', alt:'发布帖子：选择版块、填写标题和正文，并设置匿名发布', caption:'03 / 表达 · 选择版块、写下内容，以自己的名字或匿名发布。', page:'03' }
+    };
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const legacy = { UI02:'home', UI03:'thread', UI04:'compose' };
+    function showScene(requested, focus=false) {
+      const key = scenes[requested] ? requested : legacy[requested] || 'home';
+      const scene = scenes[key];
+      tabs.forEach(tab => {
+        const active = tab.dataset.scene === key;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        if (active && focus) tab.focus();
+      });
+      const screen = document.querySelector('#screen');
+      screen.src = scene.file;
+      screen.alt = scene.alt;
+      document.querySelector('#scene-panel').setAttribute('aria-labelledby', 'tab-' + key);
+      document.querySelector('#caption').textContent = scene.caption;
+      document.querySelector('#page-index').textContent = scene.page + ' / 03';
+      document.querySelector('#original').href = scene.file;
+      history.replaceState(null, '', '#' + key);
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => showScene(tab.dataset.scene));
+      tab.addEventListener('keydown', event => {
+        let next;
+        if (event.key === 'ArrowRight') next = (i + 1) % tabs.length;
+        if (event.key === 'ArrowLeft') next = (i + tabs.length - 1) % tabs.length;
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = tabs.length - 1;
+        if (next !== undefined) { event.preventDefault(); showScene(tabs[next].dataset.scene, true); }
+      });
+    });
+    addEventListener('hashchange', () => showScene(location.hash.slice(1)));
+    showScene(location.hash.slice(1));
+  </script>
+</body>
+</html>
