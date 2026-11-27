@@ -1,0 +1,13 @@
+digraph G {
+graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.6", fontname="PingFang SC", fontsize=18];
+node [shape=box, style="rounded,filled", fillcolor="#F1F7F8", color="#537B82", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
+edge [fontname="PingFang SC", fontsize=12, color="#536476", arrowsize=0.7];
+
+ start[shape=circle,label="",fillcolor="#183A4B",width=.15];pub[label="PUBLISHED\n已发布"];deleted[label="DELETED\n已软删除，不可恢复"];
+ start->pub[label="发布事务成功\n/ 内容＋奖励一起提交"];
+ pub->deleted[label="删除 [作者/管理员且条件满足]\n/ 软删除＋原奖励冲正（管理员另审计）"];
+ pub->pub[label="非法删除 / 拒绝\n事务失败 / 回滚"];
+ deleted->deleted[label="重复删除 / 不再冲正\n公开读取、回复、编辑、恢复 / 拒绝"];
+ note[shape=note,fillcolor="#FFF4DC",label="帖子删除：回复记录状态不变，但公开隐藏\n仅冲正帖子奖励，不冲正历史回复奖励\n回复单独删除：要求父帖有效\n未提交输入不属于持久化状态"];pub->note[style=dotted,arrowhead=none];
+
+}

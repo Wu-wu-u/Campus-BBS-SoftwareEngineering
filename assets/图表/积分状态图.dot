@@ -1,0 +1,13 @@
+digraph G {
+graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.6", fontname="PingFang SC", fontsize=18];
+node [shape=box, style="rounded,filled", fillcolor="#F1F7F8", color="#537B82", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
+edge [fontname="PingFang SC", fontsize=12, color="#536476", arrowsize=0.7];
+
+ start[shape=circle,label="",fillcolor="#183A4B",width=.15];award[label="AWARDED\n奖励已入账"];reverse[label="REVERSED\n该奖励已被冲正"];
+ start->award[label="发布事务提交 / +2 或 +1"];
+ award->reverse[label="对应内容首次删除提交\n/ 新增等额负流水，引用原奖励"];
+ award->award[label="发布请求重试 / 无新流水\n删除事务失败 / 保持原状态"];
+ reverse->reverse[label="重复删除 / 无新流水"];
+ note[shape=note,fillcolor="#FFF4DC",label="状态由流水推导，不额外维护冲突字段\n每个原奖励最多一笔冲正\n删帖不冲正其历史回复奖励"];award->note[style=dotted,arrowhead=none];
+
+}
