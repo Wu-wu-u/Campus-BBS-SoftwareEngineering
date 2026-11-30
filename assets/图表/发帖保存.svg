@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, PingFang SC" font-size="28">
+
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#356C9B"/></marker></defs>
+<rect id="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<g id="header"><text x="56" y="96" font-family="Times New Roman, Songti SC" font-size="36" font-weight="bold" fill="#17365D">发帖保存</text><line x1="56" y1="116" x2="1224" y2="116" stroke="#D7DFE8"/></g>
+<g id="sequence-diagram">
+<rect x="74" y="146" width="212" height="50" fill="#F1F5F9" stroke="#356C9B"/><text x="180" y="179" text-anchor="middle" font-size="24" fill="#17365D">浏览器</text><rect x="534" y="146" width="212" height="50" fill="#F1F5F9" stroke="#356C9B"/><text x="640" y="179" text-anchor="middle" font-size="24" fill="#17365D">应用服务</text><rect x="994" y="146" width="212" height="50" fill="#F1F5F9" stroke="#356C9B"/><text x="1100" y="179" text-anchor="middle" font-size="24" fill="#17365D">数据库</text>
+<rect x="458" y="408" width="748" height="210" fill="#F1F5F9" stroke="#D7DFE8"/>
+<line x1="180" y1="196" x2="180" y2="680" stroke="#66758A" stroke-dasharray="5 4"/><line x1="640" y1="196" x2="640" y2="680" stroke="#66758A" stroke-dasharray="5 4"/><line x1="1100" y1="196" x2="1100" y2="680" stroke="#66758A" stroke-dasharray="5 4"/>
+<line x1="180" y1="240" x2="638" y2="240" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="410" y="224" text-anchor="middle" font-size="22" fill="#253449">提交内容与请求标识</text>
+<rect x="534" y="262" width="212" height="40" fill="#FFFFFF" stroke="#356C9B"/><text x="640" y="289" text-anchor="middle" font-size="20" fill="#253449">校验登录与输入</text>
+<line x1="640" y1="334" x2="1098" y2="334" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="870" y="320" text-anchor="middle" font-size="22" fill="#253449">查询成功记录</text>
+<line x1="1100" y1="382" x2="642" y2="382" stroke="#356C9B" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrow)"/><text x="870" y="366" text-anchor="middle" font-size="20" fill="#253449">未处理：进入发布事务</text>
+<text x="478" y="438" font-size="20" font-weight="bold" fill="#2D7A78">新请求 · 同一事务</text>
+<line x1="640" y1="476" x2="1098" y2="476" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="870" y="462" text-anchor="middle" font-size="20" fill="#253449">锁账号，重查请求和封禁状态</text>
+<line x1="640" y1="530" x2="1098" y2="530" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="870" y="516" text-anchor="middle" font-size="20" fill="#253449">保存帖子 + 2分奖励 + 成功记录</text>
+<line x1="1100" y1="584" x2="642" y2="584" stroke="#356C9B" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrow)"/><text x="870" y="570" text-anchor="middle" font-size="20" fill="#253449">全部成功：提交；任一步失败：回滚</text>
+<line x1="640" y1="660" x2="182" y2="660" stroke="#356C9B" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrow)"/><text x="410" y="642" text-anchor="middle" font-size="20" fill="#253449">返回当前结果；失败时保留输入</text>
+</g>
+</svg>

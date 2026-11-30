@@ -1,7 +1,7 @@
 digraph G {
 graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.6", fontname="PingFang SC", fontsize=18];
-node [shape=box, style="rounded,filled", fillcolor="#F1F7F8", color="#537B82", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
-edge [fontname="PingFang SC", fontsize=12, color="#536476", arrowsize=0.7];
+node [shape=box, style="rounded,filled", fillcolor="#F1F5F9", color="#356C9B", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
+edge [fontname="PingFang SC", fontsize=12, color="#66758A", arrowsize=0.7];
 
  node [shape=record,style=filled,fontsize=13];
  User[label="{{User|id; username; passwordHash\lrole; status; pointsBalance\l|canPublish(); ban(); unban()\l}}"];
@@ -16,12 +16,12 @@ edge [fontname="PingFang SC", fontsize=12, color="#536476", arrowsize=0.7];
  User -> Session [taillabel="1",headlabel="0..*",label="会话"];
  User -> Post [taillabel="1",headlabel="0..*",label="内部作者"];
  User -> Reply [taillabel="1",headlabel="0..*",label="作者"];
- Board -> Post [taillabel="1",headlabel="0..*",label="所属版块"];
+ Board -> Post [taillabel="1",headlabel="0..*",label="所属板块"];
  Post -> Reply [taillabel="1",headlabel="0..*",label="所属帖子"];
  Reply -> Reply [taillabel="0..*",headlabel="0..1",label="同帖引用目标"];
  User -> PointEntry [taillabel="1",headlabel="0..*",label="积分流水"];
- PointEntry -> PointEntry [taillabel="0..1",headlabel="0..1",label="冲正对应原奖励"];
+ PointEntry -> PointEntry [taillabel="0..1",headlabel="0..1",label="扣回对应原奖励"];
  User -> AuditLog [taillabel="1",headlabel="0..*",label="操作人"];
- User -> Receipt [taillabel="1",headlabel="0..*",label="成功请求凭据"];
+ User -> Receipt [taillabel="1",headlabel="0..*",label="操作回执"];
 
 }

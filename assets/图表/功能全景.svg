@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, PingFang SC" font-size="28">
+
+<rect id="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<g id="header"><text x="56" y="96" font-family="Times New Roman, Songti SC" font-size="36" font-weight="bold" fill="#17365D">项目范围</text><line x1="56" y1="116" x2="1224" y2="116" stroke="#D7DFE8"/></g>
+<g id="priority-key"><text x="56" y="163" font-size="22" font-weight="bold" fill="#17365D">核心功能</text><text x="224" y="163" font-size="22" fill="#356C9B">基础功能</text><text x="392" y="163" font-size="22" fill="#66758A">扩展方向</text></g>
+<g id="feature-map">
+<line x1="552" y1="350" x2="420" y2="330" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="420" y1="330" x2="358" y2="214" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="420" y1="330" x2="358" y2="274" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="420" y1="330" x2="358" y2="330" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="420" y1="330" x2="358" y2="390" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="420" y1="330" x2="320" y2="430" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="728" y1="350" x2="850" y2="282" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="850" y1="282" x2="904" y2="214" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="850" y1="282" x2="904" y2="272" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="850" y1="282" x2="904" y2="330" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="594" y1="424" x2="590" y2="480" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="590" y1="480" x2="556" y2="520" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="590" y1="480" x2="470" y2="568" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="590" y1="480" x2="510" y2="612" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="712" y1="402" x2="816" y2="490" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="816" y1="490" x2="852" y2="520" stroke="#D7DFE8" stroke-width="2"/>
+<line x1="816" y1="490" x2="852" y2="576" stroke="#D7DFE8" stroke-width="2"/>
+<circle cx="640" cy="350" r="88" fill="#F1F5F9" stroke="#17365D" stroke-width="2"/>
+<text x="640" y="362" text-anchor="middle" font-size="32" font-weight="bold" fill="#17365D">校园BBS</text>
+<text x="88" y="224" font-size="34" font-weight="bold" fill="#17365D">匿名发帖</text>
+<text x="88" y="284" font-size="34" font-weight="bold" fill="#17365D">引用回复</text>
+<text x="88" y="340" font-size="28" fill="#356C9B">帖子与回复</text>
+<text x="88" y="398" font-size="22" fill="#66758A">图片上传 · 富文本</text>
+<text x="88" y="438" font-size="22" fill="#66758A">私信 · 通知</text>
+<text x="930" y="224" font-size="34" font-weight="bold" fill="#17365D">十大热门</text>
+<text x="930" y="282" font-size="28" fill="#356C9B">预置板块</text>
+<text x="930" y="340" font-size="22" fill="#66758A">搜索 · 板块管理</text>
+<text x="332" y="532" font-size="34" font-weight="bold" fill="#17365D">封禁 / 解禁</text>
+<text x="332" y="578" font-size="28" fill="#356C9B">本地账号</text>
+<text x="332" y="622" font-size="22" fill="#66758A">统一身份认证</text>
+<text x="876" y="532" font-size="34" font-weight="bold" fill="#17365D">积分</text>
+<text x="876" y="584" font-size="22" fill="#66758A">积分兑换</text>
+</g>
+</svg>

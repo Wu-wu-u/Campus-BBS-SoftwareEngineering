@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, PingFang SC" font-size="28">
+
+<rect id="background" x="-3.249" y="-2.166" width="1280" height="720" fill="#FFFFFF"/>
+<g id="header"><text x="56" y="96" font-family="Times New Roman, Songti SC" font-size="36" font-weight="bold" fill="#17365D">阶段交付</text><line x1="56" y1="116" x2="1224" y2="116" stroke="#D7DFE8"/></g>
+<g id="delivery-chain"><line x1="112" y1="246" x2="1140" y2="246" stroke="#D7DFE8" stroke-width="3"/><circle cx="112" cy="246" r="9" fill="#17365D"/><circle cx="368" cy="246" r="9" fill="#356C9B"/><circle cx="624" cy="246" r="9" fill="#356C9B"/><circle cx="880" cy="246" r="9" fill="#356C9B"/><circle cx="1140" cy="246" r="9" fill="#2D7A78"/>
+<text x="56" y="212" font-size="24" fill="#17365D">需求与计划</text><text x="312" y="212" font-size="24" fill="#17365D">基础功能</text><text x="568" y="212" font-size="24" fill="#17365D">功能接通</text><text x="824" y="212" font-size="24" fill="#17365D">测试修错</text><text x="1084" y="212" font-size="24" fill="#2D7A78">整理提交</text>
+<text x="312" y="304" font-size="24" fill="#253449"><tspan x="312">能登录、发帖</tspan><tspan x="312" dy="38">能正确计分</tspan></text><text x="568" y="304" font-size="24" fill="#253449"><tspan x="568">各模块接通</tspan><tspan x="568" dy="38">一起运行</tspan></text><text x="824" y="304" font-size="24" fill="#253449"><tspan x="824">测试记录</tspan><tspan x="824" dy="38">修好发现的问题</tspan></text><text x="1084" y="304" font-size="24" fill="#253449"><tspan x="1084">代码、文档</tspan><tspan x="1084" dy="38">部署与归档</tspan></text>
+<text x="568" y="418" font-size="20" fill="#66758A">开发暂定四周，分阶段完成。</text></g>
+<g id="quality-loop"><rect x="56" y="490" width="1168" height="98" fill="#F1F5F9"/><text x="80" y="527" font-size="20" fill="#66758A">任务检查流程</text><text x="80" y="568" font-size="28" fill="#17365D">弄清要求 → 完成并自查 → 互相检查 → 合并后验证</text></g>
+<g id="evidence"/>
+</svg>

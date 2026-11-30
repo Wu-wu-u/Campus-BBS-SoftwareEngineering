@@ -1,0 +1,25 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, PingFang SC" font-size="28">
+
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#356C9B"/></marker></defs>
+<rect id="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<g id="header"><text x="56" y="96" font-family="Times New Roman, Songti SC" font-size="36" font-weight="bold" fill="#17365D">发帖流程</text><line x1="56" y1="116" x2="1224" y2="116" stroke="#D7DFE8"/></g>
+<g id="activity-diagram">
+<circle cx="640" cy="151" r="8" fill="#17365D"/><line x1="640" y1="159" x2="640" y2="176" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="486" y="178" width="308" height="60" rx="12" fill="#F1F5F9" stroke="#356C9B" stroke-width="2"/><text x="640" y="202" text-anchor="middle" font-size="22" fill="#253449"><tspan x="640">填写内容，可选匿名</tspan><tspan x="640" dy="27">提交内容与请求标识</tspan></text>
+<line x1="640" y1="238" x2="640" y2="258" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/>
+<g id="activity-validation" fill="#F1F5F9" stroke="#356C9B" stroke-width="2"><path d="M 530 308 L 640 260 L 750 308 L 640 356 Z"/></g>
+<text x="640" y="302" text-anchor="middle" font-size="20" fill="#253449"><tspan x="640">会话和输入</tspan><tspan x="640" dy="24">是否有效？</tspan></text>
+<line x1="530" y1="308" x2="388" y2="308" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="450" y="291" font-size="20" fill="#66758A">否</text>
+<rect x="96" y="276" width="290" height="64" rx="10" fill="#F1F5F9" stroke="#356C9B"/><text x="241" y="302" text-anchor="middle" font-size="20" fill="#253449"><tspan x="241">提示权限或输入错误</tspan><tspan x="241" dy="27">保留填写内容</tspan></text><line x1="241" y1="340" x2="241" y2="366" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><circle cx="241" cy="380" r="12" fill="#FFFFFF" stroke="#17365D" stroke-width="2"/><circle cx="241" cy="380" r="7" fill="#17365D"/>
+<line x1="640" y1="356" x2="640" y2="388" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="658" y="378" font-size="20" fill="#66758A">是</text>
+<g id="activity-receipt" fill="#F1F5F9" stroke="#356C9B" stroke-width="2"><path d="M 530 440 L 640 390 L 750 440 L 640 490 Z"/></g>
+<text x="640" y="434" text-anchor="middle" font-size="20" fill="#253449"><tspan x="640">请求标识</tspan><tspan x="640" dy="24">是否已处理？</tspan></text>
+<line x1="530" y1="440" x2="388" y2="440" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="396" y="423" font-size="18" fill="#66758A">同号异内容</text><rect x="96" y="410" width="290" height="64" rx="10" fill="#F1F5F9" stroke="#356C9B"/><text x="241" y="448" text-anchor="middle" font-size="22" fill="#253449">提示请求冲突</text><line x1="241" y1="474" x2="241" y2="500" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><circle cx="241" cy="514" r="12" fill="#FFFFFF" stroke="#17365D" stroke-width="2"/><circle cx="241" cy="514" r="7" fill="#17365D"/>
+<line x1="750" y1="440" x2="902" y2="440" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="770" y="423" font-size="18" fill="#66758A">同号同内容</text><rect x="904" y="400" width="280" height="84" rx="10" fill="#F1F5F9" stroke="#356C9B"/><text x="1044" y="431" text-anchor="middle" font-size="20" fill="#253449"><tspan x="1044">返回原结果的当前状态</tspan><tspan x="1044" dy="29">已删除：提示不可用</tspan></text><line x1="1044" y1="484" x2="1044" y2="512" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><circle cx="1044" cy="526" r="12" fill="#FFFFFF" stroke="#17365D" stroke-width="2"/><circle cx="1044" cy="526" r="7" fill="#17365D"/>
+<line x1="640" y1="490" x2="640" y2="534" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="657" y="518" font-size="18" fill="#66758A">未处理</text>
+<rect x="462" y="536" width="356" height="112" rx="12" fill="#17365D"/><text x="640" y="565" text-anchor="middle" font-size="20" fill="#FFFFFF"><tspan x="640">锁账号，重查请求与封禁</tspan><tspan x="640" dy="30">帖子 + 2分奖励 + 成功记录</tspan><tspan x="640" dy="29">同一事务保存</tspan></text>
+<line x1="818" y1="592" x2="902" y2="592" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="835" y="576" font-size="18" fill="#66758A">失败</text><rect x="904" y="562" width="280" height="72" rx="10" fill="#F1F5F9" stroke="#356C9B"/><text x="1044" y="589" text-anchor="middle" font-size="20" fill="#253449"><tspan x="1044">拒绝发布 / 全部撤回</tspan><tspan x="1044" dy="28">没有部分内容或积分</tspan></text><line x1="1044" y1="634" x2="1044" y2="650" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><circle cx="1044" cy="664" r="12" fill="#FFFFFF" stroke="#17365D" stroke-width="2"/><circle cx="1044" cy="664" r="7" fill="#17365D"/>
+<line x1="640" y1="648" x2="640" y2="672" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="663" y="674" font-size="18" fill="#66758A">提交成功</text><circle cx="640" cy="686" r="12" fill="#FFFFFF" stroke="#17365D" stroke-width="2"/><circle cx="640" cy="686" r="7" fill="#17365D"/>
+</g>
+</svg>

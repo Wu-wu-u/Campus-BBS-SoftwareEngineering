@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, PingFang SC" font-size="28">
+
+<rect id="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<g id="header"><text x="56" y="96" font-family="Times New Roman, Songti SC" font-size="36" font-weight="bold" fill="#17365D">工时估算</text><line x1="56" y1="116" x2="1224" y2="116" stroke="#D7DFE8"/></g>
+<g id="legend"><rect x="220" y="169" width="22" height="16" fill="#356C9B"/><text x="254" y="187" font-size="20" fill="#253449">任务用时</text><rect x="410" y="169" width="22" height="16" fill="#2D7A78"/><text x="444" y="187" font-size="20" fill="#253449">预留时间</text><text x="1020" y="187" text-anchor="end" font-size="18" fill="#66758A">团队合计 · 小时</text></g>
+<g id="effort-budget">
+<g id="effort-budget-chartArea"><line id="value-axis" x1="220" y1="460" x2="1020" y2="460" stroke="#D7DFE8"/><line id="category-axis" x1="220" y1="220" x2="220" y2="460" stroke="#D7DFE8"/>
+
+<rect x="220" y="250" width="256" height="60" fill="#356C9B"/><rect x="476" y="250" width="64" height="60" fill="#2D7A78"/><rect x="220" y="370" width="640" height="60" fill="#356C9B"/><rect x="860" y="370" width="128" height="60" fill="#2D7A78"/>
+</g>
+<text x="198" y="287" text-anchor="end" font-size="20" fill="#66758A">当前阶段</text><text x="198" y="407" text-anchor="end" font-size="20" fill="#66758A">后续四周</text><text x="348" y="287" text-anchor="middle" font-size="20" fill="#FFFFFF">32</text><text x="508" y="287" text-anchor="middle" font-size="20" fill="#FFFFFF">8</text><text x="540" y="407" text-anchor="middle" font-size="20" fill="#FFFFFF">80</text><text x="924" y="407" text-anchor="middle" font-size="20" fill="#FFFFFF">16</text><text x="220" y="489" text-anchor="middle" font-size="18" fill="#66758A">0</text><text x="380" y="489" text-anchor="middle" font-size="18" fill="#66758A">20</text><text x="540" y="489" text-anchor="middle" font-size="18" fill="#66758A">40</text><text x="700" y="489" text-anchor="middle" font-size="18" fill="#66758A">60</text><text x="860" y="489" text-anchor="middle" font-size="18" fill="#66758A">80</text><text x="1020" y="489" text-anchor="middle" font-size="18" fill="#66758A">100</text>
+</g>
+<g id="capacity-total"><text x="56" y="565" font-size="32" fill="#17365D">112 + 24 = 136 小时</text><text x="740" y="565" font-size="24" fill="#66758A">每人：28小时任务 + 6小时备用</text></g>
+<g id="uncertainty"><text x="56" y="632" font-size="20" fill="#66758A">三点估算，暂无历史数据。悲观估计152小时，比计划多16小时。</text></g>
+</svg>

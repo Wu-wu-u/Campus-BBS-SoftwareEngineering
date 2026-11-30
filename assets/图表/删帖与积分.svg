@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, PingFang SC" font-size="28">
+
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#356C9B"/></marker></defs>
+<rect id="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<g id="header"><text x="56" y="96" font-family="Times New Roman, Songti SC" font-size="36" font-weight="bold" fill="#17365D">删帖与积分</text><line x1="56" y1="116" x2="1224" y2="116" stroke="#D7DFE8"/></g>
+<g id="state-diagram">
+<text x="56" y="181" font-size="24" font-weight="bold" fill="#17365D">帖子状态</text>
+<circle cx="98" cy="260" r="9" fill="#17365D"/><line x1="109" y1="260" x2="258" y2="260" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="182" y="239" text-anchor="middle" font-size="20" fill="#66758A">发布成功</text>
+<rect x="260" y="200" width="280" height="130" rx="16" fill="#F1F5F9" stroke="#356C9B" stroke-width="2"/><text x="400" y="239" text-anchor="middle" font-size="28" fill="#17365D">有效</text><line x1="280" y1="255" x2="520" y2="255" stroke="#D7DFE8"/><text x="400" y="285" text-anchor="middle" font-size="20" fill="#253449"><tspan x="400">删除失败：仍有效</tspan><tspan x="400" dy="28">非法删除：拒绝</tspan></text>
+<line x1="540" y1="260" x2="886" y2="260" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="714" y="238" text-anchor="middle" font-size="20" fill="#253449">本人 / 管理员删除成功</text>
+<rect x="888" y="200" width="310" height="130" rx="16" fill="#F1F5F9" stroke="#356C9B" stroke-width="2"/><text x="1043" y="239" text-anchor="middle" font-size="28" fill="#17365D">已删除</text><line x1="908" y1="255" x2="1178" y2="255" stroke="#D7DFE8"/><text x="1043" y="285" text-anchor="middle" font-size="20" fill="#253449"><tspan x="1043">不能恢复</tspan><tspan x="1043" dy="28">重复删除：不再扣分</tspan></text>
+<line x1="1043" y1="330" x2="1043" y2="408" stroke="#356C9B" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#arrow)"/><text x="1064" y="375" font-size="20" fill="#2D7A78">同一事务</text>
+<text x="56" y="393" font-size="24" font-weight="bold" fill="#2D7A78">本帖奖励</text>
+<circle cx="98" cy="470" r="9" fill="#17365D"/><line x1="109" y1="470" x2="258" y2="470" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="182" y="449" text-anchor="middle" font-size="20" fill="#66758A">发帖 +2分</text>
+<rect x="260" y="410" width="280" height="130" rx="16" fill="#F1F5F9" stroke="#356C9B" stroke-width="2"/><text x="400" y="449" text-anchor="middle" font-size="28" fill="#17365D">奖励已入账</text><line x1="280" y1="465" x2="520" y2="465" stroke="#D7DFE8"/><text x="400" y="495" text-anchor="middle" font-size="20" fill="#253449"><tspan x="400">发布重试：不加分</tspan><tspan x="400" dy="28">删除失败：保留奖励</tspan></text>
+<line x1="540" y1="470" x2="886" y2="470" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="714" y="448" text-anchor="middle" font-size="20" fill="#253449">首次删除成功</text>
+<rect x="888" y="410" width="310" height="130" rx="16" fill="#F1F5F9" stroke="#356C9B" stroke-width="2"/><text x="1043" y="449" text-anchor="middle" font-size="28" fill="#17365D">奖励已扣回</text><line x1="908" y1="465" x2="1178" y2="465" stroke="#D7DFE8"/><text x="1043" y="495" text-anchor="middle" font-size="20" fill="#253449"><tspan x="1043">新增 −2 分记录</tspan><tspan x="1043" dy="28">原奖励记录保留</tspan></text>
+<rect x="56" y="590" width="1168" height="86" fill="#F1F5F9"/><text x="80" y="623" font-size="24" fill="#2D7A78">历史回复：随帖子隐藏，记录和积分保留。</text><text x="80" y="657" font-size="20" fill="#253449">单独删除回复时，父帖必须有效；只扣回该回复的1分。</text>
+</g>
+</svg>

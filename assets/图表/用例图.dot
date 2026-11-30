@@ -1,16 +1,16 @@
 digraph G {
 graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.6", fontname="PingFang SC", fontsize=18];
-node [shape=box, style="rounded,filled", fillcolor="#F1F7F8", color="#537B82", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
-edge [fontname="PingFang SC", fontsize=12, color="#536476", arrowsize=0.7];
+node [shape=box, style="rounded,filled", fillcolor="#F1F5F9", color="#356C9B", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
+edge [fontname="PingFang SC", fontsize=12, color="#66758A", arrowsize=0.7];
 
  guest [label="游客",shape=plaintext,fillcolor=white]; user [label="普通用户",shape=plaintext,fillcolor=white]; admin [label="管理员",shape=plaintext,fillcolor=white];
  admin -> user [arrowhead=empty,label="角色继承"];
- subgraph cluster_system {label="校园 BBS 系统边界";color="#91B2B8";
+ subgraph cluster_system {label="校园BBS 系统边界";color="#D7DFE8";
  node [shape=ellipse];
  u1[label="UC01 注册"];u2[label="UC02 登录与退出"];u3[label="UC03 浏览论坛"];
  u4[label="UC04 发帖"];u5[label="UC05 回复"];u6[label="UC06 引用回复"];u7[label="UC07 匿名发帖"];
  u8[label="UC08 删除内容"];u9[label="UC09 十大热门"];u10[label="UC10 积分查询"];u11[label="UC11 封禁与解禁"];u12[label="UC12 匿名追溯与审计"];
- credit[label="原子记账",fillcolor="#FFF4DC"];reverse[label="奖励冲正",fillcolor="#FFF4DC"];
+ credit[label="内容与积分一起保存",fillcolor="#F1F5F9"];reverse[label="奖励扣回",fillcolor="#F1F5F9"];
  u7 -> u4 [style=dashed,label="«extend»\n选择匿名",arrowhead=open];
  u6 -> u5 [style=dashed,label="«extend»\n选择引用",arrowhead=open];
  u4 -> credit [style=dashed,label="«include»",arrowhead=open];u5 -> credit [style=dashed,label="«include»",arrowhead=open];u8 -> reverse [style=dashed,label="«include»",arrowhead=open];

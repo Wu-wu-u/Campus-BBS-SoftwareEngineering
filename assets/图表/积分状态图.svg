@@ -12,65 +12,65 @@
 <!-- start -->
 <g id="node1" class="node">
 <title>start</title>
-<ellipse fill="#183a4b" stroke="#537b82" cx="5.4" cy="-58.58" rx="5.4" ry="5.4"/>
+<ellipse fill="#17365d" stroke="#356c9b" cx="5.4" cy="-58.58" rx="5.4" ry="5.4"/>
 </g>
 <!-- award -->
 <g id="node2" class="node">
 <title>award</title>
-<path fill="#f1f7f8" stroke="#537b82" d="M269.84,-86.03C269.84,-86.03 199.55,-86.03 199.55,-86.03 193.55,-86.03 187.55,-80.03 187.55,-74.03 187.55,-74.03 187.55,-43.12 187.55,-43.12 187.55,-37.12 193.55,-31.13 199.55,-31.13 199.55,-31.13 269.84,-31.13 269.84,-31.13 275.84,-31.13 281.84,-37.12 281.84,-43.12 281.84,-43.12 281.84,-74.03 281.84,-74.03 281.84,-80.03 275.84,-86.03 269.84,-86.03"/>
+<path fill="#f1f5f9" stroke="#356c9b" d="M269.84,-86.03C269.84,-86.03 199.55,-86.03 199.55,-86.03 193.55,-86.03 187.55,-80.03 187.55,-74.03 187.55,-74.03 187.55,-43.12 187.55,-43.12 187.55,-37.12 193.55,-31.13 199.55,-31.13 199.55,-31.13 269.84,-31.13 269.84,-31.13 275.84,-31.13 281.84,-37.12 281.84,-43.12 281.84,-43.12 281.84,-74.03 281.84,-74.03 281.84,-80.03 275.84,-86.03 269.84,-86.03"/>
 <text text-anchor="middle" x="234.69" y="-65.53" font-family="PingFang SC" font-size="14.00">AWARDED</text>
 <text text-anchor="middle" x="234.69" y="-45.28" font-family="PingFang SC" font-size="14.00">奖励已入账</text>
 </g>
 <!-- start&#45;&gt;award -->
 <g id="edge1" class="edge">
 <title>start&#45;&gt;award</title>
-<path fill="none" stroke="#536476" d="M11.15,-58.58C32.35,-58.58 119.94,-58.58 178.7,-58.58"/>
-<polygon fill="#536476" stroke="#536476" points="178.64,-61.03 185.64,-58.58 178.64,-56.13 178.64,-61.03"/>
+<path fill="none" stroke="#66758a" d="M11.15,-58.58C32.35,-58.58 119.94,-58.58 178.7,-58.58"/>
+<polygon fill="#66758a" stroke="#66758a" points="178.64,-61.03 185.64,-58.58 178.64,-56.13 178.64,-61.03"/>
 <text text-anchor="middle" x="99.17" y="-64.42" font-family="PingFang SC" font-size="12.00">发布事务提交 / +2 或 +1</text>
 </g>
 <!-- award&#45;&gt;award -->
 <g id="edge3" class="edge">
 <title>award&#45;&gt;award</title>
-<path fill="none" stroke="#536476" d="M209.84,-86.37C206.96,-99.5 215.24,-111.03 234.69,-111.03 249.89,-111.03 258.27,-103.99 259.84,-94.65"/>
-<polygon fill="#536476" stroke="#536476" points="262.29,-94.79 259.6,-87.88 257.4,-94.96 262.29,-94.79"/>
+<path fill="none" stroke="#66758a" d="M209.84,-86.37C206.96,-99.5 215.24,-111.03 234.69,-111.03 249.89,-111.03 258.27,-103.99 259.84,-94.65"/>
+<polygon fill="#66758a" stroke="#66758a" points="262.29,-94.79 259.6,-87.88 257.4,-94.96 262.29,-94.79"/>
 <text text-anchor="middle" x="234.69" y="-134.12" font-family="PingFang SC" font-size="12.00">发布请求重试 / 无新流水</text>
 <text text-anchor="middle" x="234.69" y="-116.88" font-family="PingFang SC" font-size="12.00">删除事务失败 / 保持原状态</text>
 </g>
 <!-- reverse -->
 <g id="node3" class="node">
 <title>reverse</title>
-<path fill="#f1f7f8" stroke="#537b82" d="M673.63,-155.03C673.63,-155.03 574.84,-155.03 574.84,-155.03 568.84,-155.03 562.84,-149.03 562.84,-143.03 562.84,-143.03 562.84,-112.12 562.84,-112.12 562.84,-106.12 568.84,-100.12 574.84,-100.12 574.84,-100.12 673.63,-100.12 673.63,-100.12 679.63,-100.12 685.63,-106.12 685.63,-112.12 685.63,-112.12 685.63,-143.03 685.63,-143.03 685.63,-149.03 679.63,-155.03 673.63,-155.03"/>
+<path fill="#f1f5f9" stroke="#356c9b" d="M660.88,-155.03C660.88,-155.03 587.59,-155.03 587.59,-155.03 581.59,-155.03 575.59,-149.03 575.59,-143.03 575.59,-143.03 575.59,-112.12 575.59,-112.12 575.59,-106.12 581.59,-100.12 587.59,-100.12 587.59,-100.12 660.88,-100.12 660.88,-100.12 666.88,-100.12 672.88,-106.12 672.88,-112.12 672.88,-112.12 672.88,-143.03 672.88,-143.03 672.88,-149.03 666.88,-155.03 660.88,-155.03"/>
 <text text-anchor="middle" x="624.23" y="-134.52" font-family="PingFang SC" font-size="14.00">REVERSED</text>
-<text text-anchor="middle" x="624.23" y="-114.27" font-family="PingFang SC" font-size="14.00">该奖励已被冲正</text>
+<text text-anchor="middle" x="624.23" y="-114.27" font-family="PingFang SC" font-size="14.00">奖励已扣回</text>
 </g>
 <!-- award&#45;&gt;reverse -->
 <g id="edge2" class="edge">
 <title>award&#45;&gt;reverse</title>
-<path fill="none" stroke="#536476" d="M282.06,-66.83C349.75,-78.88 476.1,-101.38 554.59,-115.35"/>
-<polygon fill="#536476" stroke="#536476" points="553.69,-117.68 561.01,-116.5 554.55,-112.86 553.69,-117.68"/>
+<path fill="none" stroke="#66758a" d="M282.06,-66.83C353.49,-79.55 490.24,-103.9 567.14,-117.59"/>
+<polygon fill="#66758a" stroke="#66758a" points="566.49,-119.96 573.81,-118.78 567.35,-115.14 566.49,-119.96"/>
 <text text-anchor="middle" x="386.71" y="-122.36" font-family="PingFang SC" font-size="12.00">对应内容首次删除提交</text>
 <text text-anchor="middle" x="386.71" y="-105.11" font-family="PingFang SC" font-size="12.00">/ 新增等额负流水，引用原奖励</text>
 </g>
 <!-- note -->
 <g id="node4" class="node">
 <title>note</title>
-<polygon fill="#fff4dc" stroke="#537b82" points="750.88,-75.15 491.59,-75.15 491.59,0 756.88,0 756.88,-69.15 750.88,-75.15"/>
-<polyline fill="none" stroke="#537b82" points="750.88,-75.15 750.88,-69.15"/>
-<polyline fill="none" stroke="#537b82" points="756.88,-69.15 750.88,-69.15"/>
+<polygon fill="#f1f5f9" stroke="#356c9b" points="750.88,-75.15 491.59,-75.15 491.59,0 756.88,0 756.88,-69.15 750.88,-75.15"/>
+<polyline fill="none" stroke="#356c9b" points="750.88,-75.15 750.88,-69.15"/>
+<polyline fill="none" stroke="#356c9b" points="756.88,-69.15 750.88,-69.15"/>
 <text text-anchor="middle" x="624.23" y="-54.65" font-family="PingFang SC" font-size="14.00">状态由流水推导，不额外维护冲突字段</text>
-<text text-anchor="middle" x="624.23" y="-34.4" font-family="PingFang SC" font-size="14.00">每个原奖励最多一笔冲正</text>
-<text text-anchor="middle" x="624.23" y="-14.15" font-family="PingFang SC" font-size="14.00">删帖不冲正其历史回复奖励</text>
+<text text-anchor="middle" x="624.23" y="-34.4" font-family="PingFang SC" font-size="14.00">每个原奖励最多一笔扣回</text>
+<text text-anchor="middle" x="624.23" y="-14.15" font-family="PingFang SC" font-size="14.00">删帖不扣回其历史回复奖励</text>
 </g>
 <!-- award&#45;&gt;note -->
 <g id="edge5" class="edge">
 <title>award&#45;&gt;note</title>
-<path fill="none" stroke="#536476" stroke-dasharray="1,5" d="M282.06,-56.06C333.49,-53.28 418.78,-48.65 491.22,-44.73"/>
+<path fill="none" stroke="#66758a" stroke-dasharray="1,5" d="M282.06,-56.06C333.49,-53.28 418.78,-48.65 491.22,-44.73"/>
 </g>
 <!-- reverse&#45;&gt;reverse -->
 <g id="edge4" class="edge">
 <title>reverse&#45;&gt;reverse</title>
-<path fill="none" stroke="#536476" d="M580.68,-155.37C575.62,-168.5 590.14,-180.02 624.23,-180.02 650.87,-180.02 665.56,-172.99 668.3,-163.65"/>
-<polygon fill="#536476" stroke="#536476" points="670.76,-163.71 667.88,-156.88 665.87,-164.02 670.76,-163.71"/>
+<path fill="none" stroke="#66758a" d="M580.68,-155.37C575.62,-168.5 590.14,-180.02 624.23,-180.02 650.87,-180.02 665.56,-172.99 668.3,-163.65"/>
+<polygon fill="#66758a" stroke="#66758a" points="670.76,-163.71 667.88,-156.88 665.87,-164.02 670.76,-163.71"/>
 <text text-anchor="middle" x="624.23" y="-185.87" font-family="PingFang SC" font-size="12.00">重复删除 / 无新流水</text>
 </g>
 </g>

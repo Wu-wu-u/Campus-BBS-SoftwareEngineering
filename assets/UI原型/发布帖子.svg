@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="656" viewBox="848 226 384 328" font-family="Arial, PingFang SC" font-size="28" role="img"><title>校园BBS发布帖子静态草图</title><rect x="848" y="226" width="384" height="328" fill="#FFFFFF"/><g id="compose">
+<rect x="857" y="240" width="366" height="300" fill="#FFFFFF" stroke="#D7DFE8"/>
+<rect x="858" y="241" width="364" height="42" fill="#F1F5F9"/>
+<text x="876" y="270" font-size="20" fill="#17365D">发布帖子</text><text x="1202" y="270" text-anchor="end" font-size="18" fill="#356C9B">取消</text>
+<text x="876" y="313" font-size="18" fill="#253449">板块：校园生活</text>
+<rect x="876" y="329" width="326" height="44" fill="#F1F5F9"/>
+<text x="890" y="358" font-size="18" fill="#66758A">标题：想聊什么？</text>
+<rect x="876" y="387" width="326" height="66" fill="#F1F5F9"/>
+<text x="890" y="417" font-size="18" fill="#66758A">写下你想说的话</text>
+<rect x="878" y="473" width="16" height="16" fill="#FFFFFF" stroke="#356C9B"/>
+<text x="906" y="487" font-size="18" fill="#253449">匿名发布</text><text x="1202" y="487" text-anchor="end" font-size="18" fill="#356C9B">发布</text>
+<text x="876" y="523" font-size="18" fill="#66758A">发布成功，获得2分。</text>
+</g>
+</svg>

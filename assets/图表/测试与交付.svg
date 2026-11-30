@@ -1,0 +1,26 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, PingFang SC" font-size="28">
+
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#356C9B"/></marker></defs>
+<rect id="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<g id="header"><text x="56" y="96" font-family="Times New Roman, Songti SC" font-size="36" font-weight="bold" fill="#17365D">测试与交付</text><text x="1224" y="94" text-anchor="end" font-size="20" fill="#66758A">暂定第3–4周 · 每人每周约5小时</text><line x1="56" y1="116" x2="1224" y2="116" stroke="#D7DFE8"/></g>
+<g id="delivery-timeline"><text x="56" y="187" font-size="28" font-weight="bold" fill="#17365D">第3周 · 测试修正</text><line x1="316" y1="178" x2="732" y2="178" stroke="#356C9B" stroke-width="3" marker-end="url(#arrow)"/><text x="790" y="187" font-size="28" font-weight="bold" fill="#17365D">第4周 · 整理交付</text></g>
+<g id="test-and-retest">
+<line x1="368" y1="262" x2="418" y2="262" stroke="#D7DFE8" stroke-width="2"/><line x1="368" y1="346" x2="418" y2="346" stroke="#D7DFE8" stroke-width="2"/><line x1="368" y1="430" x2="418" y2="430" stroke="#D7DFE8" stroke-width="2"/><line x1="418" y1="262" x2="418" y2="430" stroke="#D7DFE8" stroke-width="2"/><line x1="418" y1="346" x2="486" y2="346" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/>
+<circle cx="92" cy="262" r="9" fill="#356C9B"/><text x="120" y="253" font-size="24" fill="#17365D">功能与界面</text><text x="120" y="285" font-size="22" fill="#66758A">梁兆康</text>
+<circle cx="92" cy="346" r="9" fill="#356C9B"/><text x="120" y="337" font-size="24" fill="#17365D">权限与匿名</text><text x="120" y="369" font-size="22" fill="#66758A">陈欧元</text>
+<circle cx="92" cy="430" r="9" fill="#356C9B"/><text x="120" y="421" font-size="24" fill="#17365D">并发与积分</text><text x="120" y="453" font-size="22" fill="#66758A">高烁</text>
+<text x="452" y="320" text-anchor="middle" font-size="18" fill="#66758A">发现问题</text><circle cx="560" cy="346" r="72" fill="#F1F5F9"/><text x="560" y="331" text-anchor="middle" font-size="24" fill="#17365D"><tspan x="560">修复</tspan><tspan x="560" dy="40">复查</tspan></text>
+<line x1="560" y1="274" x2="560" y2="246" stroke="#356C9B" stroke-width="2"/><line x1="560" y1="246" x2="690" y2="246" stroke="#356C9B" stroke-width="2"/><line x1="690" y1="246" x2="690" y2="346" stroke="#356C9B" stroke-width="2"/><line x1="690" y1="346" x2="634" y2="346" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="625" y="232" text-anchor="middle" font-size="18" fill="#66758A">仍有问题</text>
+<line x1="285" y1="452" x2="285" y2="536" stroke="#356C9B" stroke-width="2"/><line x1="285" y1="536" x2="436" y2="536" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><text x="76" y="510" font-size="20" fill="#2D7A78">数据核对通过</text>
+<circle cx="452" cy="536" r="9" fill="#356C9B"/><text x="478" y="516" font-size="24" fill="#17365D"><tspan x="478">性能与稳定性</tspan><tspan x="478" dy="32">备份恢复</tspan></text><text x="478" y="584" font-size="22" fill="#66758A">胡宇昕</text>
+<text x="56" y="640" font-size="22" fill="#253449">保留测试记录和问题复查结果</text>
+</g>
+<g id="materials-to-release">
+<line x1="1102" y1="289" x2="1210" y2="289" stroke="#356C9B" stroke-width="2"/><line x1="1102" y1="385" x2="1210" y2="385" stroke="#356C9B" stroke-width="2"/><line x1="1102" y1="481" x2="1210" y2="481" stroke="#356C9B" stroke-width="2"/><line x1="1210" y1="289" x2="1210" y2="620" stroke="#356C9B" stroke-width="2"/><line x1="1210" y1="620" x2="1104" y2="620" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="816" y="248" width="286" height="82" fill="#F1F5F9"/><line x1="816" y1="248" x2="816" y2="330" stroke="#356C9B" stroke-width="4"/><text x="842" y="279" font-size="24" fill="#17365D">测试总结与问题复查</text><text x="842" y="312" font-size="22" fill="#66758A">高烁</text>
+<rect x="816" y="344" width="286" height="82" fill="#F1F5F9"/><line x1="816" y1="344" x2="816" y2="426" stroke="#356C9B" stroke-width="4"/><text x="842" y="375" font-size="24" fill="#17365D">界面、代码与注释</text><text x="842" y="408" font-size="22" fill="#66758A">梁兆康</text>
+<rect x="816" y="440" width="286" height="82" fill="#F1F5F9"/><line x1="816" y1="440" x2="816" y2="522" stroke="#356C9B" stroke-width="4"/><text x="842" y="471" font-size="24" fill="#17365D">设计文档与帮助</text><text x="842" y="504" font-size="22" fill="#66758A">陈欧元</text>
+<rect x="816" y="582" width="286" height="82" fill="#F1F5F9"/><line x1="816" y1="582" x2="816" y2="664" stroke="#356C9B" stroke-width="4"/><text x="842" y="613" font-size="24" fill="#17365D">部署 · 演示 · 归档</text><text x="842" y="646" font-size="22" fill="#66758A">胡宇昕</text>
+</g>
+</svg>

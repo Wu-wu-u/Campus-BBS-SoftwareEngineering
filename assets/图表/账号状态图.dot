@@ -1,14 +1,14 @@
 digraph G {
 graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.35", ranksep="0.6", fontname="PingFang SC", fontsize=18];
-node [shape=box, style="rounded,filled", fillcolor="#F1F7F8", color="#537B82", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
-edge [fontname="PingFang SC", fontsize=12, color="#536476", arrowsize=0.7];
+node [shape=box, style="rounded,filled", fillcolor="#F1F5F9", color="#356C9B", fontname="PingFang SC", fontsize=14, margin="0.16,0.10"];
+edge [fontname="PingFang SC", fontsize=12, color="#66758A", arrowsize=0.7];
 
- start[shape=circle,label="",fillcolor="#183A4B",width=.15];active[label="ACTIVE\n允许发布"];banned[label="BANNED\n禁止发布；仍可阅读/本人查询/删本人有效内容"];
+ start[shape=circle,label="",fillcolor="#17365D",width=.15];active[label="ACTIVE\n允许发布"];banned[label="BANNED\n禁止发布；仍可阅读/本人查询/删本人有效内容"];
  start->active[label="注册成功 / STUDENT，积分 0"];
  active->banned[label="封禁 [管理员＋普通目标＋原因有效]\n/ 状态与审计原子提交"];
  banned->active[label="解禁 [管理员＋原因有效]\n/ 状态与审计原子提交"];
  active->active[label="重复解禁 / 不新增状态变更日志"];
  banned->banned[label="重复封禁 / 不新增状态变更日志"];
- note[shape=note,fillcolor="#FFF4DC",label="非法操作或审计失败：保持原状态\n登录/退出不改变本状态\n管理员账号不得进入封禁路径"];active->note[style=dotted,arrowhead=none];
+ note[shape=note,fillcolor="#F1F5F9",label="非法操作或审计失败：保持原状态\n登录/退出不改变本状态\n管理员账号不得进入封禁路径"];active->note[style=dotted,arrowhead=none];
 
 }

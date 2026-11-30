@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Arial, PingFang SC" font-size="28">
+
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#356C9B"/></marker></defs>
+<rect id="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+<g id="header"><text x="56" y="96" font-family="Times New Roman, Songti SC" font-size="36" font-weight="bold" fill="#17365D">开发任务</text><text x="1224" y="94" text-anchor="end" font-size="20" fill="#66758A">暂定第1–2周 · 每人每周约5小时</text><line x1="56" y1="116" x2="1224" y2="116" stroke="#D7DFE8"/></g>
+<g id="development-flow">
+<text x="56" y="187" font-size="28" font-weight="bold" fill="#17365D">第1周</text><line x1="164" y1="178" x2="608" y2="178" stroke="#356C9B" stroke-width="3"/><text x="662" y="187" font-size="28" font-weight="bold" fill="#17365D">第2周</text><line x1="770" y1="178" x2="1224" y2="178" stroke="#2D7A78" stroke-width="3"/>
+<line x1="246" y1="402" x2="286" y2="402" stroke="#356C9B" stroke-width="2"/><line x1="286" y1="272" x2="286" y2="532" stroke="#356C9B" stroke-width="2"/><line x1="286" y1="272" x2="323" y2="272" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><line x1="286" y1="402" x2="323" y2="402" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><line x1="286" y1="532" x2="323" y2="532" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="576" y1="272" x2="610" y2="272" stroke="#356C9B" stroke-width="2"/><line x1="576" y1="402" x2="610" y2="402" stroke="#356C9B" stroke-width="2"/><line x1="576" y1="532" x2="610" y2="532" stroke="#356C9B" stroke-width="2"/><line x1="610" y1="272" x2="610" y2="532" stroke="#356C9B" stroke-width="2"/><line x1="610" y1="402" x2="650" y2="402" stroke="#356C9B" stroke-width="2"/>
+<line x1="650" y1="272" x2="650" y2="532" stroke="#356C9B" stroke-width="2"/><line x1="650" y1="272" x2="687" y2="272" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><line x1="650" y1="402" x2="687" y2="402" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/><line x1="650" y1="532" x2="687" y2="532" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="956" y1="272" x2="986" y2="272" stroke="#356C9B" stroke-width="2"/><line x1="956" y1="402" x2="986" y2="402" stroke="#356C9B" stroke-width="2"/><line x1="956" y1="532" x2="986" y2="532" stroke="#356C9B" stroke-width="2"/><line x1="986" y1="272" x2="986" y2="532" stroke="#356C9B" stroke-width="2"/><line x1="986" y1="402" x2="1032" y2="402" stroke="#356C9B" stroke-width="2" marker-end="url(#arrow)"/>
+<circle cx="70" cy="402" r="9" fill="#356C9B"/><text x="96" y="382" font-size="24" fill="#17365D"><tspan x="96">系统骨架</tspan><tspan x="96" dy="32">数据库</tspan></text><text x="96" y="450" font-size="22" fill="#66758A">胡宇昕</text>
+<circle cx="335" cy="272" r="9" fill="#356C9B"/><text x="360" y="262" font-size="24" fill="#17365D">帖子与匿名</text><text x="360" y="296" font-size="22" fill="#66758A">梁兆康</text>
+<circle cx="335" cy="402" r="9" fill="#356C9B"/><text x="360" y="392" font-size="24" fill="#17365D">积分与重试</text><text x="360" y="426" font-size="22" fill="#66758A">高烁</text>
+<circle cx="335" cy="532" r="9" fill="#356C9B"/><text x="360" y="522" font-size="24" fill="#17365D">登录与权限</text><text x="360" y="556" font-size="22" fill="#66758A">陈欧元</text>
+<circle cx="699" cy="272" r="9" fill="#2D7A78"/><text x="724" y="262" font-size="24" fill="#17365D">热门与积分查询</text><text x="724" y="296" font-size="22" fill="#66758A">高烁</text>
+<circle cx="699" cy="402" r="9" fill="#2D7A78"/><text x="724" y="392" font-size="24" fill="#17365D">封禁与追溯</text><text x="724" y="426" font-size="22" fill="#66758A">陈欧元</text>
+<circle cx="699" cy="532" r="9" fill="#2D7A78"/><text x="724" y="522" font-size="24" fill="#17365D">回复与删除</text><text x="724" y="556" font-size="22" fill="#66758A">梁兆康</text>
+<circle cx="1048" cy="402" r="9" fill="#2D7A78"/><text x="1074" y="382" font-size="24" fill="#17365D"><tspan x="1074">页面接通</tspan><tspan x="1074" dy="32">接口检查</tspan></text><text x="1074" y="450" font-size="22" fill="#66758A">胡宇昕</text>
+<text x="56" y="640" font-size="22" fill="#253449">完成时：能登录、发帖，正确计分</text><text x="662" y="640" font-size="22" fill="#253449">完成时：各模块连起来运行</text>
+</g>
+</svg>
