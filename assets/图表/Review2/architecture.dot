@@ -1,0 +1,19 @@
+digraph Architecture {
+ graph [rankdir=TB, bgcolor="white", pad=.35, nodesep=.58, ranksep=.6, splines=polyline, fontname="Microsoft YaHei"];
+ node [shape=box, style="rounded,filled", color="#526579", fillcolor="#F5F7F9", fontname="Microsoft YaHei", fontsize=14, margin=".24,.17", width=1.75];
+ edge [color="#526579", fontname="Microsoft YaHei", fontsize=11, arrowsize=.7];
+ browser [label="浏览器\n游客 / 用户 / 管理员",fillcolor="#DCE9F4"];
+ subgraph cluster_app {
+ label=""; color="#A7BAC9"; style=rounded;
+ api [label="HTTP API / 接入鉴权"];
+ a [label="A 账号与会话"]; f [label="F 论坛业务"]; m [label="M 管理与审计",width=2]; q [label="Q 查询与公开投影",width=2.3]; p [label="P 积分与幂等"];
+ {rank=same; a; f; m; q;}
+ d [label="D 持久化 · 连接池 / 事务",fillcolor="#E3EDF4"];
+ api -> {a f m q}; f -> p; {a f m q p} -> d;
+ }
+ db [shape=cylinder,label="关系数据库\n8 张业务表",fillcolor="#DCE9F4"];
+ backup [label="受控备份存储",fillcolor="#F8F2E8"];
+ browser -> api [label="HTTPS / JSON"];
+ d -> db [label="参数化查询"];
+ db -> backup [label="定期备份"];
+}

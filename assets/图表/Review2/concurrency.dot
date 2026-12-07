@@ -1,0 +1,18 @@
+digraph Concurrency {
+ graph [rankdir=TB, bgcolor=white, pad=.35, nodesep=.7, ranksep=.8, splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#F5F7F9", color="#526579", fontname="Microsoft YaHei", fontsize=14, margin=".25,.18", width=2.7];
+ edge [color="#526579", fontname="Microsoft YaHei", fontsize=12, arrowsize=.7];
+ a [label="发布与封禁\n按账号锁串行"];
+ b [label="回复与删帖\n按父帖锁串行"];
+ a1 [label="发布先提交\n原内容保留", fillcolor="#EDF7F0"];
+ a2 [label="封禁先提交\n拒绝新发布", fillcolor="#FFF1F0"];
+ b1 [label="回复先提交\n历史积分保留", fillcolor="#EDF7F0"];
+ b2 [label="删帖先提交\n拒绝新回复", fillcolor="#FFF1F0"];
+ {rank=same; a; b;}
+ {rank=same; a1; a2; b1; b2;}
+ a -> a1 [label="先发布"];
+ a -> a2 [label="先封禁"];
+ b -> b1 [label="先回复"];
+ b -> b2 [label="先删帖"];
+ a2 -> b1 [style=invis, weight=10];
+}
