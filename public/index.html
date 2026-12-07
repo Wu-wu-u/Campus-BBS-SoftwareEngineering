@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142b4a">
+  <title>校园 BBS</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#/" aria-label="校园 BBS 首页"><span class="brand-mark" aria-hidden="true"></span>校园 <strong>BBS</strong></a>
+      <nav id="navigation" class="navigation" aria-label="主导航"></nav>
+      <nav id="account" class="account" aria-label="账号"></nav>
+    </div>
+  </header>
+  <main id="main" class="shell" tabindex="-1"></main>
+  <div id="announcements" class="sr-only" role="status" aria-live="polite"></div>
+  <dialog id="confirmation" aria-labelledby="confirmation-title">
+    <form method="dialog" class="stack">
+      <h2 id="confirmation-title">确认操作</h2>
+      <p id="confirmation-message"></p>
+      <div class="actions">
+        <button value="cancel" class="button" autofocus>取消</button>
+        <button value="confirm" id="confirmation-submit" class="button danger">确认</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
