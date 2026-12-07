@@ -1,0 +1,22 @@
+digraph UI {
+ graph [rankdir=TB, bgcolor=white, pad=.34, nodesep=.75, ranksep=.62, splines=polyline, fontname="Microsoft YaHei"];
+ node [shape=box, style="rounded,filled", fillcolor="#F5F7F9", color="#526579", fontname="Microsoft YaHei", fontsize=15, margin=".25,.17"];
+ edge [color="#526579", fontname="Microsoft YaHei", fontsize=12, arrowsize=.7];
+ home [label="首页 / 板块"];
+ hot [label="十大热门"];
+ detail [label="帖子详情\n回复、引用、删除"];
+ login [label="登录 / 注册"];
+ create [label="发布帖子\n匿名选项"];
+ me [label="个人中心\n我的帖子、积分"];
+ admin [label="管理工作台\n封禁、删除、追溯", fillcolor="#FFF8E7"];
+ home -> hot;
+ home -> detail;
+ home -> login;
+ login -> create;
+ login -> me;
+ login -> admin;
+ {rank=same; hot; detail; login;}
+ {rank=same; create; me; admin;}
+ hot -> detail [style=dashed, constraint=false];
+ create -> detail [style=dashed, constraint=false];
+}
