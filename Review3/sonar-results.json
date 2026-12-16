@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-17",
+  "timezone": "Asia/Singapore",
+  "server": "SonarQube Community Build 26.12.0.136340",
+  "scanner": "@sonar/scan 5.1.0",
+  "runtime": "Temurin JDK 21.0.13.1+2",
+  "initial_commit": "bc8e75b308f5aa23f23a9cca55815bad73aee728",
+  "final_commit": "c1544787147f946d6ffa39147f1d8c69a44bf376",
+  "scope": "assets/UI原型/index.html; HTML and inline JavaScript/CSS",
+  "initial_metrics": [
+    {
+      "metric": "alert_status",
+      "value": "OK"
+    },
+    {
+      "metric": "bugs",
+      "value": "0",
+      "bestValue": true
+    },
+    {
+      "metric": "code_smells",
+      "value": "0",
+      "bestValue": true
+    },
+    {
+      "metric": "duplicated_lines_density",
+      "value": "0.0",
+      "bestValue": true
+    },
+    {
+      "metric": "ncloc",
+      "value": "2243"
+    },
+    {
+      "metric": "vulnerabilities",
+      "value": "2",
+      "bestValue": false
+    },
+    {
+      "metric": "security_hotspots",
+      "value": "0",
+      "bestValue": true
+    }
+  ],
+  "final_metrics": [
+    {
+      "metric": "alert_status",
+      "value": "OK"
+    },
+    {
+      "metric": "bugs",
+      "value": "0",
+      "bestValue": true
+    },
+    {
+      "metric": "code_smells",
+      "value": "0",
+      "bestValue": true
+    },
+    {
+      "metric": "duplicated_lines_density",
+      "value": "0.0",
+      "bestValue": true
+    },
+    {
+      "metric": "ncloc",
+      "value": "2243"
+    },
+    {
+      "metric": "vulnerabilities",
+      "value": "0",
+      "bestValue": true
+    },
+    {
+      "metric": "security_hotspots",
+      "value": "0",
+      "bestValue": true
+    }
+  ],
+  "gate": {
+    "status": "OK",
+    "conditions": [
+      {
+        "status": "OK",
+        "metricKey": "new_duplicated_lines_density",
+        "comparator": "GT",
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "duplicated_lines_density",
+        "comparator": "GT",
+        "errorThreshold": "3",
+        "actualValue": "0.0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "bugs",
+        "comparator": "GT",
+        "errorThreshold": "0",
+        "actualValue": "0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "code_smells",
+        "comparator": "GT",
+        "errorThreshold": "0",
+        "actualValue": "0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "new_violations",
+        "comparator": "GT",
+        "errorThreshold": "0",
+        "actualValue": "0"
+      },
+      {
+        "status": "OK",
+        "metricKey": "vulnerabilities",
+        "comparator": "GT",
+        "errorThreshold": "0",
+        "actualValue": "0"
+      }
+    ],
+    "ignoredConditions": false,
+    "period": {
+      "mode": "PREVIOUS_VERSION",
+      "date": "2026-12-17T03:39:54+08:00"
+    },
+    "caycStatus": "over-compliant"
+  },
+  "issues": [
+    {
+      "rule": "javascript:S2245",
+      "line": null,
+      "severity": "MAJOR",
+      "type": "VULNERABILITY",
+      "status": "CLOSED",
+      "resolution": "FIXED",
+      "message": "Make sure that using this pseudorandom number generator is safe here."
+    },
+    {
+      "rule": "javascript:S2245",
+      "line": null,
+      "severity": "MAJOR",
+      "type": "VULNERABILITY",
+      "status": "CLOSED",
+      "resolution": "FIXED",
+      "message": "Make sure that using this pseudorandom number generator is safe here."
+    }
+  ]
+}

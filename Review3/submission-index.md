@@ -10,9 +10,9 @@
 | [测试计划与用例](test-plan-and-cases.md) | 复现步骤、用例编号和执行方式 |
 | [测试总结](test-summary.md) | 按独立轮次记录结果、环境、边界和未执行项 |
 | [性能与连续操作冒烟](performance-stability.md) | 可复跑的浏览器循环、交互 p95、源码哈希及测试边界 |
-| [可复现数据层测试](tests/README.md) | Node.js 无额外依赖的 15 项单元/回归与执行说明；GitHub Actions 已配置 |
+| [可复现数据层测试](tests/README.md) | Node.js 无额外依赖的 16 项单元/回归与执行说明；GitHub Actions 已配置 |
 | [缺陷记录](defect-log.md) | 缺陷严重度、复现、修复提交与回归结果 |
-| [SonarQube 分析记录](sonarqube-analysis.md) | 扫描配置、实际执行状态和结果空表；当前明确记录为未扫描 |
+| [SonarQube 分析记录](sonarqube-analysis.md) | 已执行首扫、修复与复扫；附结构化指标和明确门禁条件 |
 | [AI 使用说明](ai-usage.md) | AI 参与环节、人工核验和对话材料整理方式 |
 | [AI 对话摘要](ai-conversation-notes.md) | 关键决策摘要；不是原始逐字记录 |
 | [Review 3 演示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 7 页设计、交互、测试证据、边界和提交前团队确认项；需要 PPTX 时可从演示页面导出 |
@@ -21,7 +21,7 @@
 
 - 将临时原型需求编号映射到团队批准的需求编号。
 - 确认适用的安全评分组别。
-- 取得 SonarQube 实例和项目访问后实际扫描，检查内联 JavaScript 是否被分析，并记录 Quality Gate 与复扫结果。
+- SonarQube 实扫、内联 JavaScript 分析确认与复扫已完成；若助教要求云端可访问链接，可另接入 SonarQube Cloud 或教学实例。
 - 按助教要求补充单元、性能和稳定性证据；不要将本地原型测试描述为服务端或生产验收。
 - 确认课程是否要 AI 使用说明、整理摘要或完整原始对话导出；按 [AI 使用说明](ai-usage.md) 分开整理。
 - 按课程要求打包并由团队在 Review 前发送给助教归档。

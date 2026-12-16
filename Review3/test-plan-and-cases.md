@@ -53,7 +53,7 @@
 
 - 首轮仅执行 TC-UT-01 辅助函数冒烟；后续已增加 Node.js 内置测试工具执行的数据层单元/回归 15/15。复跑命令与范围见 [tests/README.md](tests/README.md)，覆盖率仍未获取。
 - 长时间稳定性/多浏览器/并发压力：未执行。
-- SonarQube：本机无 SonarQube 服务和 `sonar-scanner`，未检测到 Docker/Java 或 Sonar 凭据；配置与报告表已准备，扫描及 Quality Gate 待可用实例/账号。
+- SonarQube：后续已安装本机 Community Build 26.12.0.136340，执行首扫与修复后复扫。最终漏洞/缺陷/异味均为 0，明确门禁通过，证据见 `sonarqube-analysis.md` 和 `sonar-results.json`。
 - 测试不证明缺陷不存在；按评分表分别报告单元测试、功能测试、性能、稳定性、总结和缺陷管理证据。
 - 完整 15 项套件与 4 项额外坏存储回归全通过；另执行 5 项本地补充检查（3 项帮助/焦点、2 项存储异常）和 1 项单元级冒烟。回归注入脚本曾有序列化错误，该次结果已丢弃；修正为 JSON 字符串后重跑并计入上述结果。
 - 使用 Python `HTMLParser` 提取页面内联脚本，并以 `node --check` 检查 11,415 字符脚本，退出码为 0；这仅证明 JS 语法可解析，不是 HTML 规范校验或静态质量扫描。
