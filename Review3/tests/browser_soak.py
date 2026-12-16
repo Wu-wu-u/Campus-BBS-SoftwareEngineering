@@ -62,6 +62,7 @@ def main():
             url = f'http://127.0.0.1:{server.server_port}/' + quote('assets/UI原型/index.html')
             measured('initial_load', lambda: page.goto(url, wait_until='load'))
             page.locator('[data-open="p1"]').wait_for()
+            print(f'Started {args.seconds}s soak on Chromium {browser.version}', flush=True)
             start = time.perf_counter()
             while time.perf_counter() - start < args.seconds:
                 def detail():
@@ -98,7 +99,11 @@ def main():
             result['final_favorites'] = page.evaluate(
                 "JSON.parse(localStorage.getItem('campus-bbs-prototype-favorites')).length")
             result['final_feed_posts'] = page.locator('[data-post]').count()
-            result['status'] = 'passed' if not errors and result['final_feed_posts'] == 3 and result['final_favorites'] == 0 else 'failed'
+            result['state_target_met'] = (
+                cycles > 0 and not errors and
+                result['final_storage_posts'] == result['final_feed_posts'] == 3 and
+                result['final_favorites'] == 0
+            )
             context.close()
             browser.close()
     except Exception as error:
@@ -114,11 +119,19 @@ def main():
                                   'p95_ms': round(ordered[max(0, math.ceil(len(values) * .95) - 1)], 2),
                                   'max_ms': round(max(values), 2)}
         result['measurements'] = measurements
-        result['timing_target_met'] = all(v['p95_ms'] <= 2000 for v in measurements.values())
+        transitions = {'open_detail', 'favorite_pair', 'return_home',
+                       'search_and_clear', 'manager_roundtrip'}
+        result['timing_target_met'] = cycles > 0 and all(
+            name in measurements and measurements[name]['count'] == cycles and
+            measurements[name]['p95_ms'] <= result['targets']['transition_p95_ms']
+            for name in transitions
+        )
+        if result.get('state_target_met') and result['timing_target_met'] and 'failure' not in result:
+            result['status'] = 'passed'
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         print(json.dumps(result, ensure_ascii=True, indent=2))
-    raise SystemExit(0 if result['status'] == 'passed' and result['timing_target_met'] else 1)
+    raise SystemExit(0 if result['status'] == 'passed' else 1)
 
 
 if __name__ == '__main__':

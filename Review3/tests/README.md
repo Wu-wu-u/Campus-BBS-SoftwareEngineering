@@ -22,4 +22,22 @@ python -m playwright install chromium
 python Review3/tests/browser_regression.py -v
 ```
 
-脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。22 项浏览器测试及 Node.js 检查均已接入同一 GitHub Actions 工作流。
+脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。25 项浏览器测试及 Node.js 检查均已接入同一 GitHub Actions 工作流。默认使用 Playwright 自带的 Chromium。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
+
+```powershell
+$env:REVIEW3_BROWSER = 'edge'
+python Review3/tests/browser_regression.py -v
+
+python -m playwright install firefox
+$env:REVIEW3_BROWSER = 'firefox'
+python Review3/tests/browser_regression.py -v
+Remove-Item Env:REVIEW3_BROWSER
+```
+
+## 连续操作
+
+```powershell
+python Review3/tests/browser_soak.py --seconds 600 --output "$env:TEMP/review3-soak-600.json"
+```
+
+脚本逐项等候操作后的界面状态，并检查五类操作都完成相同数量的采样，结束时页面帖子数和持久化帖子数均为 3，收藏为 0。最终状态、未捕获异常或计时目标任一未满足时，命令返回非零。结果 JSON 包含源码哈希及各项实测数据。

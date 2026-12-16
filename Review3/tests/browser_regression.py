@@ -1,11 +1,12 @@
 """Run with python Review3/tests/browser_regression.py -v.
 
-Uses installed Playwright Chromium, a loopback server and a fresh browser
-context per test. Fixtures touch only disposable browser storage.
+Uses Playwright with a loopback server and a fresh browser context per test.
+REVIEW3_BROWSER selects chromium (default), edge, or firefox.
 """
 
 import functools
 import http.server
+import os
 import re
 import threading
 import unittest
@@ -38,8 +39,15 @@ class PrototypeRegression(unittest.TestCase):
         cls.url = f'http://127.0.0.1:{server.server_port}/' + quote('assets/UI原型/index.html')
         playwright = sync_playwright().start()
         cls.addClassCleanup(playwright.stop)
-        cls.browser = playwright.chromium.launch()
+        browser_name = os.environ.get('REVIEW3_BROWSER', 'chromium')
+        if browser_name == 'edge':
+            cls.browser = playwright.chromium.launch(channel='msedge')
+        elif browser_name in ('chromium', 'firefox'):
+            cls.browser = getattr(playwright, browser_name).launch()
+        else:
+            raise ValueError('REVIEW3_BROWSER must be chromium, edge, or firefox')
         cls.addClassCleanup(cls.browser.close)
+        print(f'Browser: {browser_name} {cls.browser.version}', flush=True)
 
     def setUp(self):
         context = self.browser.new_context(viewport={'width': 1280, 'height': 800})
@@ -381,6 +389,55 @@ class PrototypeRegression(unittest.TestCase):
         expect(self.ui('[data-favorite="p1"]')).to_have_attribute('aria-pressed', 'true')
         expect(self.ui('#search')).to_be_visible()
         self.assertEqual(self.read(FAVORITES), ['p1'])
+
+    def test_23_long_press_reveals_keyboard_operable_menu(self):
+        self.page.clock.install()
+        post = self.ui('[data-post="p1"] .post-main')
+        menu = self.ui('[data-actions="p1"]')
+        post.dispatch_event('pointerdown', {'pointerType': 'touch',
+                                            'clientX': 100, 'clientY': 100})
+        self.page.clock.fast_forward(600)
+        expect(menu).to_have_attribute('aria-expanded', 'true')
+        expect(self.ui('[data-quick-favorite="p1"]')).to_be_focused()
+        post.dispatch_event('pointerup', {'pointerType': 'touch',
+                                          'clientX': 100, 'clientY': 100})
+        self.ui('[data-quick-close="p1"]').press('Enter')
+        expect(menu).to_have_attribute('aria-expanded', 'false')
+        expect(menu).to_be_focused()
+
+    def test_24_horizontal_gestures_select_the_expected_action(self):
+        def swipe(end_x):
+            post = self.ui('[data-post="p1"] .post-main')
+            post.dispatch_event('pointerdown', {'pointerType': 'touch',
+                                                'clientX': 100, 'clientY': 100})
+            post.dispatch_event('pointermove', {'pointerType': 'touch',
+                                                'clientX': end_x, 'clientY': 105})
+            post.dispatch_event('pointerup', {'pointerType': 'touch',
+                                              'clientX': end_x, 'clientY': 105})
+
+        swipe(180)
+        self.assertEqual(self.read(FAVORITES), ['p1'])
+        swipe(20)
+        expect(self.ui('#report-form')).to_be_visible()
+        self.ui('#cancel').click()
+        expect(self.ui('[data-post="p1"] .post-main')).to_be_focused()
+
+    def test_25_full_post_capacity_supports_search_and_preserves_storage(self):
+        seed = self.read(POSTS)[0]
+        posts = [{**seed, 'id': f'capacity-{index}', 'title': f'容量样例 {index:03d}'}
+                 for index in range(500)]
+        self.write(POSTS, posts)
+        self.page.reload()
+        expect(self.ui('[data-post]')).to_have_count(500)
+        self.ui('#search').fill('容量样例 499')
+        expect(self.ui('[data-post]')).to_have_count(1)
+        self.ui('#new-post').click()
+        self.ui('#post-title').fill('超过上限的帖子')
+        self.ui('#post-body').fill('本条内容应被拒绝')
+        self.ui('#compose-form button[type="submit"]').click()
+        expect(self.ui('#compose-notice')).to_contain_text('500')
+        expect(self.ui('#post-title')).to_have_value('超过上限的帖子')
+        self.assertEqual(self.read(POSTS), posts)
 
 
 if __name__ == '__main__':
