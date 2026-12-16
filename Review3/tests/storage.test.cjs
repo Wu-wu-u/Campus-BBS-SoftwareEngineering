@@ -14,6 +14,10 @@ const boundary = script.indexOf('      function toastMessage(');
 assert.ok(boundary > 0, 'data-layer boundary exists');
 const source = script.slice(0, boundary);
 
+test('the complete inline script parses, including UI event handlers', () => {
+  assert.doesNotThrow(() => new vm.Script(script));
+});
+
 function fixture(initial = {}, behavior = {}) {
   const values = new Map(Object.entries(initial));
   const writes = [];
@@ -85,6 +89,22 @@ test('moderation preflight rejects either oversized list without partial writes'
   const f = fixture();
   assert.equal(f.run('saveModerationState(posts, Array(1001).fill({})).ok'), false);
   assert.equal(f.writes.length, 0);
+});
+
+test('successful moderation persists both values', () => {
+  const f = fixture();
+  assert.equal(f.run('saveModerationState(copySeedPosts(), []).ok'), true);
+  assert.equal(JSON.parse(f.values.get(postsKey)).length, 3);
+  assert.deepEqual(JSON.parse(f.values.get(reportsKey)), []);
+});
+
+test('failed moderation removes newly created keys when neither existed before', () => {
+  const f = fixture({}, { write: (key, value, n) => n === 2 });
+  f.run('globalThis.result = saveModerationState(copySeedPosts(), [])');
+  assert.equal(f.run('result.ok'), false);
+  assert.equal(f.run('result.rollbackVerified'), true);
+  assert.equal(f.values.has(postsKey), false);
+  assert.equal(f.values.has(reportsKey), false);
 });
 
 test('a second-key failure restores both original stored values', () => {
