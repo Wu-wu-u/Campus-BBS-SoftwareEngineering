@@ -1,0 +1,121 @@
+// Run: node --test Review3/tests/storage.test.cjs (Node.js 24 or later).
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const vm = require('node:vm');
+
+// Exercise the actual inline source without rendering the UI or copying its logic.
+// A source-boundary change must fail visibly so tests cannot silently load nothing.
+const html = readFileSync(join(__dirname, '../../assets/UI原型/index.html'), 'utf8');
+const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+assert.ok(script, 'prototype inline script exists');
+const boundary = script.indexOf('      function toastMessage(');
+assert.ok(boundary > 0, 'data-layer boundary exists');
+const source = script.slice(0, boundary);
+
+function fixture(initial = {}, behavior = {}) {
+  const values = new Map(Object.entries(initial));
+  const writes = [];
+  const storage = {
+    getItem(key) {
+      if (behavior.read?.(key)) throw new Error('read denied');
+      return values.get(key) ?? null;
+    },
+    setItem(key, value) {
+      writes.push(key);
+      if (behavior.write?.(key, value, writes.length)) throw new Error('write denied');
+      values.set(key, String(value));
+    },
+    removeItem(key) { values.delete(key); },
+  };
+  const context = vm.createContext({ localStorage: storage, document: { querySelector: () => ({}) } });
+  vm.runInContext(source, context, { timeout: 1000 });
+  return { values, writes, run: (code) => vm.runInContext(code, context, { timeout: 1000 }) };
+}
+
+const postsKey = 'campus-bbs-prototype-posts';
+const reportsKey = 'campus-bbs-prototype-reports';
+
+test('D-001: legal JSON containing a null record restores valid independent samples', () => {
+  const f = fixture({ [postsKey]: '[null]' });
+  assert.equal(f.run('posts.length'), 3);
+  assert.equal(f.run('posts.every(isValidPost)'), true);
+  assert.equal(f.run('posts[0] !== seed[0] && posts[0].replies[0] !== seed[0].replies[0]'), true);
+});
+
+test('an intentionally empty list remains empty', () => {
+  assert.equal(fixture({ [postsKey]: '[]' }).run('posts.length'), 0);
+});
+
+test('invalid JSON and blocked reads recover to usable samples', () => {
+  assert.equal(fixture({ [postsKey]: '{' }).run('posts.every(isValidPost)'), true);
+  assert.equal(fixture({}, { read: () => true }).run('posts.length'), 3);
+});
+
+test('invalid nested replies, board names, and timestamps are rejected', () => {
+  const f = fixture();
+  for (const code of [
+    'isValidPost({...seed[0], replies:[null]})',
+    'isValidPost({...seed[0], board:"unknown"})',
+    'isValidPost({...seed[0], createdAt:Infinity})',
+    'isValidReply({author:"a",body:"b",quote:"x".repeat(301)})',
+  ]) assert.equal(f.run(code), false, code);
+});
+
+test('text boundaries accept the limit and reject one extra character', () => {
+  const f = fixture();
+  assert.equal(f.run('isValidPost({...seed[0], title:"x".repeat(80),body:"x".repeat(3000)})'), true);
+  assert.equal(f.run('isValidPost({...seed[0], title:"x".repeat(81)})'), false);
+  assert.equal(f.run('isValidReply({author:"a",body:"x".repeat(1001)})'), false);
+});
+
+test('oversized raw storage recovers before parsing', () => {
+  assert.equal(fixture({ [postsKey]: ' '.repeat(2_000_001) }).run('posts.length'), 3);
+});
+
+test('count and serialization size checks perform zero writes on failure', () => {
+  const f = fixture();
+  assert.equal(f.run('save(keys.posts, Array(501).fill(seed[0]))'), false);
+  assert.equal(f.run('save(keys.posts, ["x".repeat(2_000_001)])'), false);
+  assert.equal(f.writes.length, 0);
+});
+
+test('moderation preflight rejects either oversized list without partial writes', () => {
+  const f = fixture();
+  assert.equal(f.run('saveModerationState(posts, Array(1001).fill({})).ok'), false);
+  assert.equal(f.writes.length, 0);
+});
+
+test('a second-key failure restores both original stored values', () => {
+  const initial = { [postsKey]: '[]', [reportsKey]: '[]' };
+  const f = fixture(initial, { write: (key, value, n) => n === 2 });
+  f.run('globalThis.result = saveModerationState(copySeedPosts(), [])');
+  assert.equal(f.run('result.ok'), false);
+  assert.equal(f.run('result.rollbackVerified'), true);
+  assert.equal(f.values.get(postsKey), initial[postsKey]);
+  assert.equal(f.values.get(reportsKey), initial[reportsKey]);
+});
+
+test('rollback denial is reported as uncertain rather than successful recovery', () => {
+  const f = fixture({ [postsKey]: '[]', [reportsKey]: '[]' }, { write: (key, value, n) => n >= 2 });
+  f.run('globalThis.result = saveModerationState(copySeedPosts(), [])');
+  assert.equal(f.run('result.ok'), false);
+  assert.equal(f.run('result.rollbackVerified'), false);
+});
+
+test('text escaping preserves input as text, including quotes and ampersands', () => {
+  const f = fixture();
+  assert.equal(f.run('safe(`<&>"\'`)'), '&lt;&amp;&gt;&quot;&#39;');
+});
+
+test('anonymous migration repairs collisions and remains stable on a second pass', () => {
+  const f = fixture();
+  f.run('posts[1].anonymousNumber=12345; posts[1].replies[0].anonymousNumber=12345; migrateAnonymousNumbers()');
+  assert.equal(f.run('posts[1].anonymousNumber !== posts[1].replies[0].anonymousNumber'), true);
+  assert.equal(f.run('validAnonymousNumber(posts[1].replies[0].anonymousNumber)'), true);
+  const before = f.values.get(postsKey);
+  f.run('migrateAnonymousNumbers()');
+  assert.equal(f.values.get(postsKey), before);
+  assert.equal(f.writes.length, 1);
+});

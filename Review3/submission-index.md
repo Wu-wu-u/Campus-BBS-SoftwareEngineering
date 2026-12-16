@@ -9,6 +9,7 @@
 | [需求追溯](requirements-traceability.md) | 临时原型需求—场景—测试映射；正式编号仍待团队确认 |
 | [测试计划与用例](test-plan-and-cases.md) | 复现步骤、用例编号和执行方式 |
 | [测试总结](test-summary.md) | 按独立轮次记录结果、环境、边界和未执行项 |
+| [可复现数据层测试](tests/README.md) | Node.js 无额外依赖的 12 项单元/回归与执行说明；GitHub Actions 已配置 |
 | [缺陷记录](defect-log.md) | 缺陷严重度、复现、修复提交与回归结果 |
 | [SonarQube 分析记录](sonarqube-analysis.md) | 扫描配置、实际执行状态和结果空表；当前明确记录为未扫描 |
 | [AI 使用说明](ai-usage.md) | AI 参与环节、人工核验和对话材料整理方式 |
