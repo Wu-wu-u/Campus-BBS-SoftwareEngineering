@@ -1299,26 +1299,23 @@
         favorites: "campus-bbs-prototype-favorites",
         reports: "campus-bbs-prototype-reports",
       };
-      const app = document.querySelector("#app"),
-        toast = document.querySelector("#toast");
-      let posts = loadList(keys.posts, isValidPost, copySeedPosts),
-        favorites = loadList(
-          keys.favorites,
-          (v) => typeof v === "string",
-          () => [],
-        ),
-        reports = loadList(keys.reports, isValidReport, () => []);
-      let filter = "全部",
-        query = "",
-        returnFocus = "",
-        returnView = "home",
-        toastTimer = 0,
-        clickTimer = 0,
-        longTimer = 0,
-        gesture = null,
-        suppressClick = false;
-      const categories = [
-        "全部",
+      // These client-side limits protect this demo from accidental flooding; they are not server security controls.
+      const limits = {
+        searchChars: 80,
+        titleChars: 80,
+        postChars: 3000,
+        replyChars: 1000,
+        posts: 500,
+        repliesPerPost: 100,
+        reports: 1000,
+        windowMs: 10 * 60 * 1000,
+        postsPerWindow: 5,
+        repliesPerPostWindow: 5,
+        reportsPerWindow: 3,
+        storageChars: 2_000_000,
+        searchDebounceMs: 220,
+      };
+      const validBoards = [
         "课程交流",
         "校园生活",
         "问答互助",
@@ -1327,6 +1324,37 @@
         "社团活动",
         "通知公告",
       ];
+      const app = document.querySelector("#app"),
+        toast = document.querySelector("#toast");
+      let posts = loadList(
+          keys.posts,
+          isValidPost,
+          copySeedPosts,
+          limits.posts,
+        ),
+        favorites = loadList(
+          keys.favorites,
+          (v) => typeof v === "string" && v.length <= 100,
+          () => [],
+          limits.posts,
+        ),
+        reports = loadList(
+          keys.reports,
+          isValidReport,
+          () => [],
+          limits.reports,
+        );
+      let filter = "全部",
+        query = "",
+        returnFocus = "",
+        returnView = "home",
+        toastTimer = 0,
+        searchTimer = 0,
+        clickTimer = 0,
+        longTimer = 0,
+        gesture = null,
+        suppressClick = false;
+      const categories = ["全部", ...validBoards];
       const categoryGuides = {
         课程交流: "课程资料、选课经验与学习讨论",
         校园生活: "食堂、图书馆、宿舍与校园服务",
@@ -1348,9 +1376,14 @@
           typeof r === "object" &&
           !Array.isArray(r) &&
           typeof r.author === "string" &&
+          r.author.length <= 80 &&
           typeof r.body === "string" &&
+          r.body.length <= limits.replyChars &&
           (r.anonymous === undefined || typeof r.anonymous === "boolean") &&
-          (r.quote === undefined || typeof r.quote === "string")
+          (r.quote === undefined ||
+            (typeof r.quote === "string" && r.quote.length <= 300)) &&
+          (r.createdAt === undefined ||
+            (Number.isFinite(r.createdAt) && r.createdAt >= 0))
         );
       }
       function isValidPost(p) {
@@ -1359,14 +1392,24 @@
           typeof p === "object" &&
           !Array.isArray(p) &&
           typeof p.id === "string" &&
+          p.id.length <= 100 &&
           typeof p.board === "string" &&
+          validBoards.includes(p.board) &&
           typeof p.title === "string" &&
+          p.title.length > 0 &&
+          p.title.length <= limits.titleChars &&
           typeof p.body === "string" &&
+          p.body.length > 0 &&
+          p.body.length <= limits.postChars &&
           typeof p.author === "string" &&
+          p.author.length <= 80 &&
           typeof p.anonymous === "boolean" &&
           Array.isArray(p.replies) &&
+          p.replies.length <= limits.repliesPerPost &&
           p.replies.every(isValidReply) &&
-          (p.hidden === undefined || typeof p.hidden === "boolean")
+          (p.hidden === undefined || typeof p.hidden === "boolean") &&
+          (p.createdAt === undefined ||
+            (Number.isFinite(p.createdAt) && p.createdAt >= 0))
         );
       }
       function isValidReport(r) {
@@ -1376,26 +1419,51 @@
           !Array.isArray(r) &&
           typeof r.id === "string" &&
           typeof r.postId === "string" &&
+          r.postId.length <= 100 &&
           typeof r.reason === "string" &&
-          ["pending", "dismissed", "actioned", "restored"].includes(r.status)
+          r.reason.length <= 100 &&
+          ["pending", "dismissed", "actioned", "restored"].includes(r.status) &&
+          (r.createdAt === undefined ||
+            (Number.isFinite(r.createdAt) && r.createdAt >= 0))
         );
       }
       // Treat browser storage as untrusted: parse, validate the complete record shape, and fall back as a unit.
-      function loadList(key, valid, fallback) {
+      function loadList(key, valid, fallback, maxItems) {
         try {
           const raw = localStorage.getItem(key);
           if (raw === null) return fallback();
+          if (raw.length > limits.storageChars) return fallback();
           const value = JSON.parse(raw);
-          return Array.isArray(value) && value.every(valid)
+          return Array.isArray(value) &&
+            value.length <= maxItems &&
+            value.every(valid)
             ? value
             : fallback();
         } catch {
           return fallback();
         }
       }
-      function save(key, value) {
+      function serializeBoundedList(key, value) {
+        const itemLimit =
+          key === keys.posts || key === keys.favorites
+            ? limits.posts
+            : limits.reports;
+        if (!Array.isArray(value) || value.length > itemLimit)
+          return { ok: false, reason: "count" };
         try {
-          localStorage.setItem(key, JSON.stringify(value));
+          const serialized = JSON.stringify(value);
+          return serialized.length <= limits.storageChars
+            ? { ok: true, serialized }
+            : { ok: false, reason: "size" };
+        } catch {
+          return { ok: false, reason: "size" };
+        }
+      }
+      function save(key, value) {
+        const result = serializeBoundedList(key, value);
+        if (!result.ok) return false;
+        try {
+          localStorage.setItem(key, result.serialized);
           return true;
         } catch {
           return false;
@@ -1403,27 +1471,48 @@
       }
       // localStorage has no transaction API; preserve prior values and restore the first write if the second fails.
       function saveModerationState(nextPosts, nextReports) {
+        // Preflight both values so a size/count rejection never leaves one key updated and the other stale.
+        const postsResult = serializeBoundedList(keys.posts, nextPosts);
+        const reportsResult = serializeBoundedList(keys.reports, nextReports);
+        if (!postsResult.ok || !reportsResult.ok)
+          return {
+            ok: false,
+            reason: postsResult.reason || reportsResult.reason,
+            rollbackVerified: true,
+          };
         let oldPosts, oldReports;
         try {
           oldPosts = localStorage.getItem(keys.posts);
           oldReports = localStorage.getItem(keys.reports);
         } catch {
-          return false;
+          return { ok: false, reason: "storage", rollbackVerified: true };
         }
         try {
-          localStorage.setItem(keys.posts, JSON.stringify(nextPosts));
-          localStorage.setItem(keys.reports, JSON.stringify(nextReports));
-          return true;
+          localStorage.setItem(keys.posts, postsResult.serialized);
+          localStorage.setItem(keys.reports, reportsResult.serialized);
+          return { ok: true, rollbackVerified: true };
         } catch {
+          let postsRestored = false,
+            reportsRestored = false;
           try {
             if (oldPosts === null) localStorage.removeItem(keys.posts);
             else localStorage.setItem(keys.posts, oldPosts);
+            postsRestored = localStorage.getItem(keys.posts) === oldPosts;
+          } catch {
+            // Continue and attempt to restore the second key independently.
+          }
+          try {
             if (oldReports === null) localStorage.removeItem(keys.reports);
             else localStorage.setItem(keys.reports, oldReports);
+            reportsRestored = localStorage.getItem(keys.reports) === oldReports;
           } catch {
-            // The browser may deny rollback too; report failure and keep the UI state reverted.
+            // The browser may deny rollback; callers must avoid claiming persisted state is intact.
           }
-          return false;
+          return {
+            ok: false,
+            reason: "storage",
+            rollbackVerified: postsRestored && reportsRestored,
+          };
         }
       }
       // Escape every user-controlled value before it reaches an HTML template.
@@ -1447,6 +1536,24 @@
         toastTimer = setTimeout(() => {
           toast.hidden = true;
         }, 2600);
+      }
+      function rateLimitWait(records, limit) {
+        const now = Date.now();
+        const timestamps = records
+          .map((record) => record.createdAt)
+          .filter(
+            (time) =>
+              Number.isFinite(time) &&
+              time <= now &&
+              now - time < limits.windowMs,
+          )
+          .sort((a, b) => a - b);
+        if (timestamps.length < limit) return 0;
+        return Math.max(0, timestamps[0] + limits.windowMs - now);
+      }
+      function waitMessage(waitMs) {
+        const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
+        return `操作较频繁，请约 ${minutes} 分钟后再试。`;
       }
       function visiblePosts() {
         const needle = query.trim().toLocaleLowerCase();
@@ -1477,7 +1584,7 @@
           <section class="feed-column">
             <div class="feed-heading"><h1 class="page-title">${heading}</h1><button class="primary" id="new-post" type="button">发帖</button></div>
             <div class="feed-panel">
-              <div class="search-row"><div class="search-wrap"><label for="search">搜索</label><input id="search" class="search" type="search" maxlength="80" value="${safe(query)}" placeholder="输入关键词" aria-label="搜索帖子"></div><button class="quiet" id="clear-search" type="button" ${query ? "" : "disabled"}>清除</button></div>
+              <div class="search-row"><div class="search-wrap"><label for="search">搜索</label><input id="search" class="search" type="search" maxlength="${limits.searchChars}" value="${safe(query)}" placeholder="输入关键词" aria-label="搜索帖子" aria-describedby="search-hint"><span class="sr-only" id="search-hint">最多 ${limits.searchChars} 个字符，停止输入后自动检索</span></div><button class="quiet" id="clear-search" type="button" ${query ? "" : "disabled"}>清除</button></div>
               <nav class="tabs" aria-label="讨论分类">${categories.map((category) => `<button class="tab" type="button" aria-pressed="${filter === category}" data-filter="${safe(category)}">${safe(category)}</button>`).join("")}</nav>
               <div class="feed-count">${visible.length} 条讨论</div>
               ${visible.length ? visible.map(renderPost).join("") : `<div class="empty">${filter === "我的收藏" ? "还没有收藏的帖子。" : query ? "没有找到相关帖子。" : "这里还没有讨论。"}</div>`}
@@ -1485,7 +1592,7 @@
           </section>
           <aside class="right-rail" aria-label="社区信息">
             <section class="rail-section"><h2>社区公约</h2><ul><li>尊重不同观点，友善交流。</li><li>不要公开他人的联系方式或身份信息。</li><li>遇到问题可提交举报。</li></ul></section>
-            <section class="rail-section"><h2>演示说明</h2><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名仅改变页面显示；请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>快捷操作</summary><p>长按打开操作菜单；双击收藏；右滑收藏、左滑举报。每项手势都有按钮替代。</p></details></section>
+            <section class="rail-section"><h2>演示说明</h2><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名仅改变页面显示；请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
           </aside>
         </div><p class="foot">演示内容为样例，不代表真实校园信息。</p>`;
         document
@@ -1494,16 +1601,21 @@
         document.querySelector("#moderator-entry").textContent = "管理者账号";
         const search = document.querySelector("#search");
         search.addEventListener("input", () => {
-          const start = search.selectionStart;
-          query = search.value;
-          showHome("#search");
-          const next = document.querySelector("#search");
-          next.focus();
-          next.setSelectionRange(start, start);
+          query = search.value.slice(0, limits.searchChars);
+          clearTimeout(searchTimer);
+          searchTimer = setTimeout(() => {
+            if (!document.contains(search)) return;
+            const start = search.selectionStart;
+            showHome("#search");
+            const next = document.querySelector("#search");
+            next.focus();
+            next.setSelectionRange(start, start);
+          }, limits.searchDebounceMs);
         });
         document
           .querySelector("#clear-search")
           .addEventListener("click", () => {
+            clearTimeout(searchTimer);
             query = "";
             showHome("#search");
             document.querySelector("#search").focus();
@@ -1667,11 +1779,12 @@
       function showDetail(id, focus = "#back") {
         const p = posts.find((x) => x.id === id);
         if (!p || p.hidden) return showHome();
+        const threadFull = p.replies.length >= limits.repliesPerPost;
         if (app.querySelector(`[data-post="${CSS.escape(id)}"]`)) {
           returnFocus = id;
           returnView = "home";
         }
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? "匿名同学" : safe(p.author)}</span></div><div class="body">${safe(p.body)}</div><div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button">回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map(renderReply).join("") : '<div class="empty">还没有回复。</div>'}<form id="reply-form" hidden><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="1000" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 1000 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">仅控制本原型的显示方式，不代表真实匿名保护。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? "匿名同学" : safe(p.author)}</span></div><div class="body">${safe(p.body)}</div><div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${threadFull ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map(renderReply).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">单帖 ${limits.repliesPerPostWindow} 分钟内最多 ${limits.repliesPerPostWindow} 条回复；累计最多 ${limits.repliesPerPost} 条。</p><form id="reply-form" hidden><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">仅控制本原型的显示方式，不代表真实匿名保护。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
         document.querySelector("#back").addEventListener("click", () => {
           showHome();
           app
@@ -1698,12 +1811,29 @@
           .addEventListener("submit", (e) => {
             e.preventDefault();
             const body = document.querySelector("#reply-body").value.trim();
-            if (!body) return;
+            if (!body || body.length > limits.replyChars) return;
+            if (p.replies.length >= limits.repliesPerPost) {
+              notice(
+                "reply-notice",
+                `这条讨论已达到 ${limits.repliesPerPost} 条回复上限。`,
+                "error",
+              );
+              return;
+            }
+            const replyWait = rateLimitWait(
+              p.replies,
+              limits.repliesPerPostWindow,
+            );
+            if (replyWait > 0) {
+              notice("reply-notice", waitMessage(replyWait), "error");
+              return;
+            }
             const reply = {
               author: "本地访客",
               anonymous: document.querySelector("#reply-anonymous").checked,
               quote: p.body.slice(0, 90),
               body,
+              createdAt: Date.now(),
             };
             p.replies.push(reply);
             if (!save(keys.posts, posts)) {
@@ -1726,7 +1856,7 @@
       function showCompose() {
         returnView = "home";
         returnFocus = "new-post";
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><form class="card composer" id="compose-form" novalidate><h1 class="title">发布新帖</h1><p class="intro">内容会保存在当前浏览器。</p><div class="field"><label for="board">讨论分类</label><select id="board">${categories
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><form class="card composer" id="compose-form" novalidate><h1 class="title">发布新帖</h1><p class="intro">内容会保存在当前浏览器。每 10 分钟最多发布 ${limits.postsPerWindow} 条。</p><div class="field"><label for="board">讨论分类</label><select id="board">${categories
           .slice(1)
           .map((c) => `<option>${safe(c)}</option>`)
           .join(
@@ -1747,8 +1877,14 @@
           .addEventListener("submit", (e) => {
             e.preventDefault();
             const title = document.querySelector("#post-title").value.trim(),
-              body = document.querySelector("#post-body").value.trim();
-            if (!title || title.length > 80 || !body || body.length > 3000) {
+              body = document.querySelector("#post-body").value.trim(),
+              board = document.querySelector("#board").value;
+            if (
+              !title ||
+              title.length > limits.titleChars ||
+              !body ||
+              body.length > limits.postChars
+            ) {
               notice(
                 "compose-notice",
                 "请填写标题和正文，并确认长度符合提示。",
@@ -1756,14 +1892,32 @@
               );
               return;
             }
+            if (!validBoards.includes(board)) {
+              notice("compose-notice", "请选择有效的讨论分类。", "error");
+              return;
+            }
+            if (posts.length >= limits.posts) {
+              notice(
+                "compose-notice",
+                `本机演示最多保存 ${limits.posts} 条帖子，请先清理演示数据。`,
+                "error",
+              );
+              return;
+            }
+            const postWait = rateLimitWait(posts, limits.postsPerWindow);
+            if (postWait > 0) {
+              notice("compose-notice", waitMessage(postWait), "error");
+              return;
+            }
             const p = {
               id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-              board: document.querySelector("#board").value,
+              board,
               title,
               body,
               author: "本地访客",
               anonymous: document.querySelector("#anonymous").checked,
               replies: [],
+              createdAt: Date.now(),
             };
             posts.unshift(p);
             if (!save(keys.posts, posts)) {
@@ -1782,9 +1936,22 @@
       function showReportForm(id) {
         const p = posts.find((x) => x.id === id);
         if (!p) return;
+        const alreadyPending = reports.some(
+            (r) => r.postId === id && r.status === "pending",
+          ),
+          reportWait = rateLimitWait(reports, limits.reportsPerWindow),
+          reportFull = reports.length >= limits.reports,
+          reportBlocked = alreadyPending || reportWait > 0 || reportFull,
+          reportHint = alreadyPending
+            ? "这条帖子已有待处理的举报。"
+            : reportFull
+              ? "本机演示举报记录已满，请重置演示数据后再试。"
+              : reportWait > 0
+                ? waitMessage(reportWait)
+                : "每 10 分钟最多 3 次；同一帖子同时只保留一条待处理举报。";
         returnView = app.querySelector(".detail") ? "detail" : "home";
         returnFocus = id;
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回帖子</button><form class="card composer" id="report-form"><h1 class="title">举报帖子</h1><p class="intro">举报仅加入本机演示队列。请勿填写个人信息。</p><p><strong>${safe(p.title)}</strong></p><div class="field"><label for="report-reason">举报原因</label><select id="report-reason"><option>涉及个人隐私</option><option>人身攻击或骚扰</option><option>垃圾或重复内容</option><option>其他社区规范问题</option></select></div><div id="report-notice" class="notice" role="status"></div><button class="primary" type="submit">提交举报</button> <button class="quiet" id="cancel" type="button">取消</button></form></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回帖子</button><form class="card composer" id="report-form"><h1 class="title">举报帖子</h1><p class="intro">举报仅加入本机演示队列。请勿填写个人信息。</p><p><strong>${safe(p.title)}</strong></p><div class="field"><label for="report-reason">举报原因</label><select id="report-reason"><option>涉及个人隐私</option><option>人身攻击或骚扰</option><option>垃圾或重复内容</option><option>其他社区规范问题</option></select><span class="hint">${reportHint}</span></div><div id="report-notice" class="notice ${reportBlocked ? "show error" : ""}" role="status">${reportBlocked ? safe(reportHint) : ""}</div><button class="primary" type="submit" ${reportBlocked ? "disabled" : ""}>提交举报</button> <button class="quiet" id="cancel" type="button">取消</button></form></section>`;
         const returnFromReport = () => {
           if (returnView === "detail") showDetail(id);
           else {
@@ -1804,6 +1971,12 @@
           .querySelector("#report-form")
           .addEventListener("submit", (e) => {
             e.preventDefault();
+            reports = loadList(
+              keys.reports,
+              isValidReport,
+              () => [],
+              limits.reports,
+            );
             if (
               reports.some((r) => r.postId === id && r.status === "pending")
             ) {
@@ -1814,11 +1987,31 @@
               );
               return;
             }
+            const wait = rateLimitWait(reports, limits.reportsPerWindow);
+            if (wait > 0) {
+              notice("report-notice", waitMessage(wait), "error");
+              document.querySelector(
+                '#report-form button[type="submit"]',
+              ).disabled = true;
+              return;
+            }
+            if (reports.length >= limits.reports) {
+              notice(
+                "report-notice",
+                "本机演示举报记录已满，请重置演示数据后再试。",
+                "error",
+              );
+              document.querySelector(
+                '#report-form button[type="submit"]',
+              ).disabled = true;
+              return;
+            }
             const report = {
               id: `r${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
               postId: id,
               reason: document.querySelector("#report-reason").value,
               status: "pending",
+              createdAt: Date.now(),
             };
             reports.unshift(report);
             if (!save(keys.reports, reports)) {
@@ -1916,10 +2109,11 @@
                 .map((x) => [x, x.status]);
             p.hidden = true;
             affected.forEach(([r]) => (r.status = "actioned"));
-            if (!saveModerationState(posts, reports)) {
+            const result = saveModerationState(posts, reports);
+            if (!result.ok) {
               p.hidden = oldHidden;
               affected.forEach(([r, status]) => (r.status = status));
-              toastMessage("存储失败，版务操作未保存。");
+              toastMessage(moderationFailureMessage(result));
             } else toastMessage("帖子已在本机演示中隐藏");
             showModerator();
           }),
@@ -1934,14 +2128,22 @@
               .map((x) => [x, x.status]);
             p.hidden = false;
             affected.forEach(([r]) => (r.status = "restored"));
-            if (!saveModerationState(posts, reports)) {
+            const result = saveModerationState(posts, reports);
+            if (!result.ok) {
               p.hidden = oldHidden;
               affected.forEach(([r, status]) => (r.status = status));
-              toastMessage("存储失败，恢复操作未保存。");
+              toastMessage(moderationFailureMessage(result));
             } else toastMessage("帖子已恢复显示");
             showModerator();
           }),
         );
+      }
+      function moderationFailureMessage(result) {
+        if (result.reason === "count" || result.reason === "size")
+          return "演示数据超过本机存储上限，管理操作已取消。";
+        return result.rollbackVerified
+          ? "存储失败，管理操作未保存。"
+          : "存储失败且回滚无法确认；请刷新并检查本机演示数据。";
       }
       function renderReport(r) {
         const p = posts.find((x) => x.id === r.postId);
