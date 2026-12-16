@@ -2,6 +2,8 @@
 
 ## 实际执行结果
 
+工程改版提交 `2e0031e` 已另行复扫。Bugs、Vulnerabilities、Code Smells、Security Hotspots 均为 0，重复率 0.0%，非注释代码 2258 行。6 条质量门禁均通过。结构化报告的 `engineering_revision` 保存本轮实际结果，下表保留首扫和首次修复复扫的历史。
+
 日期：2026-12-17（Asia/Singapore）。使用本地 SonarQube Community Build **26.12.0.136340**、SonarScanner for NPM **5.1.0**、Temurin JDK **21.0.13.1+2** 完成首扫、修复及复扫。
 
 网页控制台：[本机分析结果](http://127.0.0.1:9000/dashboard?id=campus-bbs-review3)。该地址属于本机，老师在其他电脑无法直接访问；提交材料中的 [结构化结果](sonar-results.json) 保留实际指标、门禁条件和问题状态。

@@ -6,9 +6,11 @@
 |---|---|
 | [原型源码](../assets/UI原型/index.html) | 可交互校园讨论区原型；使用者与管理者均为本地演示状态 |
 | [演示指南](demo-guide.md) | 本地启动、建议演示顺序、数据重置和能力边界 |
+| [工程设计](engineering-design.md) | 角色流程、功能规则、管理状态转换、写入失败和 B/S 接入边界 |
 | [需求追溯](requirements-traceability.md) | 临时原型需求—场景—测试映射；正式编号仍待团队确认 |
 | [测试计划与用例](test-plan-and-cases.md) | 复现步骤、用例编号和执行方式 |
 | [测试总结](test-summary.md) | 按独立轮次记录结果、环境、边界和未执行项 |
+| [浏览器验收](browser-regression.md) | 22 项可复跑用例及逐项判定依据 |
 | [性能与连续操作冒烟](performance-stability.md) | 可复跑的浏览器循环、交互 p95、源码哈希及测试边界 |
 | [可复现数据层测试](tests/README.md) | Node.js 无额外依赖的 16 项单元/回归与执行说明；GitHub Actions 已配置 |
 | [缺陷记录](defect-log.md) | 缺陷严重度、复现、修复提交与回归结果 |

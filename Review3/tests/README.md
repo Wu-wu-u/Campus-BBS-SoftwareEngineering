@@ -13,3 +13,13 @@ node --test Review3/tests/storage.test.cjs
 这是数据层单元/回归证据；真实浏览器存储配额、DOM 事件、布局和手势仍需浏览器测试。当前不报告源码覆盖率；测试桩无法证明真实服务端安全或跨标签页事务。
 
 GitHub Actions 配置 `.github/workflows/prototype-checks.yml` 会在原型、测试或工作流改动时执行同一命令。远端运行结果需在推送后确认，不能用本地通过代替 CI 通过。
+
+## 浏览器验收
+
+```powershell
+python -m pip install playwright==1.62.0
+python -m playwright install chromium
+python Review3/tests/browser_regression.py -v
+```
+
+脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。22 项浏览器测试及 Node.js 检查均已接入同一 GitHub Actions 工作流。
