@@ -33,7 +33,7 @@ function fixture(initial = {}, behavior = {}) {
     },
     removeItem(key) { values.delete(key); },
   };
-  const context = vm.createContext({ localStorage: storage, document: { querySelector: () => ({}) } });
+  const context = vm.createContext({ crypto: behavior.crypto, localStorage: storage, document: { querySelector: () => ({}) } });
   vm.runInContext(source, context, { timeout: 1000 });
   return { values, writes, run: (code) => vm.runInContext(code, context, { timeout: 1000 }) };
 }
@@ -138,4 +138,13 @@ test('anonymous migration repairs collisions and remains stable on a second pass
   f.run('migrateAnonymousNumbers()');
   assert.equal(f.values.get(postsKey), before);
   assert.equal(f.writes.length, 1);
+});
+
+test('unavailable, throwing, and repeating random sources still produce distinct display labels', () => {
+  for (const crypto of [undefined, { getRandomValues() { throw new Error('unavailable'); } },
+    { getRandomValues(values) { values[0] = 0; return values; } }]) {
+    const f = fixture({}, { crypto });
+    assert.equal(f.run('new Set(Array.from({length:100}, newAnonymousNumber)).size'), 100);
+    assert.equal(f.run('[...usedAnonymousNumbers].every(validAnonymousNumber)'), true);
+  }
 });
