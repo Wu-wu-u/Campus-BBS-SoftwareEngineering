@@ -1,0 +1,12 @@
+#!/bin/sh
+# Stop commits with whitespace errors or obviously named local secret files.
+set -eu
+
+git diff --cached --check
+
+staged_paths=$(git diff --cached --name-only --diff-filter=ACMR)
+if printf '%s\n' "$staged_paths" | grep -Eiq '(^|/)(\.env([^/]*|$)|credentials?([^/]*|$)|secrets?([^/]*|$))'; then
+  echo "Commit blocked: a staged path looks like a local secret file." >&2
+  echo "Remove it from the index and store credentials outside the repository." >&2
+  exit 1
+fi
