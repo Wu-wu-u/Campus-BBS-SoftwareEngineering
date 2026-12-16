@@ -1,716 +1,1239 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f8fa">
-<title>树洞 · 校园讨论区原型</title>
-<style>
-:root {
-  font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  color: #202a35;
-  background: #f7f8fa;
-  font-synthesis: none;
-  --ink:#203c56;
-  --muted:#617284;
-  --line:#e4e8ec;
-  --paper:#fff;
-  --brand:#316b8e;
-  --red:#ad4d4d
-}
-* {
-  box-sizing:border-box
-}
-body {
-  margin: 0;
-  line-height: 1.6;
-}
-button,input,textarea,select {
-  font:inherit
-}
-button {
-  cursor:pointer
-}
-a {
-  color:var(--brand)
-}
-.top {
-  height:62px;
-  background:#fff;
-  border-bottom:1px solid var(--line);
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:0 max(22px,calc((100% - 1120px)/2));
-  position:sticky;
-  top:0;
-  z-index:2
-}
-.brand {
-  font-weight:750;
-  color:var(--ink);
-  font-size:19px;
-  letter-spacing:.02em
-}
-.brand i {
-  font-style:normal;
-  color:#6f9a9a
-}
-.top-note {
-  font-size:12px;
-  color:var(--muted)
-}
-main {
-  max-width:1120px;
-  margin:32px auto;
-  padding:0 22px
-}
-.layout {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 270px;
-  gap:22px
-}
-.title {
-  font-size:26px;
-  color:#243a4d;
-  margin:4px 0 8px
-}
-.intro {
-  color:var(--muted);
-  font-size:14px;
-  margin:0 0 22px
-}
-.card {
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  min-width: 0;
-}
-.tabs {
-  display: flex;
-  gap: 20px;
-  border-bottom: 1px solid var(--line);
-  padding: 0 18px;
-  overflow-x: auto;
-}
-.tab {
-  border:0;
-  background:none;
-  color:var(--muted);
-  padding:15px 2px 12px;
-  border-bottom: 2px solid transparent;
-  white-space: nowrap;
-}
-.tab[aria-pressed=true] {
-  color:var(--ink);
-  font-weight:700;
-  border-color:#5b8798
-}
-.toolbar {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:18px 18px 12px
-}
-.toolbar strong {
-  font-size:14px
-}
-.primary,.quiet {
-  border-radius:6px;
-  padding:9px 14px;
-  font-weight:650;
-  border:1px solid transparent
-}
-.primary {
-  background:var(--ink);
-  color:#fff
-}
-.primary:hover {
-  background:#315673
-}
-.quiet {
-  background:#fff;
-  color:var(--ink);
-  border-color:var(--line)
-}
-.post {
-  padding:17px 18px;
-  border-top:1px solid var(--line);
-  cursor: pointer;
-  overflow-wrap: anywhere;
-  transition:background .15s
-}
-.post:hover {
-  background:#fbfcfd
-}
-.post h3 {
-  font-size:16px;
-  margin:7px 0;
-  color:#263b4d
-}
-.post p {
-  font-size:13px;
-  color:#667583;
-  margin:0 0 12px
-}
-.tag {
-  display:inline-block;
-  background:#f0f4f5;
-  color:#64808a;
-  padding:2px 8px;
-  border-radius:99px;
-  font-size:11px
-}
-.meta {
-  font-size:12px;
-  color:#8a97a2;
-  display:flex;
-  gap:14px
-}
-.side {
-  padding:18px;
-  height:max-content
-}
-.side h2 {
-  font-size:14px;
-  margin:0 0 12px
-}
-.side p,.side li {
-  font-size:12px;
-  color:#6d7a86
-}
-.side ul {
-  padding-left:17px;
-  margin:8px 0 0
-}
-.side .sample {
-  border-top:1px solid var(--line);
-  margin-top:16px;
-  padding-top:14px
-}
-.screen {
-  max-width:760px;
-  margin:auto
-}
-.crumb {
-  border:0;
-  background:none;
-  color:var(--brand);
-  padding:0;
-  margin:0 0 15px
-}
-.detail {
-  padding:22px
-}
-.detail h2 {
-  margin:9px 0 5px;
-  font-size:23px;
-  color:#243b50
-}
-.detail .body {
-  margin:20px 0;
-  color:#4d5b68;
-  white-space:pre-wrap
-}
-.reply {
-  padding:16px 0;
-  border-top:1px solid var(--line)
-}
-.reply p {
-  margin:8px 0;
-  color:#55636f
-}
-.reply q {
-  display:block;
-  border-left:2px solid #9bb6b7;
-  padding:5px 10px;
-  background:#f7f9f9;
-  color:#677980;
-  font-size:13px
-}
-.composer {
-  padding:22px
-}
-.field {
-  display:grid;
-  gap:6px;
-  margin:14px 0
-}
-.field label {
-  font-weight:650;
-  font-size:13px
-}
-.field input,.field textarea,.field select {
-  width:100%;
-  border:1px solid #d6dee4;
-  border-radius:6px;
-  padding:10px 11px;
-  background:#fff;
-  color:#243442
-}
-.field textarea {
-  min-height:155px;
-  resize:vertical
-}
-.field input:focus,.field textarea:focus,.field select:focus,button:focus-visible,[tabindex="0"]:focus-visible,summary:focus-visible {
-  outline: 3px solid #8ab1c2;
-  outline-offset: 2px;
-}
-.help {
-  color: var(--ink);
-  font-size: 13px;
-  margin-top: 12px;
-}
-.help summary {
-  cursor: pointer;
-  font-weight: 650;
-  text-underline-offset: 3px;
-}
-.help p {
-  line-height: 1.65;
-  margin-top: 10px;
-}
-.hint {
-  font-size:12px;
-  color:var(--muted)
-}
-.check {
-  display:flex;
-  align-items:flex-start;
-  gap:9px;
-  font-size:13px;
-  color:#52616d;
-  margin:16px 0
-}
-.notice {
-  border-radius:6px;
-  padding:10px 12px;
-  font-size:13px;
-  margin:12px 0;
-  display:none
-}
-.notice.show {
-  display:block
-}
-.notice.error {
-  background:#fff3f1;
-  color:#994c41
-}
-.foot {
-  color:#95a0a9;
-  text-align:center;
-  font-size:11px;
-  margin:25px 0
-}
-.empty {
-  padding:30px;
-  text-align:center;
-  color:var(--muted)
-}
-@media(max-width:760px) {
-  .layout {
-    grid-template-columns:1fr
-  }
-  .side {
-    order:2
-  }
-  .top {
-    padding:0 16px
-  }
-  main {
-    margin:22px auto;
-    padding:0 14px
-  }
-  .title {
-    font-size:23px
-  }
-  .post {
-    padding:15px
-  }
-  .top-note {
-    max-width:180px;
-    text-align:right
-  }
-}
-@media(prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-</style>
-</head>
-<body>
-<header class="top"><div class="brand">树洞<i> / </i>校园讨论区</div><div class="top-note">原型演示 · 内容仅保存在此浏览器</div></header>
-<main id="app" aria-live="polite"></main>
-<script>
-// Sample records stay in the browser: this prototype has no account service or server.
-const seed = [
-  {
-    id: "p1",
-    board: "校园生活",
-    title: "图书馆三楼靠窗的位置早上几点开始有人？",
-    body: "最近想找个安静的位置复习，想问问大家的经验。",
-    author: "林同学",
-    anonymous: false,
-    replies: [{ author: "路过的同学", body: "九点左右人会多起来，早点去比较稳。" }],
-  },
-  {
-    id: "p2",
-    board: "课程交流",
-    title: "数据结构期末复习有什么推荐的资料吗",
-    body: "特别是图这部分，教材例题做完了还想再练练。",
-    author: "匿名同学",
-    anonymous: true,
-    replies: [{ author: "匿名同学", body: "可以看看课程网站上的往年练习，先自己做再对答案。" }],
-  },
-  {
-    id: "p3",
-    board: "失物招领",
-    title: "在东区食堂捡到一把蓝色折叠伞",
-    body: "已交到一楼服务台，失主可以报一下伞柄上的贴纸。",
-    author: "周同学",
-    anonymous: false,
-    replies: [],
-  },
-];
-
-const storageKey = "campus-bbs-prototype-posts";
-const app = document.querySelector("#app");
-let posts = loadPosts();
-let filter = "全部";
-let returnFocus = null;
-
-function loadPosts() {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return copySeedPosts();
-
-    const stored = JSON.parse(raw);
-    // A JSON array may still contain malformed records; never let one break the page render.
-    return Array.isArray(stored) && stored.every(isValidPost) ? stored : copySeedPosts();
-  } catch {
-    return copySeedPosts();
-  }
-}
-
-function isValidPost(post) {
-  return Boolean(
-    post &&
-      typeof post === "object" &&
-      !Array.isArray(post) &&
-      typeof post.id === "string" &&
-      typeof post.board === "string" &&
-      typeof post.title === "string" &&
-      typeof post.body === "string" &&
-      typeof post.author === "string" &&
-      typeof post.anonymous === "boolean" &&
-      Array.isArray(post.replies) &&
-      post.replies.every(isValidReply),
-  );
-}
-
-function isValidReply(reply) {
-  return Boolean(
-    reply &&
-      typeof reply === "object" &&
-      !Array.isArray(reply) &&
-      typeof reply.author === "string" &&
-      typeof reply.body === "string" &&
-      (reply.anonymous === undefined || typeof reply.anonymous === "boolean") &&
-      (reply.quote === undefined || typeof reply.quote === "string"),
-  );
-}
-
-function copySeedPosts() {
-  // Clone nested replies so in-memory edits cannot mutate the seed fallback.
-  return seed.map((post) => ({
-    ...post,
-    replies: post.replies.map((reply) => ({ ...reply })),
-  }));
-}
-
-function savePosts() {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(posts));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-// Escape dynamic values before inserting them into the HTML templates below.
-function safe(value) {
-  return String(value).replace(/[&<>"']/g, (character) => {
-    const entities = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return entities[character];
-  });
-}
-
-function showHome() {
-  const visible = posts.filter((post) => filter === "全部" || post.board === filter);
-  app.innerHTML = `
-    <div class="layout">
-      <section>
-        <h1 class="title">把校园里的小事，聊开一点</h1>
-        <p class="intro">提问、分享、互相帮忙。友善交流，请勿发布他人的个人信息。</p>
-        <div class="card">
-          <nav class="tabs" aria-label="讨论分类">
-            ${["全部", "校园生活", "课程交流", "失物招领"]
-              .map(
-                (category) => `
-                  <button class="tab" aria-pressed="${filter === category}" data-filter="${category}">
-                    ${category}
-                  </button>`,
-              )
-              .join("")}
-          </nav>
-          <div class="toolbar">
-            <strong>${filter === "全部" ? "最近讨论" : safe(filter)}</strong>
-            <button class="primary" id="new-post">＋ 发布新帖</button>
-          </div>
-          ${visible.length ? visible.map(renderPost).join("") : '<div class="empty">这里还没有讨论，来发第一帖吧。</div>'}
-        </div>
-      </section>
-      <aside class="card side">
-        <h2>社区小约定</h2>
-        <ul>
-          <li>尊重不同观点，友善交流</li>
-          <li>分享经验时保护隐私</li>
-          <li>遇到问题可联系版务</li>
-        </ul>
-        <div class="sample">
-          <h2>原型说明</h2>
-          <p>这是本地交互演示。发帖只保存在当前浏览器；刷新页面后仍可查看。不含登录、联网发布、真实积分或版务后台。</p>
-          <details class="help">
-            <summary>查看操作帮助</summary>
-            <p>选择分类筛选帖子。打开帖子可查看讨论并引用回复。点击“发布新帖”填写分类、标题与正文，也可以选择匿名展示。</p>
-            <p>提交内容仅存在本机浏览器。清除此站点的浏览器数据会清空演示发帖和回复。</p>
-          </details>
-        </div>
-      </aside>
-    </div>
-    <p class="foot">校园讨论区 · 原型样例数据 · 不代表真实校园公告</p>`;
-
-  document.querySelectorAll("[data-filter]").forEach((button) => {
-    button.addEventListener("click", () => {
-      filter = button.dataset.filter;
-      showHome();
-      document.querySelector(`[data-filter="${filter}"]`)?.focus();
-    });
-  });
-  document.querySelector("#new-post").addEventListener("click", (event) => {
-    showCompose(event.currentTarget);
-  });
-  document.querySelectorAll("[data-post]").forEach((postElement) => {
-    const openPost = () => {
-      returnFocus = postElement.dataset.post;
-      showDetail(postElement.dataset.post);
-    };
-    postElement.addEventListener("click", openPost);
-    postElement.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openPost();
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f8fa" />
+    <title>树洞 · 校园讨论区原型</title>
+    <style>
+      :root {
+        font-family:
+          "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei",
+          "Noto Sans CJK SC", sans-serif;
+        color: #202a35;
+        background: #f7f8fa;
+        font-synthesis: none;
+        --ink: #203c56;
+        --muted: #617284;
+        --line: #e2e8ed;
+        --paper: #fff;
+        --brand: #316b8e;
+        --red: #984b45;
+        --soft: #f0f5f7;
       }
-    });
-  });
-}
-
-function renderPost(post) {
-  return `
-    <article class="post" tabindex="0" role="link" data-post="${safe(post.id)}">
-      <span class="tag">${safe(post.board)}</span>
-      <h3>${safe(post.title)}</h3>
-      <p>${safe(post.body)}</p>
-      <div class="meta">
-        <span>${post.anonymous ? "匿名同学" : safe(post.author)}</span>
-        <span>${post.replies.length} 条回复</span>
-        <span>刚刚</span>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        line-height: 1.6;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+      }
+      a {
+        color: var(--brand);
+      }
+      .top {
+        min-height: 62px;
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 8px max(22px, calc((100% - 1120px) / 2));
+        position: sticky;
+        top: 0;
+        z-index: 3;
+      }
+      .brand {
+        font-weight: 750;
+        color: var(--ink);
+        font-size: 19px;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+      .brand i {
+        font-style: normal;
+        color: #6f9a9a;
+      }
+      .top-tools {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .top-note {
+        font-size: 12px;
+        color: var(--muted);
+        text-align: right;
+      }
+      .top button,
+      .quiet,
+      .primary,
+      .tab,
+      .crumb,
+      .icon-button {
+        border-radius: 7px;
+      }
+      .top-link,
+      .quiet {
+        background: #fff;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        padding: 8px 12px;
+        font-weight: 600;
+      }
+      .top-link[aria-current="page"] {
+        background: #edf4f6;
+        border-color: #b6ccd2;
+      }
+      main {
+        max-width: 1120px;
+        margin: 28px auto;
+        padding: 0 22px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 270px;
+        gap: 22px;
+      }
+      .title {
+        font-size: 26px;
+        color: #243a4d;
+        margin: 4px 0 8px;
+      }
+      .intro {
+        color: var(--muted);
+        font-size: 14px;
+        margin: 0 0 20px;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        min-width: 0;
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 18px 12px;
+      }
+      .toolbar strong {
+        font-size: 14px;
+      }
+      .primary,
+      .quiet {
+        padding: 9px 14px;
+        font-weight: 650;
+        border: 1px solid transparent;
+      }
+      .primary {
+        background: var(--ink);
+        color: #fff;
+      }
+      .primary:hover {
+        background: #315673;
+      }
+      .quiet {
+        border-color: var(--line);
+      }
+      .tabs {
+        display: flex;
+        gap: 18px;
+        border-bottom: 1px solid var(--line);
+        padding: 0 18px;
+        overflow-x: auto;
+      }
+      .tab {
+        border: 0;
+        background: none;
+        color: var(--muted);
+        padding: 14px 2px 11px;
+        border-bottom: 2px solid transparent;
+        white-space: nowrap;
+      }
+      .tab[aria-pressed="true"] {
+        color: var(--ink);
+        font-weight: 700;
+        border-color: #5b8798;
+      }
+      .search-row {
+        padding: 16px 18px 4px;
+        display: flex;
+        gap: 10px;
+      }
+      .search-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+      }
+      .search-wrap label {
+        position: absolute;
+        left: 12px;
+        top: 9px;
+        color: #647887;
+      }
+      .search {
+        width: 100%;
+        border: 1px solid #d6dee4;
+        border-radius: 7px;
+        padding: 9px 12px 9px 37px;
+        background: #fff;
+        color: #243442;
+      }
+      .search-clear {
+        border: 0;
+        background: transparent;
+        color: var(--brand);
+        padding: 4px 8px;
+      }
+      .post {
+        padding: 16px 18px;
+        border-top: 1px solid var(--line);
+        overflow-wrap: anywhere;
+        transition: background 0.15s;
+        touch-action: pan-y;
+      }
+      .post:hover {
+        background: #fbfcfd;
+      }
+      .post h3 {
+        font-size: 16px;
+        margin: 7px 0;
+        color: #263b4d;
+      }
+      .post p {
+        font-size: 13px;
+        color: #526271;
+        margin: 0 0 12px;
+        white-space: pre-wrap;
+      }
+      .post[hidden] {
+        display: none;
+      }
+      .post-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .post-main {
+        min-width: 0;
+        flex: 1;
+        cursor: pointer;
+      }
+      .post-main:focus-visible {
+        outline: 3px solid #8ab1c2;
+        outline-offset: 3px;
+        border-radius: 4px;
+      }
+      .tag {
+        display: inline-block;
+        background: #f0f4f5;
+        color: #476574;
+        padding: 2px 8px;
+        border-radius: 99px;
+        font-size: 11px;
+      }
+      .meta {
+        font-size: 12px;
+        color: #667784;
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .post-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 11px;
+      }
+      .icon-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #536775;
+        padding: 6px 8px;
+        font-size: 13px;
+      }
+      .icon-button:hover,
+      .icon-button[aria-pressed="true"] {
+        background: #edf4f6;
+        color: #203c56;
+      }
+      .icon-button[aria-pressed="true"] {
+        border-color: #cbdde2;
+      }
+      .icon-button.report {
+        color: #7f4d42;
+      }
+      .side {
+        padding: 18px;
+        height: max-content;
+      }
+      .side h2 {
+        font-size: 14px;
+        margin: 0 0 10px;
+      }
+      .side p,
+      .side li {
+        font-size: 12px;
+        color: #586977;
+      }
+      .side ul {
+        padding-left: 18px;
+        margin: 8px 0 0;
+      }
+      .side .sample {
+        border-top: 1px solid var(--line);
+        margin-top: 16px;
+        padding-top: 14px;
+      }
+      .badge {
+        font-size: 11px;
+        background: #f7eee7;
+        color: #754c2b;
+        border-radius: 99px;
+        padding: 2px 8px;
+      }
+      .screen {
+        max-width: 780px;
+        margin: auto;
+      }
+      .crumb {
+        border: 0;
+        background: none;
+        color: var(--brand);
+        padding: 0;
+        margin: 0 0 15px;
+      }
+      .detail,
+      .composer,
+      .moderator {
+        padding: 22px;
+      }
+      .detail h2 {
+        margin: 9px 0 5px;
+        font-size: 23px;
+        color: #243b50;
+        overflow-wrap: anywhere;
+      }
+      .detail .body {
+        margin: 18px 0;
+        color: #394b59;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .reply {
+        padding: 15px 0;
+        border-top: 1px solid var(--line);
+      }
+      .reply p {
+        margin: 8px 0;
+        color: #445663;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .reply q {
+        display: block;
+        border-inline-start: 2px solid #9bb6b7;
+        padding: 5px 10px;
+        background: #f7f9f9;
+        color: #52676f;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+      .field {
+        display: grid;
+        gap: 6px;
+        margin: 14px 0;
+      }
+      .field label {
+        font-weight: 650;
+        font-size: 13px;
+      }
+      .field input,
+      .field textarea,
+      .field select {
+        width: 100%;
+        border: 1px solid #cbd6de;
+        border-radius: 7px;
+        padding: 10px 11px;
+        background: #fff;
+        color: #243442;
+      }
+      .field textarea {
+        min-height: 130px;
+        resize: vertical;
+      }
+      .field input:focus,
+      .field textarea:focus,
+      .field select:focus,
+      .search:focus,
+      button:focus-visible,
+      [tabindex="0"]:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #8ab1c2;
+        outline-offset: 2px;
+      }
+      .help {
+        color: var(--ink);
+        font-size: 13px;
+        margin-top: 12px;
+      }
+      .help summary {
+        cursor: pointer;
+        font-weight: 650;
+        text-underline-offset: 3px;
+      }
+      .help p {
+        line-height: 1.65;
+        margin-top: 10px;
+      }
+      .hint {
+        font-size: 12px;
+        color: #526574;
+      }
+      .check {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        font-size: 13px;
+        color: #52616d;
+        margin: 16px 0;
+      }
+      .notice {
+        border-radius: 7px;
+        padding: 10px 12px;
+        font-size: 13px;
+        margin: 12px 0;
+        display: none;
+      }
+      .notice.show {
+        display: block;
+      }
+      .notice.error {
+        background: #fff3f1;
+        color: #853d35;
+      }
+      .notice.success {
+        background: #edf7f0;
+        color: #285b3a;
+      }
+      .empty {
+        padding: 30px;
+        text-align: center;
+        color: var(--muted);
+      }
+      .foot {
+        color: #687985;
+        text-align: center;
+        font-size: 11px;
+        margin: 25px 0;
+      }
+      .mod-intro {
+        padding: 12px 14px;
+        background: #f4f6f7;
+        border-radius: 8px;
+        color: #4b5b66;
+        font-size: 13px;
+        margin: 14px 0;
+      }
+      .mod-item {
+        padding: 15px 0;
+        border-top: 1px solid var(--line);
+      }
+      .mod-item h3 {
+        font-size: 15px;
+        margin: 6px 0;
+      }
+      .mod-item p {
+        font-size: 13px;
+        margin: 8px 0;
+        color: #465865;
+        overflow-wrap: anywhere;
+      }
+      .mod-controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .mod-stats {
+        font-size: 13px;
+        color: #526574;
+      }
+      .quick-message {
+        position: fixed;
+        inset: auto 16px 18px;
+        z-index: 5;
+        margin: auto;
+        width: max-content;
+        max-width: calc(100% - 32px);
+        background: #203c56;
+        color: #fff;
+        padding: 10px 15px;
+        border-radius: 8px;
+        box-shadow: 0 5px 18px rgb(20 32 42 / 16%);
+      }
+      .skip-link {
+        position: absolute;
+        inset-inline-start: -9999px;
+      }
+      .skip-link:focus {
+        inset-inline-start: 12px;
+        top: 8px;
+        z-index: 9;
+        background: #fff;
+        padding: 8px;
+      }
+      .gesture-note {
+        font-size: 11px;
+        color: #596b77;
+        padding: 0 18px 10px;
+      }
+      .reply-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      @media (max-width: 760px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .side {
+          order: 2;
+        }
+        .top {
+          padding: 8px 14px;
+          align-items: flex-start;
+        }
+        .top-tools {
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 5px;
+        }
+        .top-note {
+          max-width: 185px;
+          font-size: 11px;
+        }
+        main {
+          margin: 21px auto;
+          padding: 0 14px;
+        }
+        .title {
+          font-size: 23px;
+        }
+        .post {
+          padding: 15px;
+        }
+        .toolbar {
+          padding-inline: 14px;
+        }
+        .tabs {
+          gap: 14px;
+        }
+        .post-actions {
+          gap: 2px;
+        }
+        .gesture-note {
+          padding-inline: 15px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <style>
+      .layout > section,
+      .screen {
+        min-width: 0;
+      }
+      .title,
+      .intro {
+        overflow-wrap: anywhere;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .quick-message {
+        box-shadow: 0 5px 18px rgb(20 32 42 / 16%);
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#app">跳到主要内容</a>
+    <header class="top">
+      <div class="brand">树洞<i> / </i>校园讨论区</div>
+      <div class="top-tools">
+        <span class="top-note">原型演示 · 数据仅保存在此浏览器</span
+        ><button class="top-link" id="moderator-entry" type="button">
+          版务台（演示）
+        </button>
       </div>
-    </article>`;
-}
-
-function showDetail(id, focusTarget = "#back") {
-  const post = posts.find((item) => item.id === id);
-  if (!post) return showHome();
-
-  app.innerHTML = `
-    <section class="screen">
-      <button class="crumb" id="back">← 返回讨论列表</button>
-      <article class="card detail">
-        <span class="tag">${safe(post.board)}</span>
-        <h2>${safe(post.title)}</h2>
-        <div class="meta">
-          <span>${post.anonymous ? "匿名同学" : safe(post.author)}</span>
-          <span>刚刚</span>
-        </div>
-        <div class="body">${safe(post.body)}</div>
-        <div class="toolbar" style="padding: 10px 0">
-          <strong>讨论（${post.replies.length}）</strong>
-          <button class="quiet" id="reply-button">引用并回复</button>
-        </div>
-        <div>
-          ${post.replies.length
-            ? post.replies.map(renderReply).join("")
-            : '<div class="empty">还没有回复，欢迎友善地开启讨论。</div>'}
-        </div>
-        <form id="reply-form" hidden>
-          <div class="field">
-            <label for="reply-body">回复内容</label>
-            <textarea id="reply-body" maxlength="1000" required placeholder="写下你的回复"></textarea>
-            <span class="hint">最多 1000 字。请勿填写联系方式等个人敏感信息。</span>
-          </div>
-          <div id="reply-notice" class="notice" role="status"></div>
-          <button class="primary">提交回复</button>
-        </form>
-      </article>
-    </section>`;
-
-  document.querySelector("#back").addEventListener("click", () => {
-    showHome();
-    restoreHomeFocus();
-  });
-  document.querySelector("#reply-button").addEventListener("click", () => {
-    const form = document.querySelector("#reply-form");
-    form.hidden = false;
-    document.querySelector("#reply-body").focus();
-  });
-  document.querySelector("#reply-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const body = document.querySelector("#reply-body").value.trim();
-    if (!body) return;
-
-    post.replies.push({
-      author: "本地访客",
-      anonymous: false,
-      quote: post.body.slice(0, 90),
-      body,
-    });
-    if (!savePosts()) {
-      post.replies.pop();
-      showNotice("reply-notice", "浏览器存储不可用，回复没有保存。", "error");
-      return;
-    }
-    showDetail(id, "#reply-button");
-    document.querySelector(focusTarget)?.focus();
-  });
-  document.querySelector(focusTarget)?.focus();
-}
-
-function renderReply(reply) {
-  return `
-    <div class="reply">
-      <div class="meta">
-        <strong>${reply.anonymous ? "匿名同学" : safe(reply.author)}</strong>
-        <span>刚刚</span>
-      </div>
-      ${reply.quote ? `<q>${safe(reply.quote)}</q>` : ""}
-      <p>${safe(reply.body)}</p>
-    </div>`;
-}
-
-function showCompose(trigger) {
-  returnFocus = trigger?.id ?? "new-post";
-  app.innerHTML = `
-    <section class="screen">
-      <button class="crumb" id="back">← 返回讨论列表</button>
-      <form class="card composer" id="compose-form" novalidate>
-        <h1 class="title">发布新帖</h1>
-        <p class="intro">分享问题或经验，请保护自己和他人的隐私。</p>
-        <div class="field">
-          <label for="board">讨论分类</label>
-          <select id="board">
-            <option>校园生活</option>
-            <option>课程交流</option>
-            <option>失物招领</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="post-title">标题</label>
-          <input id="post-title" aria-describedby="title-hint" maxlength="80" required placeholder="用一句话说清楚主题">
-          <span class="hint" id="title-hint">1–80 字</span>
-        </div>
-        <div class="field">
-          <label for="post-body">正文</label>
-          <textarea id="post-body" aria-describedby="body-hint" maxlength="3000" required placeholder="补充背景，让大家更容易理解"></textarea>
-          <span class="hint" id="body-hint">1–3000 字</span>
-        </div>
-        <label class="check">
-          <input type="checkbox" id="anonymous">
-          <span>
-            <strong>匿名发布</strong><br>
-            <span class="hint">列表中显示为“匿名同学”。本原型不会收集真实身份信息。</span>
-          </span>
-        </label>
-        <div id="compose-notice" class="notice" role="status"></div>
-        <button class="primary" type="submit">发布帖子</button>
-        <button class="quiet" type="button" id="cancel">取消</button>
-      </form>
-    </section>`;
-
-  document.querySelector("#back").addEventListener("click", () => {
-    showHome();
-    restoreHomeFocus();
-  });
-  document.querySelector("#cancel").addEventListener("click", () => {
-    showHome();
-    restoreHomeFocus();
-  });
-  document.querySelector("#compose-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const title = document.querySelector("#post-title").value.trim();
-    const body = document.querySelector("#post-body").value.trim();
-    if (!title || title.length > 80 || !body || body.length > 3000) {
-      showNotice("compose-notice", "请填写标题和正文，并确认长度符合提示。", "error");
-      return;
-    }
-
-    const post = {
-      id: `p${Date.now()}`,
-      board: document.querySelector("#board").value,
-      title,
-      body,
-      author: "本地访客",
-      anonymous: document.querySelector("#anonymous").checked,
-      replies: [],
-    };
-    posts.unshift(post);
-    if (!savePosts()) {
-      posts.shift();
-      showNotice("compose-notice", "浏览器存储不可用，帖子没有保存。", "error");
-      return;
-    }
-    returnFocus = post.id;
-    showDetail(post.id);
-  });
-  document.querySelector("#post-title").focus();
-}
-
-function showNotice(id, message, type) {
-  const element = document.getElementById(id);
-  element.textContent = message;
-  element.className = `notice show ${type}`;
-}
-
-function restoreHomeFocus() {
-  if (returnFocus === "new-post") {
-    document.querySelector("#new-post")?.focus();
-    return;
-  }
-  const postElement = [...document.querySelectorAll("[data-post]")].find(
-    (element) => element.dataset.post === returnFocus,
-  );
-  postElement?.focus();
-}
-
-showHome();
-</script>
-</body>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <div
+      id="toast"
+      class="quick-message"
+      role="status"
+      aria-live="polite"
+      hidden
+    ></div>
+    <script>
+      // This local prototype demonstrates UI flows only; it has no identity or authorization service.
+      const seed = [
+        {
+          id: "p1",
+          board: "校园生活",
+          title: "图书馆三楼靠窗的位置早上几点开始有人？",
+          body: "最近想找个安静的位置复习，想问问大家的经验。",
+          author: "林同学",
+          anonymous: false,
+          replies: [
+            {
+              author: "路过的同学",
+              body: "九点左右人会多起来，早点去比较稳。",
+            },
+          ],
+        },
+        {
+          id: "p2",
+          board: "课程交流",
+          title: "数据结构期末复习有什么推荐的资料吗",
+          body: "特别是图这部分，教材例题做完了还想再练练。",
+          author: "匿名同学",
+          anonymous: true,
+          replies: [
+            {
+              author: "匿名同学",
+              body: "可以看看课程网站上的往年练习，先自己做再对答案。",
+              anonymous: true,
+            },
+          ],
+        },
+        {
+          id: "p3",
+          board: "失物招领",
+          title: "在东区食堂捡到一把蓝色折叠伞",
+          body: "已交到一楼服务台，失主可以报一下伞柄上的贴纸。",
+          author: "周同学",
+          anonymous: false,
+          replies: [],
+        },
+      ];
+      const keys = {
+        posts: "campus-bbs-prototype-posts",
+        favorites: "campus-bbs-prototype-favorites",
+        reports: "campus-bbs-prototype-reports",
+      };
+      const app = document.querySelector("#app"),
+        toast = document.querySelector("#toast");
+      let posts = loadList(keys.posts, isValidPost, copySeedPosts),
+        favorites = loadList(
+          keys.favorites,
+          (v) => typeof v === "string",
+          () => [],
+        ),
+        reports = loadList(keys.reports, isValidReport, () => []);
+      let filter = "全部",
+        query = "",
+        returnFocus = "",
+        returnView = "home",
+        toastTimer = 0,
+        clickTimer = 0,
+        longTimer = 0,
+        gesture = null,
+        suppressClick = false;
+      const categories = ["全部", "校园生活", "课程交流", "失物招领"];
+      function copySeedPosts() {
+        return seed.map((p) => ({
+          ...p,
+          replies: p.replies.map((r) => ({ ...r })),
+        }));
+      }
+      function isValidReply(r) {
+        return (
+          !!r &&
+          typeof r === "object" &&
+          !Array.isArray(r) &&
+          typeof r.author === "string" &&
+          typeof r.body === "string" &&
+          (r.anonymous === undefined || typeof r.anonymous === "boolean") &&
+          (r.quote === undefined || typeof r.quote === "string")
+        );
+      }
+      function isValidPost(p) {
+        return (
+          !!p &&
+          typeof p === "object" &&
+          !Array.isArray(p) &&
+          typeof p.id === "string" &&
+          typeof p.board === "string" &&
+          typeof p.title === "string" &&
+          typeof p.body === "string" &&
+          typeof p.author === "string" &&
+          typeof p.anonymous === "boolean" &&
+          Array.isArray(p.replies) &&
+          p.replies.every(isValidReply) &&
+          (p.hidden === undefined || typeof p.hidden === "boolean")
+        );
+      }
+      function isValidReport(r) {
+        return (
+          !!r &&
+          typeof r === "object" &&
+          !Array.isArray(r) &&
+          typeof r.id === "string" &&
+          typeof r.postId === "string" &&
+          typeof r.reason === "string" &&
+          ["pending", "dismissed", "actioned", "restored"].includes(r.status)
+        );
+      }
+      // Treat browser storage as untrusted: parse, validate the complete record shape, and fall back as a unit.
+      function loadList(key, valid, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw === null) return fallback();
+          const value = JSON.parse(raw);
+          return Array.isArray(value) && value.every(valid)
+            ? value
+            : fallback();
+        } catch {
+          return fallback();
+        }
+      }
+      function save(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      // localStorage has no transaction API; preserve prior values and restore the first write if the second fails.
+      function saveModerationState(nextPosts, nextReports) {
+        let oldPosts, oldReports;
+        try {
+          oldPosts = localStorage.getItem(keys.posts);
+          oldReports = localStorage.getItem(keys.reports);
+        } catch {
+          return false;
+        }
+        try {
+          localStorage.setItem(keys.posts, JSON.stringify(nextPosts));
+          localStorage.setItem(keys.reports, JSON.stringify(nextReports));
+          return true;
+        } catch {
+          try {
+            if (oldPosts === null) localStorage.removeItem(keys.posts);
+            else localStorage.setItem(keys.posts, oldPosts);
+            if (oldReports === null) localStorage.removeItem(keys.reports);
+            else localStorage.setItem(keys.reports, oldReports);
+          } catch {
+            // The browser may deny rollback too; report failure and keep the UI state reverted.
+          }
+          return false;
+        }
+      }
+      // Escape every user-controlled value before it reaches an HTML template.
+      function safe(value) {
+        return String(value).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
+      function toastMessage(message) {
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.hidden = true;
+        }, 2600);
+      }
+      function visiblePosts() {
+        const needle = query.trim().toLocaleLowerCase();
+        return posts.filter(
+          (p) =>
+            !p.hidden &&
+            (filter === "全部" ||
+              (filter === "我的收藏"
+                ? favorites.includes(p.id)
+                : p.board === filter)) &&
+            (!needle ||
+              [
+                p.title,
+                p.body,
+                p.board,
+                p.anonymous ? "匿名同学" : p.author,
+              ].some((v) => v.toLocaleLowerCase().includes(needle))),
+        );
+      }
+      function showHome(focusSelector = "") {
+        const visible = visiblePosts();
+        app.innerHTML = `<div class="layout"><section><h1 class="title">把校园里的小事，聊开一点</h1><p class="intro">提问、分享、互相帮忙。友善交流，请勿发布他人的个人信息。</p><div class="card"><div class="search-row"><div class="search-wrap"><label for="search">搜索</label><input id="search" class="search" type="search" maxlength="80" value="${safe(query)}" placeholder="标题、正文或分类" aria-label="搜索帖子"></div><button class="quiet" id="clear-search" type="button" ${query ? "" : "disabled"}>清除</button></div><nav class="tabs" aria-label="讨论分类">${categories.map((c) => `<button class="tab" type="button" aria-pressed="${filter === c}" data-filter="${safe(c)}">${safe(c)}</button>`).join("")}<button class="tab" type="button" aria-pressed="${filter === "我的收藏"}" data-filter="我的收藏">我的收藏（${favorites.length}）</button></nav><div class="toolbar"><strong>${filter === "我的收藏" ? "我的收藏" : filter === "全部" ? "最近讨论" : safe(filter)} · ${visible.length} 条</strong><button class="primary" id="new-post" type="button">发布新帖</button></div><p class="gesture-note">操作：单击打开 · 双击收藏 · 长按快捷操作 · 向右滑收藏、向左滑举报。也可使用每帖的按钮。</p>${visible.length ? visible.map(renderPost).join("") : `<div class="empty">${filter === "我的收藏" ? "还没有收藏。点帖子旁的收藏按钮即可保存。" : query ? "没有找到匹配的帖子，试试更短的关键词。" : "这里还没有讨论，来发第一帖吧。"}</div>`}</div></section><aside class="card side"><h2>社区小约定</h2><ul><li>尊重不同观点，友善交流</li><li>分享经验时保护隐私</li><li>遇到问题可联系版务</li></ul><div class="sample"><h2>原型说明</h2><p>发帖、回复、收藏和举报记录只保存在当前浏览器。版务入口为演示功能，没有登录、角色验证或服务端权限控制。</p><details class="help"><summary>查看操作帮助</summary><p>输入关键词搜索标题、正文和分类；可按分类或收藏筛选。帖子支持点击查看、双击收藏、长按快捷操作、左右滑动收藏或举报。</p><p>触屏手势均有可见按钮替代。清除站点数据会清空本机演示内容。请勿输入真实身份、联系方式或敏感信息。</p></details></div></aside></div><p class="foot">校园讨论区 · 原型样例数据 · 不代表真实校园公告</p>`;
+        document
+          .querySelector("#moderator-entry")
+          .setAttribute("aria-current", "false");
+        const search = document.querySelector("#search");
+        search.addEventListener("input", () => {
+          const start = search.selectionStart;
+          query = search.value;
+          showHome("#search");
+          const next = document.querySelector("#search");
+          next.focus();
+          next.setSelectionRange(start, start);
+        });
+        document
+          .querySelector("#clear-search")
+          .addEventListener("click", () => {
+            query = "";
+            showHome("#search");
+            document.querySelector("#search").focus();
+          });
+        document.querySelectorAll("[data-filter]").forEach((b) =>
+          b.addEventListener("click", () => {
+            filter = b.dataset.filter;
+            showHome("[data-filter='" + CSS.escape(filter) + "']");
+            document
+              .querySelector("[data-filter='" + CSS.escape(filter) + "']")
+              ?.focus();
+          }),
+        );
+        document
+          .querySelector("#new-post")
+          .addEventListener("click", () => showCompose());
+        document
+          .querySelectorAll("[data-post]")
+          .forEach((el) => bindPostGestures(el));
+        if (focusSelector) app.querySelector(focusSelector)?.focus();
+      }
+      function renderPost(p) {
+        const favored = favorites.includes(p.id);
+        return `<article class="post" data-post="${safe(p.id)}"><div class="post-head"><div class="post-main" tabindex="0" role="link" aria-label="打开帖子：${safe(p.title)}"><span class="tag">${safe(p.board)}</span><h3>${safe(p.title)}</h3><p>${safe(p.body)}</p><div class="meta"><span>${p.anonymous ? "匿名同学" : safe(p.author)}</span><span>${p.replies.length} 条回复</span><span>刚刚</span></div></div><button class="icon-button" type="button" data-favorite="${safe(p.id)}" aria-pressed="${favored}" aria-label="${favored ? "取消收藏" : "收藏"}：${safe(p.title)}">${favored ? "已收藏" : "收藏"}</button></div><div class="post-actions"><button class="icon-button" type="button" data-open="${safe(p.id)}">查看与回复</button><button class="icon-button report" type="button" data-report="${safe(p.id)}">举报</button><button class="icon-button" type="button" data-actions="${safe(p.id)}" aria-expanded="false" aria-controls="quick-${safe(p.id)}">更多操作</button></div><div class="post-actions" id="quick-${safe(p.id)}" data-quick-menu hidden><button class="icon-button" type="button" data-quick-favorite="${safe(p.id)}">${favored ? "取消收藏" : "加入收藏"}</button><button class="icon-button report" type="button" data-quick-report="${safe(p.id)}">提交举报</button><button class="icon-button" type="button" data-quick-close="${safe(p.id)}">收起</button></div></article>`;
+      }
+      // Delay single-click navigation briefly so a double-click can toggle the favorite instead.
+      function bindPostGestures(el) {
+        const id = el.dataset.post,
+          main = el.querySelector(".post-main"),
+          menu = el.querySelector("[data-quick-menu]"),
+          menuButton = el.querySelector(`[data-actions="${CSS.escape(id)}"]`);
+        const open = () => showDetail(id);
+        const revealMenu = () => {
+          menu.hidden = false;
+          menuButton.setAttribute("aria-expanded", "true");
+          menu.querySelector("button")?.focus();
+        };
+        main.addEventListener("click", () => {
+          if (suppressClick) {
+            suppressClick = false;
+            return;
+          }
+          clearTimeout(clickTimer);
+          clickTimer = setTimeout(open, 230);
+        });
+        main.addEventListener("dblclick", (e) => {
+          e.preventDefault();
+          clearTimeout(clickTimer);
+          toggleFavorite(id);
+        });
+        main.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            clearTimeout(clickTimer);
+            open();
+          }
+        });
+        el.querySelector(
+          `[data-favorite="${CSS.escape(id)}"]`,
+        ).addEventListener("click", () => toggleFavorite(id));
+        el.querySelector(`[data-open="${CSS.escape(id)}"]`).addEventListener(
+          "click",
+          open,
+        );
+        el.querySelector(`[data-report="${CSS.escape(id)}"]`).addEventListener(
+          "click",
+          () => showReportForm(id),
+        );
+        menuButton.addEventListener("click", () => {
+          if (menu.hidden) revealMenu();
+          else {
+            menu.hidden = true;
+            menuButton.setAttribute("aria-expanded", "false");
+          }
+        });
+        el.querySelector(
+          `[data-quick-favorite="${CSS.escape(id)}"]`,
+        ).addEventListener("click", () => toggleFavorite(id));
+        el.querySelector(
+          `[data-quick-report="${CSS.escape(id)}"]`,
+        ).addEventListener("click", () => showReportForm(id));
+        el.querySelector(
+          `[data-quick-close="${CSS.escape(id)}"]`,
+        ).addEventListener("click", () => {
+          menu.hidden = true;
+          menuButton.setAttribute("aria-expanded", "false");
+          menuButton.focus();
+        });
+        el.addEventListener("pointerdown", (e) => {
+          // Clear a stale synthetic-click guard when the next physical action begins.
+          suppressClick = false;
+          if (e.pointerType === "mouse" || e.target.closest("button")) return;
+          gesture = { x: e.clientX, y: e.clientY, id };
+          longTimer = setTimeout(() => {
+            suppressClick = true;
+            revealMenu();
+            setTimeout(() => {
+              suppressClick = false;
+            }, 700);
+          }, 550);
+        });
+        el.addEventListener("pointermove", (e) => {
+          if (!gesture) return;
+          if (
+            Math.abs(e.clientX - gesture.x) > 12 ||
+            Math.abs(e.clientY - gesture.y) > 12
+          )
+            clearTimeout(longTimer);
+        });
+        el.addEventListener("pointerup", (e) => {
+          clearTimeout(longTimer);
+          if (!gesture) return;
+          const dx = e.clientX - gesture.x;
+          const dy = e.clientY - gesture.y;
+          gesture = null;
+          if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+            suppressClick = true;
+            setTimeout(() => {
+              suppressClick = false;
+            }, 700);
+            if (dx > 0) toggleFavorite(id);
+            else showReportForm(id);
+          }
+        });
+        el.addEventListener("pointercancel", () => {
+          clearTimeout(longTimer);
+          gesture = null;
+        });
+      }
+      function toggleFavorite(id, stayOnDetail = false) {
+        const old = favorites;
+        favorites = favorites.includes(id)
+          ? favorites.filter((x) => x !== id)
+          : [...favorites, id];
+        if (!save(keys.favorites, favorites)) {
+          favorites = old;
+          toastMessage("浏览器存储不可用，收藏状态未更改。");
+          return;
+        }
+        const added = favorites.includes(id);
+        toastMessage(added ? "已加入收藏" : "已取消收藏");
+        if (stayOnDetail) showDetail(id, "#detail-favorite");
+        else showHome();
+      }
+      function showDetail(id, focus = "#back") {
+        const p = posts.find((x) => x.id === id);
+        if (!p || p.hidden) return showHome();
+        if (app.querySelector(`[data-post="${CSS.escape(id)}"]`)) {
+          returnFocus = id;
+          returnView = "home";
+        }
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论列表</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? "匿名同学" : safe(p.author)}</span><span>刚刚</span></div><div class="body">${safe(p.body)}</div><div class="toolbar" style="padding:10px 0"><strong>讨论（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button">回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map(renderReply).join("") : '<div class="empty">还没有回复，欢迎友善地开启讨论。</div>'}<form id="reply-form" hidden><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="1000" required aria-describedby="reply-hint" placeholder="写下你的回复"></textarea><span class="hint" id="reply-hint">最多 1000 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">不会收集真实身份；此状态仅用于本地演示。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        document.querySelector("#back").addEventListener("click", () => {
+          showHome();
+          app
+            .querySelector(
+              `[data-post="${CSS.escape(returnFocus)}"] .post-main`,
+            )
+            ?.focus();
+        });
+        document
+          .querySelector("#detail-favorite")
+          .addEventListener("click", () => toggleFavorite(id, true));
+        document
+          .querySelector("#detail-report")
+          .addEventListener("click", () => showReportForm(id));
+        document
+          .querySelector("#reply-button")
+          .addEventListener("click", () => {
+            const f = document.querySelector("#reply-form");
+            f.hidden = false;
+            document.querySelector("#reply-body").focus();
+          });
+        document
+          .querySelector("#reply-form")
+          .addEventListener("submit", (e) => {
+            e.preventDefault();
+            const body = document.querySelector("#reply-body").value.trim();
+            if (!body) return;
+            const reply = {
+              author: "本地访客",
+              anonymous: document.querySelector("#reply-anonymous").checked,
+              quote: p.body.slice(0, 90),
+              body,
+            };
+            p.replies.push(reply);
+            if (!save(keys.posts, posts)) {
+              p.replies.pop();
+              notice(
+                "reply-notice",
+                "浏览器存储不可用，回复没有保存。",
+                "error",
+              );
+              return;
+            }
+            showDetail(id, "#reply-button");
+            toastMessage("回复已保存在当前浏览器");
+          });
+        document.querySelector(focus)?.focus();
+      }
+      function renderReply(r) {
+        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? "匿名同学" : safe(r.author)}</strong><span>刚刚</span></div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p></div>`;
+      }
+      function showCompose() {
+        returnView = "home";
+        returnFocus = "new-post";
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论列表</button><form class="card composer" id="compose-form" novalidate><h1 class="title">发布新帖</h1><p class="intro">分享问题或经验，请保护自己和他人的隐私。</p><div class="field"><label for="board">讨论分类</label><select id="board">${categories
+          .slice(1)
+          .map((c) => `<option>${safe(c)}</option>`)
+          .join(
+            "",
+          )}</select></div><div class="field"><label for="post-title">标题</label><input id="post-title" aria-describedby="title-hint" maxlength="80" required placeholder="用一句话说清楚主题"><span class="hint" id="title-hint">1–80 字</span></div><div class="field"><label for="post-body">正文</label><textarea id="post-body" aria-describedby="body-hint" maxlength="3000" required placeholder="补充背景，让大家更容易理解"></textarea><span class="hint" id="body-hint">1–3000 字</span></div><label class="check"><input type="checkbox" id="anonymous"><span><strong>匿名发布</strong><br><span class="hint">列表中显示为“匿名同学”。这只是演示显示，不构成真实匿名保证。</span></span></label><div id="compose-notice" class="notice" role="status"></div><button class="primary" type="submit">发布帖子</button> <button class="quiet" type="button" id="cancel">取消</button></form></section>`;
+        const returnToComposeTrigger = () => {
+          showHome();
+          document.querySelector("#new-post")?.focus();
+        };
+        document
+          .querySelector("#back")
+          .addEventListener("click", returnToComposeTrigger);
+        document
+          .querySelector("#cancel")
+          .addEventListener("click", returnToComposeTrigger);
+        document
+          .querySelector("#compose-form")
+          .addEventListener("submit", (e) => {
+            e.preventDefault();
+            const title = document.querySelector("#post-title").value.trim(),
+              body = document.querySelector("#post-body").value.trim();
+            if (!title || title.length > 80 || !body || body.length > 3000) {
+              notice(
+                "compose-notice",
+                "请填写标题和正文，并确认长度符合提示。",
+                "error",
+              );
+              return;
+            }
+            const p = {
+              id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              board: document.querySelector("#board").value,
+              title,
+              body,
+              author: "本地访客",
+              anonymous: document.querySelector("#anonymous").checked,
+              replies: [],
+            };
+            posts.unshift(p);
+            if (!save(keys.posts, posts)) {
+              posts.shift();
+              notice(
+                "compose-notice",
+                "浏览器存储不可用，帖子没有保存。",
+                "error",
+              );
+              return;
+            }
+            showDetail(p.id);
+          });
+        document.querySelector("#post-title").focus();
+      }
+      function showReportForm(id) {
+        const p = posts.find((x) => x.id === id);
+        if (!p) return;
+        returnView = app.querySelector(".detail") ? "detail" : "home";
+        returnFocus = id;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回帖子列表</button><form class="card composer" id="report-form"><h1 class="title">举报帖子</h1><p class="intro">举报只用于本机版务演示，不会发送给学校或其他人；请勿填写个人身份信息。</p><p><strong>${safe(p.title)}</strong></p><div class="field"><label for="report-reason">举报原因</label><select id="report-reason"><option>涉及个人隐私</option><option>人身攻击或骚扰</option><option>垃圾或重复内容</option><option>其他社区规范问题</option></select></div><div id="report-notice" class="notice" role="status"></div><button class="primary" type="submit">提交本地举报</button> <button class="quiet" id="cancel" type="button">取消</button></form></section>`;
+        const returnFromReport = () => {
+          if (returnView === "detail") showDetail(id);
+          else {
+            showHome();
+            app
+              .querySelector(`[data-post="${CSS.escape(id)}"] .post-main`)
+              ?.focus();
+          }
+        };
+        document
+          .querySelector("#back")
+          .addEventListener("click", returnFromReport);
+        document
+          .querySelector("#cancel")
+          .addEventListener("click", returnFromReport);
+        document
+          .querySelector("#report-form")
+          .addEventListener("submit", (e) => {
+            e.preventDefault();
+            if (
+              reports.some((r) => r.postId === id && r.status === "pending")
+            ) {
+              notice(
+                "report-notice",
+                "这条帖子已有待处理的演示举报。",
+                "error",
+              );
+              return;
+            }
+            const report = {
+              id: `r${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              postId: id,
+              reason: document.querySelector("#report-reason").value,
+              status: "pending",
+            };
+            reports.unshift(report);
+            if (!save(keys.reports, reports)) {
+              reports.shift();
+              notice(
+                "report-notice",
+                "浏览器存储不可用，举报没有保存。",
+                "error",
+              );
+              return;
+            }
+            returnFromReport();
+            toastMessage("举报已加入本机演示队列");
+          });
+      }
+      // This is a demonstration-only moderation panel; real authorization must be enforced by the server.
+      function showModerator() {
+        const pending = reports.filter((r) => r.status === "pending"),
+          all = reports;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="mod-back" type="button">返回讨论列表</button><article class="card moderator"><h1 class="title">版务工作台</h1><div class="mod-intro"><strong>原型演示权限</strong><br>这里没有登录、角色校验或服务端鉴权；任何使用此浏览器的人都能进入并修改本机演示数据。正式 B/S 系统必须由服务端验证版务身份、校验每项权限并记录审计日志。请勿使用真实举报或个人信息。</div><p class="mod-stats">待处理举报：${pending.length} · 全部记录：${all.length}</p>${pending.length ? pending.map(renderReport).join("") : '<div class="empty">当前没有待处理举报。可从帖子卡片提交一条本机演示举报，再回到这里处理。</div>'}<h2>已处理记录</h2>${
+          all.filter((r) => r.status !== "pending").length
+            ? all
+                .filter((r) => r.status !== "pending")
+                .map(renderReport)
+                .join("")
+            : '<p class="hint">暂无已处理记录。</p>'
+        }</article></section>`;
+        document
+          .querySelector("#moderator-entry")
+          .setAttribute("aria-current", "page");
+        document
+          .querySelector("#mod-back")
+          .addEventListener("click", () => showHome());
+        document
+          .querySelectorAll("[data-report-dismiss]")
+          .forEach((b) =>
+            b.addEventListener("click", () =>
+              updateReport(b.dataset.reportDismiss, "dismissed"),
+            ),
+          );
+        document.querySelectorAll("[data-report-hide]").forEach((b) =>
+          b.addEventListener("click", () => {
+            const p = posts.find((x) => x.id === b.dataset.reportHide);
+            if (!p) return;
+            const oldHidden = p.hidden,
+              affected = reports
+                .filter((x) => x.postId === p.id && x.status === "pending")
+                .map((x) => [x, x.status]);
+            p.hidden = true;
+            affected.forEach(([r]) => (r.status = "actioned"));
+            if (!saveModerationState(posts, reports)) {
+              p.hidden = oldHidden;
+              affected.forEach(([r, status]) => (r.status = status));
+              toastMessage("存储失败，版务操作未保存。");
+            } else toastMessage("帖子已在本机演示中隐藏");
+            showModerator();
+          }),
+        );
+        document.querySelectorAll("[data-report-restore]").forEach((b) =>
+          b.addEventListener("click", () => {
+            const p = posts.find((x) => x.id === b.dataset.reportRestore);
+            if (!p) return;
+            const oldHidden = p.hidden;
+            const affected = reports
+              .filter((x) => x.postId === p.id && x.status === "actioned")
+              .map((x) => [x, x.status]);
+            p.hidden = false;
+            affected.forEach(([r]) => (r.status = "restored"));
+            if (!saveModerationState(posts, reports)) {
+              p.hidden = oldHidden;
+              affected.forEach(([r, status]) => (r.status = status));
+              toastMessage("存储失败，恢复操作未保存。");
+            } else toastMessage("帖子已恢复显示");
+            showModerator();
+          }),
+        );
+      }
+      function renderReport(r) {
+        const p = posts.find((x) => x.id === r.postId);
+        const statusLabel = {
+          pending: "待处理",
+          actioned: "已隐藏",
+          restored: "已恢复",
+          dismissed: "已驳回",
+        }[r.status];
+        return `<section class="mod-item"><span class="badge">${statusLabel}</span><h3>${safe(p?.title || "帖子已不存在")}</h3><p>原因：${safe(r.reason)}</p>${p?.hidden ? '<p class="hint">该帖子当前在演示列表中隐藏。</p>' : ""}<div class="mod-controls">${r.status === "pending" ? `<button class="quiet" data-report-dismiss="${safe(r.id)}" type="button">驳回举报</button><button class="primary" data-report-hide="${safe(r.postId)}" data-report-action="${safe(r.id)}" type="button">隐藏帖子并处理</button>` : p?.hidden ? `<button class="quiet" data-report-restore="${safe(p.id)}" type="button">恢复帖子</button>` : ""}</div></section>`;
+      }
+      function updateReport(id, status) {
+        const r = reports.find((x) => x.id === id);
+        if (!r) return;
+        const old = r.status;
+        r.status = status;
+        if (!save(keys.reports, reports)) {
+          r.status = old;
+          toastMessage("存储失败，举报状态未更改。");
+        } else
+          toastMessage(status === "dismissed" ? "举报已驳回" : "举报已更新");
+        showModerator();
+      }
+      function notice(id, message, type) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = message;
+        el.className = `notice show ${type}`;
+      }
+      document
+        .querySelector("#moderator-entry")
+        .addEventListener("click", () => showModerator());
+      showHome();
+    </script>
+  </body>
 </html>
