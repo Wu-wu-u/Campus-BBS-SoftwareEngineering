@@ -1274,11 +1274,11 @@
           board: "课程交流",
           title: "数据结构期末复习有什么推荐的资料吗",
           body: "特别是图这部分，教材例题做完了还想再练练。",
-          author: "匿名同学",
+          author: "本地访客",
           anonymous: true,
           replies: [
             {
-              author: "匿名同学",
+              author: "本地访客",
               body: "可以看看课程网站上的往年练习，先自己做再对答案。",
               anonymous: true,
             },
@@ -1346,6 +1346,7 @@
         );
       let filter = "全部",
         query = "",
+        usedAnonymousNumbers = new Set(),
         returnFocus = "",
         returnView = "home",
         toastTimer = 0,
@@ -1370,6 +1371,46 @@
           replies: p.replies.map((r) => ({ ...r })),
         }));
       }
+      function validAnonymousNumber(value) {
+        return Number.isInteger(value) && value >= 10000 && value <= 99999;
+      }
+      function newAnonymousNumber() {
+        let number;
+        do {
+          const randomValues = new Uint32Array(1);
+          try {
+            if (globalThis.crypto?.getRandomValues)
+              globalThis.crypto.getRandomValues(randomValues);
+            else randomValues[0] = Math.floor(Math.random() * 2 ** 32);
+          } catch {
+            randomValues[0] = Math.floor(Math.random() * 2 ** 32);
+          }
+          number = 10000 + (randomValues[0] % 90000);
+        } while (usedAnonymousNumbers.has(number));
+        usedAnonymousNumbers.add(number);
+        return number;
+      }
+      function anonymousLabel(record) {
+        return `匿名 #${record.anonymousNumber}`;
+      }
+      // Assign each anonymous post/reply its own stable public label; never reuse it as a person-wide ID.
+      function migrateAnonymousNumbers() {
+        let changed = false;
+        usedAnonymousNumbers.clear();
+        for (const post of posts) {
+          for (const record of [post, ...post.replies]) {
+            if (!record.anonymous) continue;
+            if (
+              !validAnonymousNumber(record.anonymousNumber) ||
+              usedAnonymousNumbers.has(record.anonymousNumber)
+            ) {
+              record.anonymousNumber = newAnonymousNumber();
+              changed = true;
+            } else usedAnonymousNumbers.add(record.anonymousNumber);
+          }
+        }
+        if (changed) save(keys.posts, posts);
+      }
       function isValidReply(r) {
         return (
           !!r &&
@@ -1380,6 +1421,8 @@
           typeof r.body === "string" &&
           r.body.length <= limits.replyChars &&
           (r.anonymous === undefined || typeof r.anonymous === "boolean") &&
+          (r.anonymousNumber === undefined ||
+            validAnonymousNumber(r.anonymousNumber)) &&
           (r.quote === undefined ||
             (typeof r.quote === "string" && r.quote.length <= 300)) &&
           (r.createdAt === undefined ||
@@ -1404,6 +1447,8 @@
           typeof p.author === "string" &&
           p.author.length <= 80 &&
           typeof p.anonymous === "boolean" &&
+          (p.anonymousNumber === undefined ||
+            validAnonymousNumber(p.anonymousNumber)) &&
           Array.isArray(p.replies) &&
           p.replies.length <= limits.repliesPerPost &&
           p.replies.every(isValidReply) &&
@@ -1569,7 +1614,7 @@
                 p.title,
                 p.body,
                 p.board,
-                p.anonymous ? "匿名同学" : p.author,
+                p.anonymous ? anonymousLabel(p) : p.author,
               ].some((v) => v.toLocaleLowerCase().includes(needle))),
         );
       }
@@ -1592,7 +1637,7 @@
           </section>
           <aside class="right-rail" aria-label="社区信息">
             <section class="rail-section"><h2>社区公约</h2><ul><li>尊重不同观点，友善交流。</li><li>不要公开他人的联系方式或身份信息。</li><li>遇到问题可提交举报。</li></ul></section>
-            <section class="rail-section"><h2>演示说明</h2><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名仅改变页面显示；请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
+            <section class="rail-section"><h2>演示说明</h2><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名编号按每条内容生成，不用于关联同一个人；它只改变页面显示，不提供真实匿名保护。请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
           </aside>
         </div><p class="foot">演示内容为样例，不代表真实校园信息。</p>`;
         document
@@ -1639,7 +1684,7 @@
       }
       function renderPost(p) {
         const favored = favorites.includes(p.id);
-        const author = p.anonymous ? "匿名同学" : p.author;
+        const author = p.anonymous ? anonymousLabel(p) : p.author;
         return `<article class="post" data-post="${safe(p.id)}">
           <div class="post-head"><div class="post-main" tabindex="0" role="link" aria-label="打开帖子：${safe(p.title)}">
             <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${safe(p.board)}</span></div>
@@ -1784,7 +1829,7 @@
           returnFocus = id;
           returnView = "home";
         }
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? "匿名同学" : safe(p.author)}</span></div><div class="body">${safe(p.body)}</div><div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${threadFull ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map(renderReply).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">单帖 ${limits.repliesPerPostWindow} 分钟内最多 ${limits.repliesPerPostWindow} 条回复；累计最多 ${limits.repliesPerPost} 条。</p><form id="reply-form" hidden><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">仅控制本原型的显示方式，不代表真实匿名保护。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span></div><div class="body">${safe(p.body)}</div><div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${threadFull ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map(renderReply).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">单帖 ${limits.repliesPerPostWindow} 分钟内最多 ${limits.repliesPerPostWindow} 条回复；累计最多 ${limits.repliesPerPost} 条。</p><form id="reply-form" hidden><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">显示为单条回复的随机编号；不代表真实匿名保护。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
         document.querySelector("#back").addEventListener("click", () => {
           showHome();
           app
@@ -1828,9 +1873,14 @@
               notice("reply-notice", waitMessage(replyWait), "error");
               return;
             }
+            const replyAnonymous =
+              document.querySelector("#reply-anonymous").checked;
             const reply = {
               author: "本地访客",
-              anonymous: document.querySelector("#reply-anonymous").checked,
+              anonymous: replyAnonymous,
+              anonymousNumber: replyAnonymous
+                ? newAnonymousNumber()
+                : undefined,
               quote: p.body.slice(0, 90),
               body,
               createdAt: Date.now(),
@@ -1851,7 +1901,7 @@
         document.querySelector(focus)?.focus();
       }
       function renderReply(r) {
-        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? "匿名同学" : safe(r.author)}</strong></div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p></div>`;
+        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong></div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p></div>`;
       }
       function showCompose() {
         returnView = "home";
@@ -1861,7 +1911,7 @@
           .map((c) => `<option>${safe(c)}</option>`)
           .join(
             "",
-          )}</select></div><div class="field"><label for="post-title">标题</label><input id="post-title" aria-describedby="title-hint" maxlength="80" required placeholder="用一句话说清楚主题"><span class="hint" id="title-hint">1–80 字</span></div><div class="field"><label for="post-body">正文</label><textarea id="post-body" aria-describedby="body-hint" maxlength="3000" required placeholder="补充背景，让大家更容易理解"></textarea><span class="hint" id="body-hint">1–3000 字</span></div><label class="check"><input type="checkbox" id="anonymous"><span><strong>匿名发布</strong><br><span class="hint">列表中显示为“匿名同学”。这只是演示显示，不构成真实匿名保证。</span></span></label><div id="compose-notice" class="notice" role="status"></div><button class="primary" type="submit">发布帖子</button> <button class="quiet" type="button" id="cancel">取消</button></form></section>`;
+          )}</select></div><div class="field"><label for="post-title">标题</label><input id="post-title" aria-describedby="title-hint" maxlength="80" required placeholder="用一句话说清楚主题"><span class="hint" id="title-hint">1–80 字</span></div><div class="field"><label for="post-body">正文</label><textarea id="post-body" aria-describedby="body-hint" maxlength="3000" required placeholder="补充背景，让大家更容易理解"></textarea><span class="hint" id="body-hint">1–3000 字</span></div><label class="check"><input type="checkbox" id="anonymous"><span><strong>匿名发布</strong><br><span class="hint">显示为本条内容独立的“匿名 #随机编号”；不代表真实匿名保护。</span></span></label><div id="compose-notice" class="notice" role="status"></div><button class="primary" type="submit">发布帖子</button> <button class="quiet" type="button" id="cancel">取消</button></form></section>`;
         const returnToComposeTrigger = () => {
           showHome();
           document.querySelector("#new-post")?.focus();
@@ -1909,13 +1959,15 @@
               notice("compose-notice", waitMessage(postWait), "error");
               return;
             }
+            const isAnonymous = document.querySelector("#anonymous").checked;
             const p = {
               id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
               board,
               title,
               body,
               author: "本地访客",
-              anonymous: document.querySelector("#anonymous").checked,
+              anonymous: isAnonymous,
+              anonymousNumber: isAnonymous ? newAnonymousNumber() : undefined,
               replies: [],
               createdAt: Date.now(),
             };
@@ -2036,7 +2088,7 @@
             ? posts
                 .map(
                   (p) =>
-                    `<tr><td><strong>${safe(p.title)}</strong><br><span class="hint">${safe(p.anonymous ? "匿名同学" : p.author)}</span></td><td>${safe(p.board)}</td><td>${p.hidden ? "已隐藏" : "公开"}</td><td><button class="quiet" type="button" data-content-toggle="${safe(p.id)}">${p.hidden ? "恢复" : "隐藏"}</button></td></tr>`,
+                    `<tr><td><strong>${safe(p.title)}</strong><br><span class="hint">${safe(p.anonymous ? anonymousLabel(p) : p.author)}</span></td><td>${safe(p.board)}</td><td>${p.hidden ? "已隐藏" : "公开"}</td><td><button class="quiet" type="button" data-content-toggle="${safe(p.id)}">${p.hidden ? "恢复" : "隐藏"}</button></td></tr>`,
                 )
                 .join("")
             : '<tr><td colspan="4">暂无帖子。</td></tr>',
@@ -2173,6 +2225,7 @@
         el.textContent = message;
         el.className = `notice show ${type}`;
       }
+      migrateAnonymousNumbers();
       document
         .querySelector("#moderator-entry")
         .addEventListener("click", () => {
