@@ -1,0 +1,387 @@
+"""Run with python Review3/tests/browser_regression.py -v.
+
+Uses installed Playwright Chromium, a loopback server and a fresh browser
+context per test. Fixtures touch only disposable browser storage.
+"""
+
+import functools
+import http.server
+import re
+import threading
+import unittest
+from pathlib import Path
+from urllib.parse import quote
+
+from playwright.sync_api import expect, sync_playwright
+
+
+POSTS = 'campus-bbs-prototype-posts'
+REPORTS = 'campus-bbs-prototype-reports'
+FAVORITES = 'campus-bbs-prototype-favorites'
+ANONYMOUS = re.compile(r'^匿名 #\d{5}$')
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+class PrototypeRegression(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = Path(__file__).resolve().parents[2]
+        handler = functools.partial(QuietHandler, directory=str(root))
+        server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+        cls.addClassCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(server.shutdown)
+        cls.url = f'http://127.0.0.1:{server.server_port}/' + quote('assets/UI原型/index.html')
+        playwright = sync_playwright().start()
+        cls.addClassCleanup(playwright.stop)
+        cls.browser = playwright.chromium.launch()
+        cls.addClassCleanup(cls.browser.close)
+
+    def setUp(self):
+        context = self.browser.new_context(viewport={'width': 1280, 'height': 800})
+        self.addCleanup(context.close)
+        self.page = context.new_page()
+        self.page.set_default_timeout(4500)
+        self.page_errors = []
+        self.page.on('pageerror', lambda error: self.page_errors.append(str(error)))
+        self.page.goto(self.url)
+        expect(self.page.locator('[data-post]')).to_have_count(3)
+
+    def tearDown(self):
+        self.assertEqual(self.page_errors, [], 'Unhandled browser errors')
+
+    def ui(self, selector):
+        return self.page.locator(selector)
+
+    def read(self, key):
+        return self.page.evaluate('key => JSON.parse(localStorage.getItem(key))', key)
+
+    def write(self, key, value):
+        self.page.evaluate('([key,value]) => localStorage.setItem(key, JSON.stringify(value))', [key, value])
+
+    def fail_write(self, key):
+        # Fail exactly once so the next attempt can verify recovery or retry.
+        self.page.evaluate("""key => {
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function(name, value) {
+                if (name === key) {
+                    Storage.prototype.setItem = write;
+                    throw new DOMException('Test fixture: storage full', 'QuotaExceededError');
+                }
+                return write.call(this, name, value);
+            };
+        }""", key)
+
+    def compose(self, title, body, board=None, anonymous=False):
+        self.ui('#new-post').click()
+        self.ui('#post-title').fill(title)
+        self.ui('#post-body').fill(body)
+        if board:
+            self.ui('#board').select_option(board)
+        if anonymous:
+            self.ui('#anonymous').check()
+
+    def open_details(self, post_id='p1'):
+        self.ui(f'[data-open="{post_id}"]').click()
+        expect(self.ui('.detail')).to_be_visible()
+
+    def reply(self, text, anonymous=False):
+        self.ui('#reply-button').click()
+        self.ui('#reply-body').fill(text)
+        if anonymous:
+            self.ui('#reply-anonymous').check()
+        self.ui('#reply-form button[type="submit"]').click()
+
+    def submit_report(self, post_id='p1', reason='涉及个人隐私'):
+        self.ui(f'[data-report="{post_id}"]').click()
+        self.ui('#report-reason').select_option(reason)
+        self.ui('#report-form button[type="submit"]').click()
+
+    def test_01_anonymous_publish_search_reply_and_reload(self):
+        self.compose('回归案例：社团场地', '小组需要一间周末排练室。', '社团活动', True)
+        self.ui('#compose-form button[type="submit"]').click()
+        expect(self.ui('.detail h1')).to_have_text('回归案例：社团场地')
+        label = self.ui('.detail .meta').first.inner_text()
+        self.assertRegex(label, ANONYMOUS)
+        self.reply('周日上午可以联系场地管理员。', True)
+        expect(self.ui('.reply p')).to_have_text('周日上午可以联系场地管理员。')
+        expect(self.ui('.reply q')).to_have_text('小组需要一间周末排练室。')
+        reply_label = self.ui('.reply strong').inner_text()
+        self.assertRegex(reply_label, ANONYMOUS)
+        self.assertNotEqual(reply_label, label)
+        post = self.read(POSTS)[0]
+        self.page.reload()
+        self.ui('button[data-filter="社团活动"]').click()
+        self.ui('#search').fill('周末排练室')
+        expect(self.ui('[data-post]')).to_have_count(1)
+        self.open_details(post['id'])
+        expect(self.ui('.detail .meta').first).to_have_text(label)
+        expect(self.ui('.reply strong')).to_have_text(reply_label)
+
+    def test_02_invalid_compose_preserves_fields(self):
+        original = self.read(POSTS)
+        self.compose('    ', '保留这段正文')
+        self.ui('#compose-form button[type="submit"]').click()
+        expect(self.ui('#compose-notice')).to_contain_text('请填写标题和正文')
+        expect(self.ui('#post-body')).to_have_value('保留这段正文')
+        self.assertEqual(self.read(POSTS), original)
+        self.ui('#cancel').click()
+        expect(self.ui('#new-post')).to_be_focused()
+
+    def test_03_compose_failure_keeps_draft_for_retry(self):
+        original = self.read(POSTS)
+        self.compose('发布失败回归', '这份正文应保留。', anonymous=True)
+        self.fail_write(POSTS)
+        self.ui('#compose-form button[type="submit"]').click()
+        expect(self.ui('#compose-notice')).to_contain_text('没有保存')
+        expect(self.ui('#post-title')).to_have_value('发布失败回归')
+        expect(self.ui('#anonymous')).to_be_checked()
+        self.assertEqual(self.read(POSTS), original)
+        self.ui('#compose-form button[type="submit"]').click()
+        expect(self.ui('.detail h1')).to_have_text('发布失败回归')
+        self.assertEqual(len(self.read(POSTS)), len(original) + 1)
+
+    def test_04_reply_failure_keeps_draft_for_retry(self):
+        original = self.read(POSTS)
+        self.open_details()
+        self.fail_write(POSTS)
+        self.reply('写入失败时保留回复', True)
+        expect(self.ui('#reply-notice')).to_contain_text('没有保存')
+        expect(self.ui('#reply-body')).to_have_value('写入失败时保留回复')
+        expect(self.ui('#reply-anonymous')).to_be_checked()
+        self.assertEqual(self.read(POSTS), original)
+        self.ui('#reply-form button[type="submit"]').click()
+        expect(self.ui('.reply').last).to_contain_text('写入失败时保留回复')
+        self.assertEqual(len(self.read(POSTS)[0]['replies']), len(original[0]['replies']) + 1)
+
+    def test_05_whitespace_reply_gets_feedback(self):
+        original = self.read(POSTS)
+        self.open_details()
+        self.reply('    ')
+        expect(self.ui('#reply-notice')).to_be_visible(timeout=1500)
+        self.assertEqual(self.read(POSTS), original)
+
+    def test_06_post_limit_rejects_sixth_without_discarding_draft(self):
+        posts = self.read(POSTS)
+        now = self.page.evaluate('Date.now()')
+        posts.extend({**posts[0], 'id': f'fixture{index}', 'createdAt': now} for index in range(5))
+        self.write(POSTS, posts)
+        self.page.reload()
+        self.compose('超出发帖频率', '这条只用于测试')
+        self.ui('#compose-form button[type="submit"]').click()
+        expect(self.ui('#compose-notice')).to_contain_text('操作较频繁')
+        expect(self.ui('#post-title')).to_have_value('超出发帖频率')
+        self.assertEqual(self.read(POSTS), posts)
+
+    def test_07_reply_window_and_total_limits(self):
+        posts = self.read(POSTS)
+        now = self.page.evaluate('Date.now()')
+        posts[0]['replies'] = [{'author': '测试', 'body': str(i), 'createdAt': now} for i in range(5)]
+        self.write(POSTS, posts)
+        self.page.reload()
+        self.open_details()
+        self.reply('第六条不应保存')
+        expect(self.ui('#reply-notice')).to_contain_text('操作较频繁')
+        self.assertEqual(len(self.read(POSTS)[0]['replies']), 5)
+        posts[0]['replies'] = [{'author': '测试', 'body': str(i)} for i in range(100)]
+        self.write(POSTS, posts)
+        self.page.reload()
+        self.open_details()
+        expect(self.ui('#reply-button')).to_be_disabled()
+        expect(self.ui('.reply')).to_have_count(100)
+
+    def test_08_search_category_empty_clear_and_focus(self):
+        self.ui('#search').fill('图书馆')
+        expect(self.ui('[data-post]')).to_have_count(1)
+        expect(self.ui('#search')).to_be_focused()
+        self.ui('button[data-filter="失物招领"]').click()
+        expect(self.ui('.feed-panel .empty')).to_contain_text('没有找到')
+        self.ui('#clear-search').click()
+        expect(self.ui('#search')).to_have_value('')
+        expect(self.ui('#search')).to_be_focused()
+        expect(self.ui('[data-post]')).to_have_count(1)
+
+    def test_09_favorite_persistence_filter_and_failed_removal(self):
+        self.ui('[data-favorite="p1"]').click()
+        self.page.reload()
+        self.ui('button[data-filter="我的收藏"]').click()
+        expect(self.ui('[data-post]')).to_have_count(1)
+        self.fail_write(FAVORITES)
+        self.ui('[data-favorite="p1"]').click()
+        expect(self.ui('#toast')).to_contain_text('收藏状态未更改')
+        expect(self.ui('[data-favorite="p1"]')).to_have_attribute('aria-pressed', 'true')
+        self.assertEqual(self.read(FAVORITES), ['p1'])
+        self.ui('[data-favorite="p1"]').click()
+        expect(self.ui('.feed-panel .empty')).to_contain_text('收藏')
+        expect(self.ui('[data-post]')).to_have_count(0)
+        self.assertEqual(self.read(FAVORITES), [])
+
+    def test_10_report_duplicate_and_dismiss_history(self):
+        self.submit_report(reason='人身攻击或骚扰')
+        self.ui('[data-report="p1"]').click()
+        expect(self.ui('#report-form button[type="submit"]')).to_be_disabled()
+        expect(self.ui('#report-notice')).to_contain_text('已有待处理')
+        self.ui('#cancel').click()
+        self.ui('#moderator-entry').click()
+        expect(self.ui('.mod-item')).to_contain_text('人身攻击或骚扰')
+        self.ui('[data-report-dismiss]').click()
+        expect(self.ui('.mod-item')).to_contain_text('已驳回')
+        self.assertEqual([record['status'] for record in self.read(REPORTS)], ['dismissed'])
+        self.page.reload()
+        self.ui('#moderator-entry').click()
+        expect(self.ui('.mod-item')).to_contain_text('已驳回')
+
+    def test_11_report_write_failure_leaves_no_pending_record(self):
+        self.ui('[data-report="p1"]').click()
+        self.fail_write(REPORTS)
+        self.ui('#report-form button[type="submit"]').click()
+        expect(self.ui('#report-notice')).to_contain_text('没有保存')
+        self.assertFalse(self.read(REPORTS))
+        self.ui('#report-form button[type="submit"]').click()
+        self.assertEqual([record['status'] for record in self.read(REPORTS)], ['pending'])
+
+    def test_12_report_hide_rolls_back_both_keys_on_second_write_failure(self):
+        self.submit_report()
+        original = [self.read(POSTS), self.read(REPORTS)]
+        self.ui('#moderator-entry').click()
+        self.fail_write(REPORTS)
+        self.ui('[data-report-hide="p1"]').click()
+        expect(self.ui('#toast')).to_contain_text('管理操作未保存')
+        expect(self.ui('[data-report-hide="p1"]')).to_be_visible()
+        self.assertEqual([self.read(POSTS), self.read(REPORTS)], original)
+        self.ui('#mod-back').click()
+        expect(self.ui('[data-post="p1"]')).to_be_visible()
+
+    def test_13_report_hide_content_restore_with_consistent_history(self):
+        self.submit_report()
+        self.ui('#moderator-entry').click()
+        self.ui('[data-report-hide="p1"]').click()
+        self.assertEqual(self.read(REPORTS)[0]['status'], 'actioned')
+        self.ui('#mod-back').click()
+        expect(self.ui('[data-post="p1"]')).to_have_count(0)
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="content"]').click()
+        self.ui('[data-content-toggle="p1"]').click()
+        self.assertFalse(self.read(POSTS)[0]['hidden'])
+        self.assertEqual(self.read(REPORTS)[0]['status'], 'restored')
+        self.ui('[data-mod-view="reports"]').click()
+        expect(self.ui('.mod-item')).to_contain_text('已恢复')
+        self.ui('#mod-back').click()
+        expect(self.ui('[data-post="p1"]')).to_be_visible()
+
+    def test_14_damaged_storage_recovers_without_empty_list_regression(self):
+        self.write(POSTS, [None])
+        self.page.reload()
+        expect(self.ui('[data-post]')).to_have_count(3)
+        self.write(POSTS, [])
+        self.page.reload()
+        expect(self.ui('[data-post]')).to_have_count(0)
+        expect(self.ui('.feed-panel .empty')).to_be_visible()
+
+    def test_15_narrow_view_keeps_primary_controls_reachable(self):
+        self.page.set_viewport_size({'width': 390, 'height': 844})
+        self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+        self.ui('#new-post').click()
+        expect(self.ui('#post-title')).to_be_focused()
+        self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+        self.ui('#cancel').click()
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="content"]').click()
+        expect(self.ui('[data-content-toggle="p1"]')).to_be_visible()
+        self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+
+    def test_16_keyboard_post_navigation_returns_focus(self):
+        trigger = self.ui('[data-post="p1"] .post-main')
+        trigger.focus()
+        trigger.press('Enter')
+        expect(self.ui('.detail h1')).to_be_visible()
+        self.ui('#back').click()
+        expect(self.ui('[data-post="p1"] .post-main')).to_be_focused()
+
+    def test_17_search_waits_for_ime_commit(self):
+        search = self.ui('#search')
+        search.focus()
+        original = search.element_handle()
+        self.page.clock.install()
+        search.dispatch_event('compositionstart')
+        search.fill('图书馆')
+        self.page.clock.fast_forward(500)
+        self.assertTrue(original.evaluate('node => node.isConnected'))
+        expect(self.ui('[data-post]')).to_have_count(3)
+        search.dispatch_event('compositionend', {'data': '图书馆'})
+        self.page.clock.fast_forward(500)
+        expect(self.ui('[data-post]')).to_have_count(1)
+        expect(search).to_have_value('图书馆')
+        expect(search).to_be_focused()
+
+    def test_18_report_window_rejects_at_capacity_then_accepts_expired_history(self):
+        now = self.page.evaluate('Date.now()')
+        reports = [
+            {'id': f'fixture{index}', 'postId': 'p2', 'reason': '测试',
+             'status': 'dismissed', 'createdAt': now}
+            for index in range(3)
+        ]
+        self.write(REPORTS, reports)
+        self.page.reload()
+        self.ui('[data-report="p1"]').click()
+        expect(self.ui('#report-form button[type="submit"]')).to_be_disabled()
+        expect(self.ui('#report-notice')).to_contain_text('操作较频繁')
+        self.assertEqual(self.read(REPORTS), reports)
+        for report in reports:
+            report['createdAt'] = now - 601_000
+        self.write(REPORTS, reports)
+        self.page.reload()
+        self.submit_report()
+        self.assertEqual(self.read(REPORTS)[0]['status'], 'pending')
+        self.assertEqual(len(self.read(REPORTS)), 4)
+
+    def test_19_content_hide_handles_reports_and_preserves_favorite_for_restore(self):
+        self.ui('[data-favorite="p1"]').click()
+        self.submit_report()
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="content"]').click()
+        self.ui('[data-content-toggle="p1"]').click()
+        self.assertEqual(self.read(REPORTS)[0]['status'], 'actioned')
+        self.ui('#mod-back').click()
+        self.ui('button[data-filter="我的收藏"]').click()
+        expect(self.ui('[data-post]')).to_have_count(0)
+        self.assertEqual(self.read(FAVORITES), ['p1'])
+        self.ui('#moderator-entry').click()
+        self.ui('[data-report-restore="p1"]').click()
+        self.assertEqual(self.read(REPORTS)[0]['status'], 'restored')
+        self.ui('#mod-back').click()
+        expect(self.ui('[data-post="p1"]')).to_be_visible()
+
+
+    def test_20_compose_preselects_board_and_updates_its_guidance(self):
+        self.ui('button[data-filter="失物招领"]').click()
+        self.ui('#new-post').click()
+        expect(self.ui('#board')).to_have_value('失物招领')
+        expect(self.ui('#board-hint')).to_contain_text('避免公开联系方式')
+        self.ui('#board').select_option('通知公告')
+        expect(self.ui('#board-hint')).to_contain_text('学校官方通知')
+
+    def test_21_search_refresh_preserves_input_node_and_does_not_steal_focus(self):
+        search = self.ui('#search')
+        original = search.element_handle()
+        self.page.clock.install()
+        search.fill('图书馆')
+        self.ui('#new-post').focus()
+        self.page.clock.fast_forward(500)
+        expect(self.ui('[data-post]')).to_have_count(1)
+        expect(self.ui('#new-post')).to_be_focused()
+        self.assertTrue(original.evaluate('node => node.isConnected'))
+
+    def test_22_double_click_favorites_without_opening_detail(self):
+        self.ui('[data-post="p1"] .post-main').dblclick()
+        expect(self.ui('[data-favorite="p1"]')).to_have_attribute('aria-pressed', 'true')
+        expect(self.ui('#search')).to_be_visible()
+        self.assertEqual(self.read(FAVORITES), ['p1'])
+
+
+if __name__ == '__main__':
+    unittest.main()
