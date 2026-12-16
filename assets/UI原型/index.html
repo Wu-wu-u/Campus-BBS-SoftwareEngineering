@@ -384,14 +384,50 @@ let returnFocus = null;
 function loadPosts() {
   try {
     const raw = localStorage.getItem(storageKey);
-    if (!raw) return seed;
+    if (!raw) return copySeedPosts();
 
     const stored = JSON.parse(raw);
-    // Reject valid JSON with the wrong shape, so a stale manual edit cannot break rendering.
-    return Array.isArray(stored) ? stored : seed;
+    // A JSON array may still contain malformed records; never let one break the page render.
+    return Array.isArray(stored) && stored.every(isValidPost) ? stored : copySeedPosts();
   } catch {
-    return seed;
+    return copySeedPosts();
   }
+}
+
+function isValidPost(post) {
+  return Boolean(
+    post &&
+      typeof post === "object" &&
+      !Array.isArray(post) &&
+      typeof post.id === "string" &&
+      typeof post.board === "string" &&
+      typeof post.title === "string" &&
+      typeof post.body === "string" &&
+      typeof post.author === "string" &&
+      typeof post.anonymous === "boolean" &&
+      Array.isArray(post.replies) &&
+      post.replies.every(isValidReply),
+  );
+}
+
+function isValidReply(reply) {
+  return Boolean(
+    reply &&
+      typeof reply === "object" &&
+      !Array.isArray(reply) &&
+      typeof reply.author === "string" &&
+      typeof reply.body === "string" &&
+      (reply.anonymous === undefined || typeof reply.anonymous === "boolean") &&
+      (reply.quote === undefined || typeof reply.quote === "string"),
+  );
+}
+
+function copySeedPosts() {
+  // Clone nested replies so in-memory edits cannot mutate the seed fallback.
+  return seed.map((post) => ({
+    ...post,
+    replies: post.replies.map((reply) => ({ ...reply })),
+  }));
 }
 
 function savePosts() {
