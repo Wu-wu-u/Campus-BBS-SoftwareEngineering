@@ -1594,7 +1594,7 @@
           )
           .sort((a, b) => a - b);
         if (timestamps.length < limit) return 0;
-        return Math.max(0, timestamps[0] + limits.windowMs - now);
+        return timestamps[timestamps.length - limit] + limits.windowMs - now;
       }
       function waitMessage(waitMs) {
         const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
@@ -1619,7 +1619,6 @@
         );
       }
       function showHome(focusSelector = "") {
-        const visible = visiblePosts();
         const heading = filter === "全部" ? "讨论广场" : safe(filter);
         app.innerHTML = `<div class="layout">
           <nav class="left-nav" aria-label="社区导航">
@@ -1631,8 +1630,7 @@
             <div class="feed-panel">
               <div class="search-row"><div class="search-wrap"><label for="search">搜索</label><input id="search" class="search" type="search" maxlength="${limits.searchChars}" value="${safe(query)}" placeholder="输入关键词" aria-label="搜索帖子" aria-describedby="search-hint"><span class="sr-only" id="search-hint">最多 ${limits.searchChars} 个字符，停止输入后自动检索</span></div><button class="quiet" id="clear-search" type="button" ${query ? "" : "disabled"}>清除</button></div>
               <nav class="tabs" aria-label="讨论分类">${categories.map((category) => `<button class="tab" type="button" aria-pressed="${filter === category}" data-filter="${safe(category)}">${safe(category)}</button>`).join("")}</nav>
-              <div class="feed-count">${visible.length} 条讨论</div>
-              ${visible.length ? visible.map(renderPost).join("") : `<div class="empty">${filter === "我的收藏" ? "还没有收藏的帖子。" : query ? "没有找到相关帖子。" : "这里还没有讨论。"}</div>`}
+              <div id="feed-results"></div>
             </div>
           </section>
           <aside class="right-rail" aria-label="社区信息">
@@ -1645,17 +1643,25 @@
           .setAttribute("aria-current", "false");
         document.querySelector("#moderator-entry").textContent = "管理者账号";
         const search = document.querySelector("#search");
-        search.addEventListener("input", () => {
+        let composing = false;
+        function scheduleSearch() {
           query = search.value.slice(0, limits.searchChars);
           clearTimeout(searchTimer);
           searchTimer = setTimeout(() => {
             if (!document.contains(search)) return;
-            const start = search.selectionStart;
-            showHome("#search");
-            const next = document.querySelector("#search");
-            next.focus();
-            next.setSelectionRange(start, start);
+            renderFeedResults();
           }, limits.searchDebounceMs);
+        }
+        search.addEventListener("compositionstart", () => {
+          composing = true;
+          clearTimeout(searchTimer);
+        });
+        search.addEventListener("compositionend", () => {
+          composing = false;
+          scheduleSearch();
+        });
+        search.addEventListener("input", (event) => {
+          if (!composing && !event.isComposing) scheduleSearch();
         });
         document
           .querySelector("#clear-search")
@@ -1677,10 +1683,19 @@
         document
           .querySelector("#new-post")
           .addEventListener("click", () => showCompose());
-        document
-          .querySelectorAll("[data-post]")
-          .forEach((post) => bindPostGestures(post));
+        renderFeedResults();
         if (focusSelector) app.querySelector(focusSelector)?.focus();
+      }
+      function renderFeedResults() {
+        const visible = visiblePosts();
+        const emptyMessage = query.trim()
+          ? "没有找到相关帖子。"
+          : filter === "我的收藏" ? "没有可显示的收藏帖子。" : "这里还没有讨论。";
+        const results = app.querySelector("#feed-results");
+        results.innerHTML = `<div class="feed-count" role="status">${visible.length} 条讨论</div>
+          ${visible.length ? visible.map(renderPost).join("") : `<div class="empty">${emptyMessage}</div>`}`;
+        app.querySelector("#clear-search").disabled = !query;
+        results.querySelectorAll("[data-post]").forEach(bindPostGestures);
       }
       function renderPost(p) {
         const favored = favorites.includes(p.id);
@@ -1856,7 +1871,10 @@
           .addEventListener("submit", (e) => {
             e.preventDefault();
             const body = document.querySelector("#reply-body").value.trim();
-            if (!body || body.length > limits.replyChars) return;
+            if (!body || body.length > limits.replyChars) {
+              notice("reply-notice", "请填写有效的回复内容。", "error");
+              return;
+            }
             if (p.replies.length >= limits.repliesPerPost) {
               notice(
                 "reply-notice",
@@ -1888,6 +1906,7 @@
             p.replies.push(reply);
             if (!save(keys.posts, posts)) {
               p.replies.pop();
+              usedAnonymousNumbers.delete(reply.anonymousNumber);
               notice(
                 "reply-notice",
                 "浏览器存储不可用，回复没有保存。",
@@ -1916,6 +1935,18 @@
           showHome();
           document.querySelector("#new-post")?.focus();
         };
+        const boardSelect = app.querySelector("#board");
+        const boardHint = document.createElement("p");
+        boardHint.id = "board-hint";
+        boardHint.className = "hint";
+        boardSelect.setAttribute("aria-describedby", boardHint.id);
+        boardSelect.after(boardHint);
+        if (validBoards.includes(filter)) boardSelect.value = filter;
+        const syncBoardHint = () => {
+          boardHint.textContent = categoryGuides[boardSelect.value] ?? "";
+        };
+        boardSelect.addEventListener("change", syncBoardHint);
+        syncBoardHint();
         document
           .querySelector("#back")
           .addEventListener("click", returnToComposeTrigger);
@@ -1974,6 +2005,7 @@
             posts.unshift(p);
             if (!save(keys.posts, posts)) {
               posts.shift();
+              usedAnonymousNumbers.delete(p.anonymousNumber);
               notice(
                 "compose-notice",
                 "浏览器存储不可用，帖子没有保存。",
@@ -2127,68 +2159,51 @@
               showModerator(button.dataset.modView),
             ),
           );
-        document.querySelectorAll("[data-content-toggle]").forEach((button) =>
+        const bindVisibility = (attribute, view, nextVisibility) => {
+          document.querySelectorAll(`[${attribute}]`).forEach((button) => {
+            button.addEventListener("click", () => {
+              const id = button.getAttribute(attribute);
+              const post = posts.find((item) => item.id === id);
+              if (!post) return;
+              setPostHidden(post, nextVisibility ?? !post.hidden);
+              showModerator(view);
+              const selector = `[${attribute}="${CSS.escape(id)}"]`;
+              (document.querySelector(selector) ||
+                document.querySelector(`[data-mod-view="${view}"]`))?.focus();
+            });
+          });
+        };
+        bindVisibility("data-content-toggle", "content");
+        bindVisibility("data-report-hide", "reports", true);
+        bindVisibility("data-report-restore", "reports", false);
+        document.querySelectorAll("[data-report-dismiss]").forEach((button) => {
           button.addEventListener("click", () => {
-            const p = posts.find(
-              (item) => item.id === button.dataset.contentToggle,
-            );
-            if (!p) return;
-            const previous = p.hidden;
-            p.hidden = !p.hidden;
-            if (!save(keys.posts, posts)) {
-              p.hidden = previous;
-              toastMessage("存储失败，内容状态未更改。");
-            } else {
-              toastMessage(p.hidden ? "帖子已隐藏" : "帖子已恢复");
-            }
-            showModerator("content");
-          }),
+            updateReport(button.dataset.reportDismiss, "dismissed");
+            document.querySelector('[data-mod-view="reports"]')?.focus();
+          });
+        });
+      }
+      // Both manager views commit the same visibility and report transition.
+      function setPostHidden(post, hidden) {
+        const previousHidden = post.hidden;
+        const previousStatus = hidden ? "pending" : "actioned";
+        const affected = reports.filter(
+          (report) => report.postId === post.id && report.status === previousStatus,
         );
-        document
-          .querySelectorAll("[data-report-dismiss]")
-          .forEach((b) =>
-            b.addEventListener("click", () =>
-              updateReport(b.dataset.reportDismiss, "dismissed"),
-            ),
-          );
-        document.querySelectorAll("[data-report-hide]").forEach((b) =>
-          b.addEventListener("click", () => {
-            const p = posts.find((x) => x.id === b.dataset.reportHide);
-            if (!p) return;
-            const oldHidden = p.hidden,
-              affected = reports
-                .filter((x) => x.postId === p.id && x.status === "pending")
-                .map((x) => [x, x.status]);
-            p.hidden = true;
-            affected.forEach(([r]) => (r.status = "actioned"));
-            const result = saveModerationState(posts, reports);
-            if (!result.ok) {
-              p.hidden = oldHidden;
-              affected.forEach(([r, status]) => (r.status = status));
-              toastMessage(moderationFailureMessage(result));
-            } else toastMessage("帖子已在本机演示中隐藏");
-            showModerator();
-          }),
-        );
-        document.querySelectorAll("[data-report-restore]").forEach((b) =>
-          b.addEventListener("click", () => {
-            const p = posts.find((x) => x.id === b.dataset.reportRestore);
-            if (!p) return;
-            const oldHidden = p.hidden;
-            const affected = reports
-              .filter((x) => x.postId === p.id && x.status === "actioned")
-              .map((x) => [x, x.status]);
-            p.hidden = false;
-            affected.forEach(([r]) => (r.status = "restored"));
-            const result = saveModerationState(posts, reports);
-            if (!result.ok) {
-              p.hidden = oldHidden;
-              affected.forEach(([r, status]) => (r.status = status));
-              toastMessage(moderationFailureMessage(result));
-            } else toastMessage("帖子已恢复显示");
-            showModerator();
-          }),
-        );
+        post.hidden = hidden;
+        affected.forEach((report) => {
+          report.status = hidden ? "actioned" : "restored";
+        });
+        const result = affected.length
+          ? saveModerationState(posts, reports)
+          : { ok: save(keys.posts, posts), reason: "storage", rollbackVerified: true };
+        if (!result.ok) {
+          post.hidden = previousHidden;
+          affected.forEach((report) => { report.status = previousStatus; });
+          toastMessage(moderationFailureMessage(result));
+          return;
+        }
+        toastMessage(hidden ? "帖子已隐藏" : "帖子已恢复显示");
       }
       function moderationFailureMessage(result) {
         if (result.reason === "count" || result.reason === "size")
@@ -2205,7 +2220,7 @@
           restored: "已恢复",
           dismissed: "已驳回",
         }[r.status];
-        return `<section class="mod-item"><span class="badge">${statusLabel}</span><h3>${safe(p?.title || "帖子已不存在")}</h3><p>原因：${safe(r.reason)}</p>${p?.hidden ? '<p class="hint">该帖子当前在演示列表中隐藏。</p>' : ""}<div class="mod-controls">${r.status === "pending" ? `<button class="quiet" data-report-dismiss="${safe(r.id)}" type="button">驳回举报</button><button class="primary" data-report-hide="${safe(r.postId)}" data-report-action="${safe(r.id)}" type="button">隐藏帖子并处理</button>` : p?.hidden ? `<button class="quiet" data-report-restore="${safe(p.id)}" type="button">恢复帖子</button>` : ""}</div></section>`;
+        return `<section class="mod-item"><span class="badge">${statusLabel}</span><h3>${safe(p?.title || "帖子已不存在")}</h3><p>原因：${safe(r.reason)}</p>${p?.hidden ? '<p class="hint">该帖子当前在演示列表中隐藏。</p>' : ""}<div class="mod-controls">${r.status === "pending" ? `<button class="quiet" data-report-dismiss="${safe(r.id)}" type="button">驳回举报</button><button class="primary" data-report-hide="${safe(r.postId)}" data-report-action="${safe(r.id)}" type="button" ${p ? "" : "disabled"}>隐藏帖子并处理</button>` : p?.hidden ? `<button class="quiet" data-report-restore="${safe(p.id)}" type="button">恢复帖子</button>` : ""}</div></section>`;
       }
       function updateReport(id, status) {
         const r = reports.find((x) => x.id === id);
