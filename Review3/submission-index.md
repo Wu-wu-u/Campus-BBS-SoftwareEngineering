@@ -17,7 +17,7 @@
 | [SonarQube 分析记录](sonarqube-analysis.md) | 已执行首扫、修复与复扫；附结构化指标和明确门禁条件 |
 | [AI 使用说明](ai-usage.md) | AI 参与环节、人工核验和对话材料整理方式 |
 | [AI 对话摘要](ai-conversation-notes.md) | 关键决策摘要；不是原始逐字记录 |
-| [Review 3 演示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 7 页设计、交互、测试证据、边界和提交前团队确认项；需要 PPTX 时可从演示页面导出 |
+| [Review 3 演示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 13 页工程汇报，含 4 张实机浏览器截图、角色流程、状态转换、回滚设计、测试与扫描结果。可从演示页面导出 PPTX |
 
 ## 提交前团队确认
 
