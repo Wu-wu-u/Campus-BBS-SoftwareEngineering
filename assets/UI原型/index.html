@@ -707,6 +707,61 @@
         color: var(--muted);
         font-size: 12px;
       }
+      .manager-tabs {
+        display: flex;
+        gap: 18px;
+        margin: 16px 0 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .manager-tab {
+        padding: 9px 2px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: #656c76;
+        font-size: 13px;
+      }
+      .manager-tab[aria-pressed="true"] {
+        border-bottom-color: #315fa8;
+        color: #2d5b9e;
+        font-weight: 650;
+      }
+      .manager-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+        font-size: 13px;
+      }
+      .manager-table th,
+      .manager-table td {
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--line);
+        text-align: start;
+        vertical-align: top;
+      }
+      .manager-table th {
+        color: #656c76;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .role-note {
+        margin: 0 0 12px;
+        color: #656c76;
+        font-size: 12px;
+      }
+      @media (max-width: 520px) {
+        .manager-table th:nth-child(3),
+        .manager-table td:nth-child(3) {
+          display: none;
+        }
+        .manager-tabs {
+          gap: 12px;
+          overflow-x: auto;
+        }
+        .manager-tab {
+          white-space: nowrap;
+        }
+      }
       .feed-column {
         min-width: 0;
       }
@@ -1185,7 +1240,7 @@
       <div class="top-tools">
         <span class="top-note">本地演示</span
         ><button class="top-link" id="moderator-entry" type="button">
-          版务台
+          管理者账号
         </button>
       </div>
     </header>
@@ -1262,7 +1317,25 @@
         longTimer = 0,
         gesture = null,
         suppressClick = false;
-      const categories = ["全部", "校园生活", "课程交流", "失物招领"];
+      const categories = [
+        "全部",
+        "课程交流",
+        "校园生活",
+        "问答互助",
+        "失物招领",
+        "二手闲置",
+        "社团活动",
+        "通知公告",
+      ];
+      const categoryGuides = {
+        课程交流: "课程资料、选课经验与学习讨论",
+        校园生活: "食堂、图书馆、宿舍与校园服务",
+        问答互助: "日常提问、经验分享与同学互助",
+        失物招领: "拾获与寻找物品；避免公开联系方式和精确个人行程",
+        二手闲置: "闲置物品交流；交易请在线下核验并注意人身安全",
+        社团活动: "社团招新、活动预告与校园兴趣小组",
+        通知公告: "校园公共信息；重要事项请以学校官方通知为准",
+      };
       function copySeedPosts() {
         return seed.map((p) => ({
           ...p,
@@ -1412,12 +1485,13 @@
           </section>
           <aside class="right-rail" aria-label="社区信息">
             <section class="rail-section"><h2>社区公约</h2><ul><li>尊重不同观点，友善交流。</li><li>不要公开他人的联系方式或身份信息。</li><li>遇到问题可提交举报。</li></ul></section>
-            <section class="rail-section"><h2>演示说明</h2><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>了解原型边界</summary><p>版务台用于展示操作流程，没有登录或服务端权限验证。匿名仅控制页面显示；不要输入真实个人信息。</p><p>长按可打开快捷操作，帖子也可双击收藏或左右滑动。每项手势都有按钮替代。</p></details></section>
+            <section class="rail-section"><h2>演示说明</h2><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名仅改变页面显示；请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>快捷操作</summary><p>长按打开操作菜单；双击收藏；右滑收藏、左滑举报。每项手势都有按钮替代。</p></details></section>
           </aside>
         </div><p class="foot">演示内容为样例，不代表真实校园信息。</p>`;
         document
           .querySelector("#moderator-entry")
           .setAttribute("aria-current", "false");
+        document.querySelector("#moderator-entry").textContent = "管理者账号";
         const search = document.querySelector("#search");
         search.addEventListener("input", () => {
           const start = search.selectionStart;
@@ -1761,23 +1835,70 @@
           });
       }
       // This is a demonstration-only moderation panel; real authorization must be enforced by the server.
-      function showModerator() {
+      function showModerator(view = "reports") {
         const pending = reports.filter((r) => r.status === "pending"),
-          all = reports;
-        app.innerHTML = `<section class="screen"><button class="crumb" id="mod-back" type="button">返回讨论列表</button><article class="card moderator"><h1 class="title">版务工作台</h1><div class="mod-intro"><strong>原型演示权限</strong><br>这里没有登录、角色校验或服务端鉴权；任何使用此浏览器的人都能进入并修改本机演示数据。正式 B/S 系统必须由服务端验证版务身份、校验每项权限并记录审计日志。请勿使用真实举报或个人信息。</div><p class="mod-stats">待处理举报：${pending.length} · 全部记录：${all.length}</p>${pending.length ? pending.map(renderReport).join("") : '<div class="empty">当前没有待处理举报。可从帖子卡片提交一条本机演示举报，再回到这里处理。</div>'}<h2>已处理记录</h2>${
-          all.filter((r) => r.status !== "pending").length
-            ? all
-                .filter((r) => r.status !== "pending")
-                .map(renderReport)
+          all = reports,
+          hiddenCount = posts.filter((p) => p.hidden).length,
+          contentRows = posts.length
+            ? posts
+                .map(
+                  (p) =>
+                    `<tr><td><strong>${safe(p.title)}</strong><br><span class="hint">${safe(p.anonymous ? "匿名同学" : p.author)}</span></td><td>${safe(p.board)}</td><td>${p.hidden ? "已隐藏" : "公开"}</td><td><button class="quiet" type="button" data-content-toggle="${safe(p.id)}">${p.hidden ? "恢复" : "隐藏"}</button></td></tr>`,
+                )
                 .join("")
-            : '<p class="hint">暂无已处理记录。</p>'
-        }</article></section>`;
+            : '<tr><td colspan="4">暂无帖子。</td></tr>',
+          categoryRows = categories
+            .slice(1)
+            .map(
+              (category) =>
+                `<tr><td><strong>${safe(category)}</strong></td><td>${safe(categoryGuides[category])}</td><td>${posts.filter((p) => p.board === category).length}</td></tr>`,
+            )
+            .join("");
+        const viewContent =
+          view === "content"
+            ? `<h2>帖子列表</h2><p class="role-note">${posts.length} 条内容 · ${hiddenCount} 条已隐藏</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>帖子</th><th>分类</th><th>状态</th><th>操作</th></tr></thead><tbody>${contentRows}</tbody></table></div>`
+            : view === "categories"
+              ? `<h2>分类目录</h2><p class="role-note">分类用于帮助同学查找内容；涉及交易、失物与公告的提示应在发布时明确。</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>分类</th><th>发布范围与安全提示</th><th>帖子数</th></tr></thead><tbody>${categoryRows}</tbody></table></div>`
+              : `<h2>待处理举报（${pending.length}）</h2>${pending.length ? pending.map(renderReport).join("") : '<div class="empty">当前没有待处理举报。使用者可在帖子菜单中提交演示举报。</div>'}<h2>处理记录（${all.length - pending.length}）</h2>${
+                  all.filter((r) => r.status !== "pending").length
+                    ? all
+                        .filter((r) => r.status !== "pending")
+                        .map(renderReport)
+                        .join("")
+                    : '<p class="hint">暂无已处理记录。</p>'
+                }`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="mod-back" type="button">返回使用者首页</button><article class="card moderator"><h1 class="title">管理者工作台</h1><p class="role-note">管理者账号 · 演示角色</p><div class="mod-intro"><strong>本机原型说明</strong><br>此处只切换演示身份，没有登录或权限校验。真实 B/S 系统必须由服务端确认管理者身份、逐项授权并记录审计日志；使用者不能通过修改前端状态获得真实管理权限。</div><p class="mod-stats">待处理举报：${pending.length} · 帖子：${posts.length} · 已隐藏：${hiddenCount}</p><nav class="manager-tabs" aria-label="管理者功能"><button class="manager-tab" type="button" data-mod-view="reports" aria-pressed="${view === "reports"}">举报处理</button><button class="manager-tab" type="button" data-mod-view="content" aria-pressed="${view === "content"}">内容管理</button><button class="manager-tab" type="button" data-mod-view="categories" aria-pressed="${view === "categories"}">分类目录</button></nav>${viewContent}</article></section>`;
         document
           .querySelector("#moderator-entry")
           .setAttribute("aria-current", "page");
+        document.querySelector("#moderator-entry").textContent = "返回使用者";
         document
           .querySelector("#mod-back")
           .addEventListener("click", () => showHome());
+        document
+          .querySelectorAll("[data-mod-view]")
+          .forEach((button) =>
+            button.addEventListener("click", () =>
+              showModerator(button.dataset.modView),
+            ),
+          );
+        document.querySelectorAll("[data-content-toggle]").forEach((button) =>
+          button.addEventListener("click", () => {
+            const p = posts.find(
+              (item) => item.id === button.dataset.contentToggle,
+            );
+            if (!p) return;
+            const previous = p.hidden;
+            p.hidden = !p.hidden;
+            if (!save(keys.posts, posts)) {
+              p.hidden = previous;
+              toastMessage("存储失败，内容状态未更改。");
+            } else {
+              toastMessage(p.hidden ? "帖子已隐藏" : "帖子已恢复");
+            }
+            showModerator("content");
+          }),
+        );
         document
           .querySelectorAll("[data-report-dismiss]")
           .forEach((b) =>
@@ -1852,7 +1973,15 @@
       }
       document
         .querySelector("#moderator-entry")
-        .addEventListener("click", () => showModerator());
+        .addEventListener("click", () => {
+          if (
+            document
+              .querySelector("#moderator-entry")
+              .getAttribute("aria-current") === "page"
+          )
+            showHome();
+          else showModerator();
+        });
       showHome();
     </script>
   </body>
