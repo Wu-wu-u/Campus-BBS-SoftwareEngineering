@@ -5,6 +5,9 @@ $ErrorActionPreference = 'Stop'
 $taskRepo = Split-Path $PSScriptRoot -Parent
 Push-Location $taskRepo
 try {
+    if (-not $env:SONAR_TOKEN -or -not $env:SONAR_ORGANIZATION -or -not $env:SONAR_PROJECT_KEY) {
+        throw 'SonarQube Cloud requires SONAR_TOKEN, SONAR_ORGANIZATION, and SONAR_PROJECT_KEY. Create/access the Cloud project first; no scan was run.'
+    }
     # Pass properties explicitly: the NPM scanner does not read project.settings.
     # Authentication is read from SONAR_TOKEN, never placed on the command line.
     $taskArguments = @()

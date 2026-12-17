@@ -44,12 +44,16 @@ CREATE TABLE posts (
   item_intent text CHECK (item_intent IN ('wanted', 'offer', 'lost', 'found')),
   item_status text CHECK (item_status IN ('open', 'closed')),
   anonymous boolean NOT NULL DEFAULT false,
+  anonymous_day date,
   created_at timestamptz NOT NULL DEFAULT now(),
   edited_at timestamptz,
   deleted_at timestamptz,
   next_floor integer NOT NULL DEFAULT 1 CHECK (next_floor > 0),
   CHECK ((kind = 'item' AND item_intent IS NOT NULL AND item_status IS NOT NULL)
-      OR (kind <> 'item' AND item_intent IS NULL AND item_status IS NULL))
+      OR (kind <> 'item' AND item_intent IS NULL AND item_status IS NULL)),
+  CHECK (anonymous = (anonymous_day IS NOT NULL)),
+  FOREIGN KEY (author_id, anonymous_day)
+    REFERENCES anonymous_labels(user_id, campus_day) ON DELETE RESTRICT
 );
 CREATE TABLE replies (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -59,11 +63,15 @@ CREATE TABLE replies (
   floor integer NOT NULL CHECK (floor > 0),
   quote_reply_id bigint,
   anonymous boolean NOT NULL DEFAULT false,
+  anonymous_day date,
   created_at timestamptz NOT NULL DEFAULT now(),
   edited_at timestamptz,
   deleted_at timestamptz,
   UNIQUE (post_id, floor),
   UNIQUE (post_id, id),
+  CHECK (anonymous = (anonymous_day IS NOT NULL)),
+  FOREIGN KEY (author_id, anonymous_day)
+    REFERENCES anonymous_labels(user_id, campus_day) ON DELETE RESTRICT,
   FOREIGN KEY (post_id, quote_reply_id) REFERENCES replies(post_id, id) ON DELETE RESTRICT
 );
 CREATE TABLE point_entries (
@@ -205,9 +213,10 @@ CREATE TABLE operation_receipts (
   payload_digest bytea NOT NULL,
   result_post_id bigint REFERENCES posts(id) ON DELETE RESTRICT,
   result_reply_id bigint REFERENCES replies(id) ON DELETE RESTRICT,
+  result_event_id bigint REFERENCES thanks_events(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, operation, request_key),
-  CHECK (num_nonnulls(result_post_id, result_reply_id) = 1)
+  CHECK (num_nonnulls(result_post_id, result_reply_id, result_event_id) = 1)
 );
 
 CREATE INDEX idx_posts_board_recent ON posts(board_id, created_at DESC, id DESC)

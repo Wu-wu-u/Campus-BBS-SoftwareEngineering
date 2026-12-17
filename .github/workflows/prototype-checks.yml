@@ -5,11 +5,15 @@ on:
     paths:
       - 'assets/UI原型/**'
       - 'Review3/tests/**'
+      - 'Review3/schema.sql'
+      - 'Review3/sonar-project.properties'
       - '.github/workflows/prototype-checks.yml'
   pull_request:
     paths:
       - 'assets/UI原型/**'
       - 'Review3/tests/**'
+      - 'Review3/schema.sql'
+      - 'Review3/sonar-project.properties'
       - '.github/workflows/prototype-checks.yml'
   workflow_dispatch:
 
@@ -26,7 +30,7 @@ jobs:
         with:
           node-version: '24'
       - name: Check prototype data handling
-        run: node --test Review3/tests/storage.test.cjs
+        run: node --test Review3/tests/storage.test.cjs Review3/tests/culture.test.cjs
   browser-regression:
     runs-on: ubuntu-latest
     timeout-minutes: 10
