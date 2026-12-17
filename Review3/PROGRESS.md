@@ -12,7 +12,7 @@
 - 时间显示：帖子和回复均展示本地化时间，并使用机器可读的 `<time datetime>`；旧种子回复在生成时补齐演示时间。
 - 回归：浏览器用例已扩展到 68 项，覆盖演示控制台、时间语义、治理/内容/互动/失败审计、审计 JSON 导出和失败结果筛选；三浏览器当前源码均 68/68 通过。
 - 质量工具试跑：Semgrep OSS 当前扫描 132 个 Git 跟踪文件 / 168 条规则 / 0 findings；ESLint 为 0 errors / 0 warnings；CodeQL CLI 扫描 7 个 JS/TS 文件与 2 个 Actions 文件 / 201 条规则 / 0 findings。Qodana 需要 Docker，Snyk 需要其 CLI/服务链路；本轮以可本地复跑的三工具组合完成质量与安全检查。原始 JSON/SARIF、汇总报告和截图见 `quality-results/` 与 `screenshots/quality/`。
-- 远端：提交 `7657cf1` 已推送并与 `origin/review3` 对齐；最近一次代码提交 `61b9b42` 的本地三浏览器回归与静态扫描已通过。SonarQube Cloud 仍失败于缺少 `sonar.projectKey` / `sonar.organization`，需团队补充仓库变量后重跑。
+- 远端：提交 `aa5eb64` 已推送并与 `origin/review3` 对齐；最近一次代码提交 `61b9b42` 的本地三浏览器回归与静态扫描已通过，且对应 Prototype checks 已成功。SonarQube Cloud 仍失败于缺少 `sonar.projectKey` / `sonar.organization`，需团队补充仓库变量后重跑。
 
 ## 阻塞
 
