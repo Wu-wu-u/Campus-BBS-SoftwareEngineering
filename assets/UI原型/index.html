@@ -2585,6 +2585,7 @@
             return;
           }
           app.querySelector("#gift-notice").textContent = `已赠送 ${amount} 分。`;
+          recordAudit("points.gifted", "account", p.accountId, "success", `${amount} 分`);
         });
         document
           .querySelector("#reply-button")
@@ -2630,6 +2631,7 @@
             return;
           }
           showDetail(id, "#edit-post-button");
+          recordAudit("post.edited", "post", p.id, "success");
           toastMessage("主楼已更新");
         });
         app.querySelectorAll("[data-edit-reply]").forEach((button) => {
@@ -2659,6 +2661,7 @@
               return;
             }
             showDetail(id);
+            recordAudit("reply.edited", "reply", reply.id, "success");
             toastMessage("回复已更新");
           });
         });
@@ -2721,6 +2724,7 @@
               return;
             }
             replyDrafts.delete(id);
+            recordAudit("reply.created", "reply", reply.id, "success");
             showDetail(id, "#reply-button");
             toastMessage("回复已保存在当前浏览器");
           });
@@ -2910,6 +2914,7 @@
               return;
             }
             composeDraft = null;
+            recordAudit("post.created", "post", p.id, "success");
             showDetail(p.id);
           });
         document.querySelector("#post-title").focus();
@@ -3029,6 +3034,7 @@
               return;
             }
             showPoints();
+            recordAudit("points.goal_supported", "goal", button.dataset.supportGoal, "success", "1 分");
             app.querySelector("#points-notice").textContent = "已支持 1 分，谢谢参与。";
           }));
       }

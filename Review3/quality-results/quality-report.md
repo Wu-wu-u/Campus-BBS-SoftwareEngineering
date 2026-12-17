@@ -6,7 +6,7 @@
 
 | 工具 | 结果 | 实际情况 |
 |---|---|---|
-| Semgrep OSS 1.189.0 | 通过 | 扫描 47 个 Git 跟踪文件，运行 91 条规则，0 findings，0 blocking findings。 |
+| Semgrep OSS 1.189.0 | 通过 | 扫描 132 个 Git 跟踪文件，运行 168 条规则，0 findings，0 blocking findings。 |
 | ESLint | 通过 | 对 `assets/UI原型/culture.js` 执行，0 errors、0 warnings；使用 Node `module` 全局声明。 |
 | CodeQL CLI 2.27.7 + JavaScript Queries 2.5.2 | 通过 | CLI 分段下载和 SHA-256 校验通过；扫描 7 个 JS/TS 文件与 2 个 GitHub Actions 文件，加载 201 条规则，0 findings。 |
 | 本地 SonarQube Community | 历史证据 | 仓库已有本机扫描 PASS 记录，但当前机器未发现可直接运行的本地服务或 Java；不能把历史结果当成本轮新扫描。 |

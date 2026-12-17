@@ -1001,6 +1001,17 @@ class PrototypeRegression(unittest.TestCase):
         self.assertTrue(all(event['targetType'] == 'post' for event in events))
         self.assertTrue(all(event['result'] == 'success' for event in events))
 
+    def test_64_content_actions_leave_auditable_events(self):
+        self.compose('审计回归帖子', '审计事件应记录内容创建。', '课程交流')
+        self.ui('#compose-form button[type="submit"]').click()
+        post_id = self.read(POSTS)[0]['id']
+        self.reply('审计回归回复。')
+        events = self.read(AUDIT)
+        actions = [event['action'] for event in events]
+        self.assertIn('post.created', actions)
+        self.assertIn('reply.created', actions)
+        self.assertIn(post_id, [event['targetId'] for event in events])
+
 
 if __name__ == '__main__':
     unittest.main()
