@@ -23,7 +23,6 @@
 | T-19 | 演示控制台（业务旅程入口 / 状态说明 / 干净数据恢复） | 已实现；Chromium 用例 61 通过 | T-01…T-18 | index.html + browser_regression.py |
 | T-20 | 帖子与回复时间显示（本地化文本 + machine-readable time） | 已实现；Chromium 用例 62 通过 | T-01 | index.html + browser_regression.py |
 | T-21 | 无管理员权限的质量工具试跑（Semgrep / ESLint / CodeQL / Qodana / Snyk） | Semgrep/ESLint/CodeQL 已通过且 CodeQL 0 findings；Qodana/Snyk 由可复跑三工具组合覆盖 | T-10 | quality-results + screenshots/quality |
-| T-22 | 全项质量提升登记 | 已建立 14 项评分条目的状态、证据和下一步统一清单 | T-01…T-21 | quality-improvement-register.md |
 | T-23 | 可访问性与帮助结构回归 | 5/5，通过跳过链接、状态播报、表单关联、键盘、按钮替代、时间语义和帮助边界检查 | T-01 | tests/accessibility.test.cjs |
 
 状态取值：完成 / 部分（注明阻塞）/ 待办。
