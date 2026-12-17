@@ -1626,9 +1626,12 @@
       }
       let accountControls = loadAccountControls();
       let auditEvents = loadAuditEvents();
+      function uniqueId(prefix) {
+        return `${prefix}-${Date.now()}-${crypto.randomUUID?.() || auditEvents.length}`;
+      }
       function recordAudit(action, targetType, targetId, result = "success", reason = "") {
         const event = {
-          eventId: `audit-${Date.now()}-${crypto.randomUUID?.() || `${Date.now()}-${auditEvents.length}`}`,
+          eventId: uniqueId("audit"),
           actorId: currentAccount,
           actorRole: "demo-moderator",
           action, targetType, targetId, result,
@@ -2576,7 +2579,7 @@
           }
           const result = CampusCulture.giftPoints(pointState, {
             from: currentAccount, to: p.accountId, amount,
-            requestId: `gift-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            requestId: uniqueId("gift"),
             at: Date.now(),
           });
           if (!result.ok || !savePoints(result.value)) {
@@ -2693,7 +2696,7 @@
               document.querySelector("#reply-anonymous").checked;
             const replyDay = localDay();
             const reply = {
-              id: `r${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              id: uniqueId("reply"),
               author: accountNames[currentAccount],
               accountId: currentAccount,
               anonymous: replyAnonymous,
@@ -2867,7 +2870,7 @@
             const isAnonymous = document.querySelector("#anonymous").checked;
             const postDay = localDay();
             const p = {
-              id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              id: uniqueId("post"),
               board,
               kind: kindSelect.value,
               itemIntent: kindSelect.value === "item" ? app.querySelector("#item-intent").value : undefined,
@@ -2993,7 +2996,7 @@
               return;
             }
             const report = {
-              id: `r${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+              id: uniqueId("reply"),
               postId: id,
               reason: document.querySelector("#report-reason").value,
               status: "pending",
@@ -3026,7 +3029,7 @@
             if (!requireWritable("points-notice")) return;
             const result = CampusCulture.supportGoal(pointState, {
               accountId: currentAccount, goalId: button.dataset.supportGoal, amount: 1,
-              requestId: `goal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              requestId: uniqueId("goal"),
               at: Date.now(),
             });
             if (!result.ok || !savePoints(result.value)) {
