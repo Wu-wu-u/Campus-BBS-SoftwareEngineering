@@ -9,7 +9,12 @@ const CampusCulture = require('../../assets/UI原型/culture.js');
 // Exercise the actual inline source without rendering the UI or copying its logic.
 // A source-boundary change must fail visibly so tests cannot silently load nothing.
 const html = readFileSync(join(__dirname, '../../assets/UI原型/index.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+const lowerHtml = html.toLowerCase();
+const openTag = lowerHtml.indexOf('<script>');
+const closeTag = lowerHtml.indexOf('</script>', openTag);
+const script = openTag >= 0 && closeTag > openTag
+  ? html.slice(openTag + '<script>'.length, closeTag)
+  : undefined;
 assert.ok(script, 'prototype inline script exists');
 const boundary = script.indexOf('      function toastMessage(');
 assert.ok(boundary > 0, 'data-layer boundary exists');

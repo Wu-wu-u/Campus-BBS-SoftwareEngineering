@@ -16,11 +16,11 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:15px;bor
 <table><thead><tr><th>工具</th><th>状态</th><th>实测结果</th></tr></thead><tbody>
 <tr><td>Semgrep OSS 1.189.0</td><td class="ok">通过</td><td>47 个 Git 跟踪文件 · 91 条规则 · 0 findings</td></tr>
 <tr><td>ESLint</td><td class="ok">通过</td><td>culture.js · 0 errors · 0 warnings</td></tr>
-<tr><td>CodeQL CLI 2.27.7</td><td class="partial">部分完成</td><td>分段下载校验通过 · JavaScript 数据库成功 · 查询包缺失</td></tr>
+<tr><td>CodeQL CLI 2.27.7 + Queries 2.5.2</td><td class="ok">通过</td><td>6 个 JS/TS 文件 · 2 个 Actions 文件 · 201 条规则 · 0 findings</td></tr>
 <tr><td>本地 SonarQube Community</td><td class="partial">历史证据</td><td>已有历史 PASS；本机当前未发现可直接运行服务</td></tr>
 <tr><td>Qodana</td><td class="blocked">未完成</td><td>无 Docker；npm CLI 包不可用</td></tr>
 <tr><td>Snyk</td><td class="blocked">未完成</td><td>npx 下载长时间无响应，未产生扫描结果</td></tr>
 </tbody></table>
-<div class="note"><strong>可复跑结论：</strong>当前无需仓库管理员即可稳定复跑的是 Semgrep OSS + ESLint。两者补充代码安全和 JavaScript 质量证据，但不冒充 SonarQube Quality Gate。</div>
+<div class="note"><strong>可复跑结论：</strong>当前无需仓库管理员即可稳定复跑的是 Semgrep OSS + ESLint + CodeQL CLI。三者补充规则、质量和静态安全证据，但不冒充 SonarQube Quality Gate。</div>
 </main>
 </html>
