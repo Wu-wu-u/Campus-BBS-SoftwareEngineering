@@ -4,9 +4,9 @@
 
 ## 已完成
 
-- 原型：18 条样例、9 版块、使用者 / 管理者双角色、搜索关键词高亮、匿名同账号同日共号、投票 / 赞踩 / 积分 / 物品 / 教程 / 直播楼、账号禁言 / 恢复。
-- 测试：Node 数据层 30/30；Chromium / Edge / Firefox 各 56/56；30 秒连续操作 36 轮、0 页面异常。
-- 质量：本机 SonarQube Community Build 对当前代码（`b24da53`）扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条门禁 OK）；Cloud 网站待团队接入。
+- 原型：18 条样例、9 版块、使用者 / 管理者双角色、搜索关键词高亮、排序（最新 · 最热）、分页加载更多（每页 20）、主楼「已编辑」标记、匿名同账号同日共号、投票 / 赞踩 / 积分 / 物品 / 教程 / 直播楼、账号禁言 / 恢复。
+- 测试：Node 数据层 30/30；Chromium / Edge / Firefox 各 58/58；30 秒连续操作 36 轮、0 页面异常。
+- 质量：本机 SonarQube Community Build 扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条门禁 OK）；Cloud 网站待团队接入。
 - 材料：15 页 PPTX、光标标注演示 GIF、需求追溯、缺陷记录、AI 使用说明与摘要。
 
 ## 阻塞
