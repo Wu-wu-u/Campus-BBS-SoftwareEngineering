@@ -1,0 +1,25 @@
+# Review 3 实际进度
+
+> 最后更新：2026-12-17
+
+## 已完成
+
+- 原型：18 条样例、9 版块、使用者 / 管理者双角色、搜索关键词高亮、匿名同账号同日共号、投票 / 赞踩 / 积分 / 物品 / 教程 / 直播楼、账号禁言 / 恢复。
+- 测试：Node 数据层 30/30；Chromium / Edge / Firefox 各 56/56；30 秒连续操作 36 轮、0 页面异常。
+- 质量：本机 SonarQube Community Build 对当前代码（`b24da53`）扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条门禁 OK）；Cloud 网站待团队接入。
+- 材料：15 页 PPTX、光标标注演示 GIF、需求追溯、缺陷记录、AI 使用说明与摘要。
+
+## 阻塞
+
+- SonarQube Cloud：缺少组织名 / 项目键 / SONAR_TOKEN，需 Wu-wu-u 团队在 SonarQube Cloud 授权 GitHub 仓库并添加三个仓库 secret。Cloud 工作流 [sonarcloud.yml](../.github/workflows/sonarcloud.yml) 已就绪，接入后自动扫描。
+- AI 对话原始导出：需从平台导出，仓库目前只有整理摘要。
+
+## 未验证边界
+
+- 真实手机触摸、多人并发、小时级长稳、真实服务端认证 / RBAC / 事务。
+
+## 下一步
+
+1. 提供 SonarQube Cloud 凭据（三个 secret）后，远端 CI 自动跑网站扫描。
+2. 按课程要求导出 AI 原始对话并归档。
+3. 提交前把 `review3` 合并 / PR 到 `main`（待团队确认）。

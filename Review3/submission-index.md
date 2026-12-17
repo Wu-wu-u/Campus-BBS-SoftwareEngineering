@@ -21,6 +21,21 @@
 | [最终成果 PPTX](Review3-原型与测试-最终成果.pptx) | 本地可提交的最终成果演示稿（14 页，含截图与图表），由 [generate_deck.py](generate_deck.py) 可复现生成 |
 | [演示 GIF](screenshots/campus-bbs-demo.gif) | 光标标注的 8 帧流程演示（约 395 KiB），由 [capture_demo_gif.py](tests/capture_demo_gif.py) 可复现生成 |
 
+## 工程管理文件
+
+| 文件 | 作用 |
+|---|---|
+| [AGENTS.md](../AGENTS.md) | 所有 AI 会话必须遵守的开发规范与状态闭环 |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | 分支、提交信息与推送约定 |
+| [PLAN.md](PLAN.md) | 总体计划与里程碑状态 |
+| [REQUIREMENTS.md](REQUIREMENTS.md) | 课程要求与得分点 → 证据追踪 |
+| [TASKS.md](TASKS.md) | 任务编号、依赖、状态与证据 |
+| [PROGRESS.md](PROGRESS.md) | 实际进度、阻塞与未验证边界 |
+| [HANDOFF.md](HANDOFF.md) | 新会话最小上下文（省 token 入口） |
+| [DECISIONS.md](DECISIONS.md) | 技术决策及理由 |
+| [ACCEPTANCE.md](ACCEPTANCE.md) | 验收标准与实际证据 |
+| [.github/pull_request_template.md](../.github/pull_request_template.md) | PR 检查清单 |
+
 ## 提交前核对
 
 - Lab 原型、测试各项及 PPT 第 5、9、11、13 页的映射见[逐项审计](rubric-and-commitment-audit.md)。Lab 的 Group 2/3 分值合计存在 105/100 的模板矛盾，记录原样，不自定权重。
