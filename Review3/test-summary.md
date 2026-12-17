@@ -1,5 +1,9 @@
 # Review 3 测试总结
 
+## 当前质量工具与回归快照（2026-12-18）
+
+当前 `review3` 提交已通过 Node.js 数据层测试 **30/30**、Semgrep OSS **0 findings**、ESLint **0 errors / 0 warnings**、CodeQL JavaScript/TypeScript 与 GitHub Actions **201 条规则 / 0 findings**。最新 GitHub Actions `Prototype checks` 已成功完成，包含数据回归和浏览器回归。详细原始结果见 `quality-results/`，全项状态见 `quality-improvement-register.md`。
+
 ## 当前新增原型轮次（2026-12-17）
 
 已验证基线：Chromium 151.0.7922.34 **60/60（44.171 秒）**、Edge 159.0.4402.55 **60/60（67.143 秒）**、Firefox 153.0 **60/60（89.084 秒）**；Node.js 存储与互动模块 **30/30**。新增 10 项覆盖同账号同日匿名共号、七天十大排序、多词/回复检索、本人编辑与楼内引用、投票、赞踩、赠分与失败恢复、物品/教程、跨标签直播楼、积分奖励和社区目标。下文 42 项三浏览器、十分钟 791 轮及本机 Sonar 均属**早前版本历史结果**，不可移作新增代码的结论。数据库草案未运行，Cloud 网站扫描未完成。后续功能变更需更新结果。
