@@ -2,19 +2,19 @@
 
 后续检测按用户要求使用 [SonarQube Cloud 网站](https://sonarcloud.io)。Cloud 网站扫描需要从已授权项目提供 `SONAR_TOKEN`、`SONAR_ORGANIZATION`、`SONAR_PROJECT_KEY`；当前没有 Cloud 项目授权，因此**尚未取得网站扫描结果**，不虚报 PASS。
 
-作为当前代码的静态分析证据，2026-12-17 在本机 SonarQube Community Build **26.12.0.136340** 上对最新提交 `b24da53` 重新扫描，6 条质量门禁全部通过。本机扫描不能代替 Cloud 网站结果，两者在下方分开记录。
+作为当前代码的静态分析证据，2026-12-17 在本机 SonarQube Community Build **26.12.0.136340** 上对最新提交 `2608261` 重新扫描，6 条质量门禁全部通过。本机扫描不能代替 Cloud 网站结果，两者在下方分开记录。
 
-## 当前代码扫描（本机 Community Build，提交 `b24da53`）
+## 当前代码扫描（本机 Community Build，提交 `2608261`）
 
 | 指标 | 值 |
 |---|---|
-| 被测提交 | `b24da53` |
+| 被测提交 | `2608261` |
 | Bugs | 0 |
 | Vulnerabilities | 0 |
 | Code Smells | 0 |
 | Security Hotspots | 0 |
 | 重复行比例 | 0.0% |
-| 非注释代码行 | 3037 |
+| 非注释代码行 | 3100 |
 | Quality Gate | OK（6 条条件全部通过，含 bugs/vulnerabilities/code_smells/重复率） |
 | 覆盖率 | 未导入 |
 
