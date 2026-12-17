@@ -1,0 +1,143 @@
+﻿{
+    "total":  2,
+    "p":  1,
+    "ps":  500,
+    "paging":  {
+                   "pageIndex":  1,
+                   "pageSize":  500,
+                   "total":  2
+               },
+    "effortTotal":  20,
+    "issues":  [
+                   {
+                       "key":  "2794bf9c-74fd-47e1-af63-5c753607f6b5",
+                       "rule":  "javascript:S2245",
+                       "severity":  "MAJOR",
+                       "component":  "campus-bbs-review3:assets/UIåå/index.html",
+                       "project":  "campus-bbs-review3",
+                       "hash":  "2fd90411c5d56d824ec865a737454b8a",
+                       "textRange":  {
+                                         "startLine":  1386,
+                                         "endLine":  1386,
+                                         "startOffset":  41,
+                                         "endOffset":  54
+                                     },
+                       "flows":  [
+
+                                 ],
+                       "resolution":  "FIXED",
+                       "status":  "CLOSED",
+                       "message":  "Make sure that using this pseudorandom number generator is safe here.",
+                       "effort":  "10min",
+                       "debt":  "10min",
+                       "author":  "135486735+musepredator@users.noreply.github.com",
+                       "tags":  [
+                                    "cwe",
+                                    "cryptography",
+                                    "former-hotspot"
+                                ],
+                       "creationDate":  "2026-12-17T02:50:15+0800",
+                       "updateDate":  "2026-12-17T03:41:27+0800",
+                       "closeDate":  "2026-12-17T03:41:27+0800",
+                       "type":  "VULNERABILITY",
+                       "scope":  "MAIN",
+                       "quickFixAvailable":  false,
+                       "messageFormattings":  [
+
+                                              ],
+                       "codeVariants":  [
+
+                                        ],
+                       "cleanCodeAttribute":  "TRUSTWORTHY",
+                       "cleanCodeAttributeCategory":  "RESPONSIBLE",
+                       "impacts":  [
+                                       {
+                                           "softwareQuality":  "SECURITY",
+                                           "severity":  "MEDIUM"
+                                       }
+                                   ],
+                       "issueStatus":  "FIXED",
+                       "prioritizedRule":  false,
+                       "fromSonarQubeUpdate":  false,
+                       "internalTags":  [
+
+                                        ],
+                       "linkedTicketStatus":  "NOT_LINKED"
+                   },
+                   {
+                       "key":  "8b594af9-4540-4b8d-8150-283c314bfa55",
+                       "rule":  "javascript:S2245",
+                       "severity":  "MAJOR",
+                       "component":  "campus-bbs-review3:assets/UIåå/index.html",
+                       "project":  "campus-bbs-review3",
+                       "hash":  "b5f62aad1d4090966529116131154779",
+                       "textRange":  {
+                                         "startLine":  1384,
+                                         "endLine":  1384,
+                                         "startOffset":  46,
+                                         "endOffset":  59
+                                     },
+                       "flows":  [
+
+                                 ],
+                       "resolution":  "FIXED",
+                       "status":  "CLOSED",
+                       "message":  "Make sure that using this pseudorandom number generator is safe here.",
+                       "effort":  "10min",
+                       "debt":  "10min",
+                       "author":  "135486735+musepredator@users.noreply.github.com",
+                       "tags":  [
+                                    "cwe",
+                                    "cryptography",
+                                    "former-hotspot"
+                                ],
+                       "creationDate":  "2026-12-17T02:50:15+0800",
+                       "updateDate":  "2026-12-17T03:41:27+0800",
+                       "closeDate":  "2026-12-17T03:41:27+0800",
+                       "type":  "VULNERABILITY",
+                       "scope":  "MAIN",
+                       "quickFixAvailable":  false,
+                       "messageFormattings":  [
+
+                                              ],
+                       "codeVariants":  [
+
+                                        ],
+                       "cleanCodeAttribute":  "TRUSTWORTHY",
+                       "cleanCodeAttributeCategory":  "RESPONSIBLE",
+                       "impacts":  [
+                                       {
+                                           "softwareQuality":  "SECURITY",
+                                           "severity":  "MEDIUM"
+                                       }
+                                   ],
+                       "issueStatus":  "FIXED",
+                       "prioritizedRule":  false,
+                       "fromSonarQubeUpdate":  false,
+                       "internalTags":  [
+
+                                        ],
+                       "linkedTicketStatus":  "NOT_LINKED"
+                   }
+               ],
+    "components":  [
+                       {
+                           "key":  "campus-bbs-review3:assets/UIåå/index.html",
+                           "enabled":  true,
+                           "qualifier":  "FIL",
+                           "name":  "index.html",
+                           "longName":  "assets/UIåå/index.html",
+                           "path":  "assets/UIåå/index.html"
+                       },
+                       {
+                           "key":  "campus-bbs-review3",
+                           "enabled":  true,
+                           "qualifier":  "TRK",
+                           "name":  "Campus BBS Review 3 Prototype",
+                           "longName":  "Campus BBS Review 3 Prototype"
+                       }
+                   ],
+    "facets":  [
+
+               ]
+}

@@ -1,8 +1,26 @@
 # SonarQube 静态分析记录
 
-后续检测按用户要求使用 [SonarQube Cloud 网站](https://sonarcloud.io)。当前扫描配置以该网站为目标，必须从已授权项目提供 `SONAR_TOKEN`、`SONAR_ORGANIZATION`、`SONAR_PROJECT_KEY`；缺少任一项时脚本明确停止，不产生扫描结论。本机 Sonar 服务已停止。当前没有 Cloud 项目授权或扫描结果；下方全部是此前本机扫描的历史证据，不能作为当前网站检测结果。
+后续检测按用户要求使用 [SonarQube Cloud 网站](https://sonarcloud.io)。Cloud 网站扫描需要从已授权项目提供 `SONAR_TOKEN`、`SONAR_ORGANIZATION`、`SONAR_PROJECT_KEY`；当前没有 Cloud 项目授权，因此**尚未取得网站扫描结果**，不虚报 PASS。
 
-## 实际执行结果
+作为当前代码的静态分析证据，2026-12-17 在本机 SonarQube Community Build **26.12.0.136340** 上对最新提交 `b24da53` 重新扫描，6 条质量门禁全部通过。本机扫描不能代替 Cloud 网站结果，两者在下方分开记录。
+
+## 当前代码扫描（本机 Community Build，提交 `b24da53`）
+
+| 指标 | 值 |
+|---|---|
+| 被测提交 | `b24da53` |
+| Bugs | 0 |
+| Vulnerabilities | 0 |
+| Code Smells | 0 |
+| Security Hotspots | 0 |
+| 重复行比例 | 0.0% |
+| 非注释代码行 | 3037 |
+| Quality Gate | OK（6 条条件全部通过，含 bugs/vulnerabilities/code_smells/重复率） |
+| 覆盖率 | 未导入 |
+
+结构化证据见 [sonar-current-gate.json](sonar-current-gate.json)、[sonar-current-measures.json](sonar-current-measures.json)、[sonar-current-issues.json](sonar-current-issues.json)（历史两条 `javascript:S2245` 均为 CLOSED / FIXED）。
+
+## 实际执行结果（历史）
 
 工程改版提交 `2e0031e` 已另行复扫。Bugs、Vulnerabilities、Code Smells、Security Hotspots 均为 0，重复率 0.0%，非注释代码 2258 行。6 条质量门禁均通过。结构化报告的 `engineering_revision` 保存本轮实际结果，下表保留首扫和首次修复复扫的历史。
 
