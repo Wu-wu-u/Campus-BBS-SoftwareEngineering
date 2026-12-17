@@ -10,6 +10,7 @@
 - 材料：15 页 PPTX、光标标注演示 GIF、需求追溯、缺陷记录、AI 使用说明与摘要。
 - 演示：新增“演示控制台”入口，提供普通学生 / 举报治理 / 账号治理 / 异常恢复四条可点击旅程、当前状态说明与一键恢复干净本机演示数据；明确 localStorage 仅为原型持久化替代。
 - 回归：新增浏览器用例 61，覆盖演示控制台导航与恢复数据；数据层 30/30 通过，Chromium 旧用例 60 项通过，新增用例单独通过。
+- 远端：提交 `13ada2e` 已推送并与 `origin/review3` 对齐；GitHub Actions Prototype checks 通过，SonarQube Cloud 失败于缺少 `sonar.projectKey` / `sonar.organization`，需团队补充仓库变量后重跑。
 
 ## 阻塞
 
@@ -22,6 +23,6 @@
 
 ## 下一步
 
-1. 核对本轮提交是否已推送并确认 GitHub Actions 实际状态；SonarQube Cloud 仍需组织名 / 项目键 / SONAR_TOKEN。
+1. 补充 SonarQube Cloud 的组织名 / 项目键 / SONAR_TOKEN（当前 run 已因前两项为空失败）后重跑扫描。
 2. 按课程要求导出 AI 原始对话并归档。
 3. 继续补 Edge / Firefox 本轮变更回归并记录真实远端 CI 结果。
