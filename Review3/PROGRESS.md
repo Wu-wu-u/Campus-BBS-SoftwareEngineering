@@ -5,14 +5,14 @@
 ## 已完成
 
 - 原型：18 条样例、9 版块、使用者 / 管理者双角色、搜索关键词高亮、排序（最新 · 最热）、分页加载更多（每页 20）、刷新（3 秒冷却防刷）、主楼「已编辑」标记、管理者置顶 / 加精 / 删除与恢复、账号禁言 / 恢复、匿名同账号同日共号、投票 / 赞踩 / 积分 / 物品 / 教程 / 直播楼。
-- 测试：Node 数据层 30/30；历史 Chromium / Edge / Firefox 各 60/60；30 秒连续操作 36 轮属于前一版本记录，本轮新增演示控制台尚未重新长稳。
-- 质量：本机 SonarQube Community Build 扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条门禁 OK）；Cloud 网站待团队接入。
+- 测试：Node 数据层与可访问性测试 35/35；Chromium / Edge / Firefox 当前源码各 67/67；30 秒连续操作 36 轮属于前一版本记录，不作为本轮新增审计功能的结论。
+- 质量：本机 SonarQube Community Build 历史扫描 PASS；当前源码的 Semgrep / ESLint / CodeQL 本地扫描均无发现，Cloud 网站待团队接入。
 - 材料：15 页 PPTX、光标标注演示 GIF、需求追溯、缺陷记录、AI 使用说明与摘要。
 - 演示：新增“演示控制台”入口，提供普通学生 / 举报治理 / 账号治理 / 异常恢复四条可点击旅程、当前状态说明与一键恢复干净本机演示数据；明确 localStorage 仅为原型持久化替代。
 - 时间显示：帖子和回复均展示本地化时间，并使用机器可读的 `<time datetime>`；旧种子回复在生成时补齐演示时间。
-- 回归：新增浏览器用例 61–62，覆盖演示控制台导航、恢复数据和帖子/回复时间；数据层 30/30 通过，Chromium 62/62 通过。
-- 质量工具试跑：Semgrep OSS 1.189.0 扫描 47 个 Git 跟踪文件 / 91 条规则 / 0 findings；ESLint 对 `culture.js` 为 0 errors / 0 warnings；CodeQL CLI 2.27.7 + JavaScript Queries 2.5.2 扫描 6 个 JS/TS 文件与 2 个 Actions 文件 / 201 条规则 / 0 findings。Qodana 需要 Docker，Snyk 需要其 CLI/服务链路；本轮以可本地复跑的三工具组合完成质量与安全检查。原始 JSON/SARIF、汇总报告和截图见 `quality-results/` 与 `screenshots/quality/`。
-- 远端：提交 `13ada2e` 已推送并与 `origin/review3` 对齐；GitHub Actions Prototype checks 通过，SonarQube Cloud 失败于缺少 `sonar.projectKey` / `sonar.organization`，需团队补充仓库变量后重跑。
+- 回归：浏览器用例已扩展到 67 项，覆盖演示控制台、时间语义、治理/内容/互动/失败审计和审计 JSON 导出；三浏览器当前源码均 67/67 通过。
+- 质量工具试跑：Semgrep OSS 当前扫描 132 个 Git 跟踪文件 / 168 条规则 / 0 findings；ESLint 为 0 errors / 0 warnings；CodeQL CLI 扫描 7 个 JS/TS 文件与 2 个 Actions 文件 / 201 条规则 / 0 findings。Qodana 需要 Docker，Snyk 需要其 CLI/服务链路；本轮以可本地复跑的三工具组合完成质量与安全检查。原始 JSON/SARIF、汇总报告和截图见 `quality-results/` 与 `screenshots/quality/`。
+- 远端：提交 `bc7497b` 已推送并与 `origin/review3` 对齐；GitHub Actions `Prototype checks` 已通过，包含数据回归和浏览器回归。SonarQube Cloud 仍失败于缺少 `sonar.projectKey` / `sonar.organization`，需团队补充仓库变量后重跑。
 
 ## 阻塞
 
@@ -27,4 +27,4 @@
 
 1. 补充 SonarQube Cloud 的组织名 / 项目键 / SONAR_TOKEN（当前 run 已因前两项为空失败）后重跑扫描。
 2. 按课程要求导出 AI 原始对话并归档。
-3. 继续补 Edge / Firefox 本轮变更回归并记录真实远端 CI 结果。
+3. 若课程材料需要完整证据，继续将三浏览器 67/67 结果和本地质量扫描截图同步到 PPT；代码闭环已完成。
