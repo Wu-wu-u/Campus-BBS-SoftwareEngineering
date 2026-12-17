@@ -1,6 +1,6 @@
 # SonarQube 静态分析记录
 
-后续检测按用户要求使用 SonarQube Cloud。扫描配置默认地址已改为网站，组织和项目键可由 `SONAR_ORGANIZATION`、`SONAR_PROJECT_KEY` 提供。本机 Sonar 服务已停止。下方保存此前本机扫描的历史证据。最新人体工程学改动的网站扫描尚未完成，当前卡在网页控制连接超时，未取得网站账号和项目访问。
+后续检测按用户要求使用 SonarQube Cloud 网站，扫描配置默认地址为 `https://sonarcloud.io`，组织和项目键可由 `SONAR_ORGANIZATION`、`SONAR_PROJECT_KEY` 提供。本机 Sonar 服务已停止。当前没有 Cloud 项目授权或扫描结果；下方全部是此前本机扫描的历史证据，不能作为当前网站检测结果。
 
 ## 实际执行结果
 
@@ -8,7 +8,7 @@
 
 日期：2026-12-17（Asia/Singapore）。使用本地 SonarQube Community Build **26.12.0.136340**、SonarScanner for NPM **5.1.0**、Temurin JDK **21.0.13.1+2** 完成首扫、修复及复扫。
 
-网页控制台：[本机分析结果](http://127.0.0.1:9000/dashboard?id=campus-bbs-review3)。该地址属于本机，老师在其他电脑无法直接访问；提交材料中的 [结构化结果](sonar-results.json) 保留实际指标、门禁条件和问题状态。
+早期本机分析地址曾为 `http://127.0.0.1:9000/dashboard?id=campus-bbs-review3`，仅作为本机历史记录，不是老师可访问的网站结果。历史实际指标、门禁条件和问题状态见 [结构化结果](sonar-results.json)。
 
 | 项目 | 首扫 | 修复后复扫 |
 |---|---|---|

@@ -226,7 +226,7 @@ class PrototypeRegression(unittest.TestCase):
         self.ui('[data-favorite="p1"]').click()
         expect(self.ui('.feed-panel .empty')).to_contain_text('收藏')
         expect(self.ui('[data-post]')).to_have_count(0)
-        self.assertEqual(self.read(FAVORITES), [])
+        self.assertFalse(self.read(FAVORITES))
 
     def test_10_report_duplicate_and_dismiss_history(self):
         self.submit_report(reason='人身攻击或骚扰')
@@ -552,6 +552,55 @@ class PrototypeRegression(unittest.TestCase):
         self.ui('#sample-add').click()
         expect(self.ui('[data-post]')).to_have_count(14)
         self.assertEqual(len(self.read(POSTS)), 14)
+
+    def test_37_pointer_cancel_does_not_trigger_a_gesture_action(self):
+        post = self.ui('[data-post="p1"] .post-main')
+        post.dispatch_event('pointerdown', {'pointerType':'touch', 'clientX':100, 'clientY':100})
+        post.dispatch_event('pointermove', {'pointerType':'touch', 'clientX':180, 'clientY':100})
+        post.dispatch_event('pointercancel', {'pointerType':'touch'})
+        self.page.clock.install()
+        self.page.clock.fast_forward(700)
+        expect(self.ui('[data-actions="p1"]')).to_have_attribute('aria-expanded', 'false')
+        expect(self.ui('#report-form')).to_have_count(0)
+        self.assertFalse(self.read(FAVORITES))
+
+    def test_38_vertical_scroll_and_short_swipe_do_not_favorite_or_report(self):
+        post = self.ui('[data-post="p1"] .post-main')
+        post.dispatch_event('pointerdown', {'pointerType':'touch', 'clientX':100, 'clientY':100})
+        post.dispatch_event('pointermove', {'pointerType':'touch', 'clientX':106, 'clientY':180})
+        post.dispatch_event('pointerup', {'pointerType':'touch', 'clientX':106, 'clientY':180})
+        post.dispatch_event('pointerdown', {'pointerType':'touch', 'clientX':100, 'clientY':100})
+        post.dispatch_event('pointermove', {'pointerType':'touch', 'clientX':150, 'clientY':100})
+        post.dispatch_event('pointerup', {'pointerType':'touch', 'clientX':150, 'clientY':100})
+        expect(self.ui('#report-form')).to_have_count(0)
+        self.assertFalse(self.read(FAVORITES))
+
+    def test_39_dismissing_report_write_failure_keeps_pending_state(self):
+        self.submit_report()
+        original = self.read(REPORTS)
+        self.ui('#moderator-entry').click()
+        self.fail_write(REPORTS)
+        self.ui('[data-report-dismiss]').click()
+        expect(self.ui('#toast')).to_contain_text('举报状态未更改')
+        expect(self.ui('.mod-item .badge')).to_have_text('待处理')
+        self.assertEqual(self.read(REPORTS), original)
+        self.ui('[data-report-dismiss]').click()
+        expect(self.ui('.mod-item .badge')).to_have_text('已驳回')
+        self.assertEqual(self.read(REPORTS)[0]['status'], 'dismissed')
+
+    def test_40_category_manager_counts_match_seed_and_added_custom_post(self):
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="categories"]').click()
+        rows = self.ui('.manager-table tbody tr')
+        expect(rows).to_have_count(7)
+        self.assertEqual([row.locator('td').nth(2).inner_text() for row in rows.all()], ['2'] * 7)
+        self.ui('#mod-back').click()
+        self.compose('场景数量回归', '计数应跟随所选分类。', '问答互助')
+        self.ui('#compose-form button[type="submit"]').click()
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="categories"]').click()
+        question_row = self.ui('.manager-table tbody tr').filter(has_text='问答互助')
+        expect(question_row.locator('td').nth(2)).to_have_text('3')
 
 
 if __name__ == '__main__':
