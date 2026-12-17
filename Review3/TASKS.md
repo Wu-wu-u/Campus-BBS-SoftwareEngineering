@@ -8,7 +8,7 @@
 | T-04 | 物品收出 / 教程 / 观影观赛楼 | 完成 | T-01 | 用例 50 / 51 |
 | T-05 | 账号管理（禁言 / 恢复） | 完成 | T-01 | 用例 53 / 54 |
 | T-06 | 搜索关键词高亮 | 完成 | T-01 | 用例 56 |
-| T-07 | Node 数据层测试 | 完成 | T-01 | 30/30 |
+| T-07 | Node 数据层测试 | 完成 | T-01 | Node 数据层与可访问性 35/35 |
 | T-08 | 三浏览器回归 | 完成 | T-07 | 67/67 × 3 |
 | T-09 | 连续操作稳定性 | 完成 | T-08 | browser-soak-30-current.json |
 | T-10 | SonarQube 质量门禁 | 本机通过；Cloud 待接入 | T-08 | sonarqube-analysis.md + sonar-current-gate.json |
@@ -20,8 +20,8 @@
 | T-16 | 刷新（3 秒冷却 + 重读本地数据；防无限刷新） | 完成 | T-01 | 用例 60 |
 | T-17 | 管理者置顶 / 加精 / 删除与恢复 | 完成 | T-01 | 用例 59 |
 | T-18 | 界面徽章（置顶 / 精华）与响应式头部 | 完成 | T-17 | index.html CSS |
-| T-19 | 演示控制台（业务旅程入口 / 状态说明 / 干净数据恢复） | 已实现；Chromium 用例 61 通过 | T-01…T-18 | index.html + browser_regression.py |
-| T-20 | 帖子与回复时间显示（本地化文本 + machine-readable time） | 已实现；Chromium 用例 62 通过 | T-01 | index.html + browser_regression.py |
+| T-19 | 演示控制台（业务旅程入口 / 状态说明 / 干净数据恢复） | 已实现；三浏览器当前回归包含并通过 | T-01…T-18 | index.html + browser_regression.py |
+| T-20 | 帖子与回复时间显示（本地化文本 + machine-readable time） | 已实现；三浏览器当前回归包含并通过 | T-01 | index.html + browser_regression.py |
 | T-21 | 无管理员权限的质量工具试跑（Semgrep / ESLint / CodeQL / Qodana / Snyk） | Semgrep/ESLint/CodeQL 已通过且 CodeQL 0 findings；Qodana/Snyk 由可复跑三工具组合覆盖 | T-10 | quality-results + screenshots/quality |
 | T-23 | 可访问性与帮助结构回归 | 5/5，通过跳过链接、状态播报、表单关联、键盘、按钮替代、时间语义和帮助边界检查 | T-01 | tests/accessibility.test.cjs |
 | T-24 | 治理、内容、互动与失败审计事件 | 已实现本地审计记录并通过 Chromium 用例 63–67，覆盖版务、帖子、回复、收藏、赞踩、失败治理动作和本地 JSON 导出，记录动作、目标、结果、操作者和时间 | T-17/T-19 | index.html + browser_regression.py |
