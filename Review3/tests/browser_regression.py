@@ -57,7 +57,7 @@ class PrototypeRegression(unittest.TestCase):
         self.page_errors = []
         self.page.on('pageerror', lambda error: self.page_errors.append(str(error)))
         self.page.goto(self.url)
-        expect(self.page.locator('[data-post]')).to_have_count(3)
+        expect(self.page.locator('[data-post]')).to_have_count(14)
 
     def tearDown(self):
         self.assertEqual(self.page_errors, [], 'Unhandled browser errors')
@@ -211,7 +211,7 @@ class PrototypeRegression(unittest.TestCase):
         self.ui('#clear-search').click()
         expect(self.ui('#search')).to_have_value('')
         expect(self.ui('#search')).to_be_focused()
-        expect(self.ui('[data-post]')).to_have_count(1)
+        expect(self.ui('[data-post]')).to_have_count(2)
 
     def test_09_favorite_persistence_filter_and_failed_removal(self):
         self.ui('[data-favorite="p1"]').click()
@@ -284,7 +284,7 @@ class PrototypeRegression(unittest.TestCase):
     def test_14_damaged_storage_recovers_without_empty_list_regression(self):
         self.write(POSTS, [None])
         self.page.reload()
-        expect(self.ui('[data-post]')).to_have_count(3)
+        expect(self.ui('[data-post]')).to_have_count(14)
         self.write(POSTS, [])
         self.page.reload()
         expect(self.ui('[data-post]')).to_have_count(0)
@@ -324,7 +324,7 @@ class PrototypeRegression(unittest.TestCase):
         }""")
         self.page.clock.fast_forward(500)
         self.assertTrue(original.evaluate('node => node.isConnected'))
-        expect(self.ui('[data-post]')).to_have_count(3)
+        expect(self.ui('[data-post]')).to_have_count(14)
         search.dispatch_event('compositionend', {'data': '图书馆'})
         self.page.clock.fast_forward(500)
         expect(self.ui('[data-post]')).to_have_count(1)
@@ -487,6 +487,71 @@ class PrototypeRegression(unittest.TestCase):
             self.assertGreaterEqual(self.ui(selector).bounding_box()['height'], 44)
         self.ui('#new-post').click()
         self.assertGreaterEqual(self.ui('#cancel').bounding_box()['height'], 44)
+
+
+    def test_30_each_board_has_two_scenarios(self):
+        posts = self.read(POSTS)
+        self.assertEqual(len({post['id'] for post in posts}), 14)
+        for board in {post['board'] for post in posts}:
+            self.ui(f'button[data-filter="{board}"]').click()
+            expect(self.ui('[data-post]')).to_have_count(2)
+
+    def test_31_sample_add_preserves_custom_posts_and_is_idempotent(self):
+        original = self.read(POSTS)
+        custom = {**original[0], 'id':'custom-local', 'title':'自己的讨论'}
+        self.write(POSTS, original[:3] + [custom])
+        self.page.reload()
+        self.ui('#sample-add').click()
+        expect(self.ui('[data-post]')).to_have_count(15)
+        self.assertIn(custom, self.read(POSTS))
+        saved = self.read(POSTS)
+        self.ui('#sample-add').click()
+        self.assertEqual(self.read(POSTS), saved)
+        self.page.reload()
+        expect(self.ui('[data-post]')).to_have_count(15)
+
+    def test_32_sample_write_failure_can_retry(self):
+        original = self.read(POSTS)[:3]
+        self.write(POSTS, original)
+        self.page.reload()
+        self.fail_write(POSTS)
+        self.ui('#sample-add').click()
+        expect(self.ui('#toast')).to_contain_text('未保存')
+        self.assertEqual(self.read(POSTS), original)
+        expect(self.ui('[data-post]')).to_have_count(3)
+        self.ui('#sample-add').click()
+        expect(self.ui('[data-post]')).to_have_count(14)
+
+    def test_33_user_markup_is_literal_text(self):
+        title = '<b id="sample-markup">标题</b>'
+        self.compose(title, '<img data-probe="sample" src="missing">')
+        self.ui('#compose-form button[type="submit"]').click()
+        expect(self.ui('.detail h1')).to_have_text(title)
+        expect(self.ui('#sample-markup')).to_have_count(0)
+        expect(self.ui('[data-probe="sample"]')).to_have_count(0)
+
+    def test_34_anonymous_sample_numbers_are_unique_and_stable(self):
+        def numbers(posts):
+            return [r['anonymousNumber'] for p in posts for r in [p, *p['replies']] if r.get('anonymous')]
+        before = numbers(self.read(POSTS))
+        self.assertGreaterEqual(len(before), 4)
+        self.assertEqual(len(set(before)), len(before))
+        self.page.reload()
+        self.assertEqual(numbers(self.read(POSTS)), before)
+
+    def test_35_whitespace_query_matches_all_samples(self):
+        self.ui('#search').fill('   ')
+        expect(self.ui('[data-post]')).to_have_count(14)
+        self.ui('#clear-search').click()
+        expect(self.ui('#search')).to_have_value('')
+
+    def test_36_empty_list_accepts_examples_only_when_requested(self):
+        self.write(POSTS, [])
+        self.page.reload()
+        expect(self.ui('[data-post]')).to_have_count(0)
+        self.ui('#sample-add').click()
+        expect(self.ui('[data-post]')).to_have_count(14)
+        self.assertEqual(len(self.read(POSTS)), 14)
 
 
 if __name__ == '__main__':

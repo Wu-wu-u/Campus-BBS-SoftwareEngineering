@@ -43,7 +43,7 @@ const reportsKey = 'campus-bbs-prototype-reports';
 
 test('D-001: legal JSON containing a null record restores valid independent samples', () => {
   const f = fixture({ [postsKey]: '[null]' });
-  assert.equal(f.run('posts.length'), 3);
+  assert.equal(f.run('posts.length'), 14);
   assert.equal(f.run('posts.every(isValidPost)'), true);
   assert.equal(f.run('posts[0] !== seed[0] && posts[0].replies[0] !== seed[0].replies[0]'), true);
 });
@@ -54,7 +54,7 @@ test('an intentionally empty list remains empty', () => {
 
 test('invalid JSON and blocked reads recover to usable samples', () => {
   assert.equal(fixture({ [postsKey]: '{' }).run('posts.every(isValidPost)'), true);
-  assert.equal(fixture({}, { read: () => true }).run('posts.length'), 3);
+  assert.equal(fixture({}, { read: () => true }).run('posts.length'), 14);
 });
 
 test('invalid nested replies, board names, and timestamps are rejected', () => {
@@ -75,7 +75,7 @@ test('text boundaries accept the limit and reject one extra character', () => {
 });
 
 test('oversized raw storage recovers before parsing', () => {
-  assert.equal(fixture({ [postsKey]: ' '.repeat(2_000_001) }).run('posts.length'), 3);
+  assert.equal(fixture({ [postsKey]: ' '.repeat(2_000_001) }).run('posts.length'), 14);
 });
 
 test('count and serialization size checks perform zero writes on failure', () => {
@@ -94,7 +94,7 @@ test('moderation preflight rejects either oversized list without partial writes'
 test('successful moderation persists both values', () => {
   const f = fixture();
   assert.equal(f.run('saveModerationState(copySeedPosts(), []).ok'), true);
-  assert.equal(JSON.parse(f.values.get(postsKey)).length, 3);
+  assert.equal(JSON.parse(f.values.get(postsKey)).length, 14);
   assert.deepEqual(JSON.parse(f.values.get(reportsKey)), []);
 });
 
@@ -147,4 +147,31 @@ test('unavailable, throwing, and repeating random sources still produce distinct
     assert.equal(f.run('new Set(Array.from({length:100}, newAnonymousNumber)).size'), 100);
     assert.equal(f.run('[...usedAnonymousNumbers].every(validAnonymousNumber)'), true);
   }
+});
+
+test('expanded samples cover all seven boards and meet the record contract', () => {
+  const f = fixture();
+  assert.equal(f.run('posts.length'), 14);
+  assert.equal(f.run('validBoards.every(board => posts.filter(p => p.board === board).length === 2)'), true);
+  assert.equal(f.run('posts.every(isValidPost)'), true);
+});
+
+test('duplicate stored post ids fall back before ambiguous DOM actions can render', () => {
+  const f = fixture();
+  const post = JSON.parse(f.run('JSON.stringify(seed[0])'));
+  const duplicate = fixture({ [postsKey]: JSON.stringify([post, post]) });
+  assert.equal(duplicate.run('posts.length'), 14);
+  assert.equal(duplicate.run('new Set(posts.map(p => p.id)).size'), 14);
+});
+
+test('empty and oversized record identifiers are rejected', () => {
+  const f = fixture();
+  assert.equal(f.run('isValidPost({...seed[0], id:""})'), false);
+  assert.equal(f.run('isValidReport({id:"",postId:"p1",reason:"test",status:"pending"})'), false);
+  assert.equal(f.run('isValidReport({id:"x".repeat(101),postId:"p1",reason:"test",status:"pending"})'), false);
+});
+
+test('duplicate report ids recover to an empty report queue', () => {
+  const record = { id:'r1', postId:'p1', reason:'test', status:'pending' };
+  assert.equal(fixture({ [reportsKey]: JSON.stringify([record, record]) }).run('reports.length'), 0);
 });

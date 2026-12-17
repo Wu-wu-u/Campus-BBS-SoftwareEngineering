@@ -80,7 +80,7 @@ def main():
                     page.locator('#search').fill('图书馆')
                     page.wait_for_function("document.querySelectorAll('[data-post]').length === 1")
                     page.locator('#search').fill('')
-                    page.wait_for_function("document.querySelectorAll('[data-post]').length === 3")
+                    page.wait_for_function("document.querySelectorAll('[data-post]').length === 14")
                 measured('search_and_clear', search)
                 def manager():
                     page.locator('#moderator-entry').click()
@@ -101,7 +101,7 @@ def main():
             result['final_feed_posts'] = page.locator('[data-post]').count()
             result['state_target_met'] = (
                 cycles > 0 and not errors and
-                result['final_storage_posts'] == result['final_feed_posts'] == 3 and
+                result['final_storage_posts'] == result['final_feed_posts'] == 14 and
                 result['final_favorites'] == 0
             )
             context.close()

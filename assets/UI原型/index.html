@@ -1300,6 +1300,139 @@
           anonymous: false,
           replies: [],
         },
+        {
+          "id": "p4",
+          "board": "问答互助",
+          "title": "校园打印店支持双面装订吗",
+          "body": "准备打印课程报告，想了解装订方式和大致等待时间。",
+          "author": "小陈",
+          "anonymous": false,
+          "replies": [
+            {
+              "author": "路过同学",
+              "body": "可以先带电子文件到店确认纸张规格。"
+            }
+          ]
+        },
+        {
+          "id": "p5",
+          "board": "二手闲置",
+          "title": "转让闲置台灯，适合宿舍书桌",
+          "body": "灯具可调亮度，使用正常。请先在公共区域检查外观和功能，确认后再交易。",
+          "author": "周末整理",
+          "anonymous": false,
+          "replies": []
+        },
+        {
+          "id": "p6",
+          "board": "社团活动",
+          "title": "周末摄影散步，新手也可以参加",
+          "body": "计划白天在校园公共区域练习构图，集合安排以社团正式通知为准。",
+          "author": "摄影社",
+          "anonymous": false,
+          "replies": [
+            {
+              "author": "新手",
+              "body": "手机拍摄也可以吗？"
+            },
+            {
+              "author": "摄影社",
+              "body": "可以，主要交流构图和光线。"
+            }
+          ]
+        },
+        {
+          "id": "p7",
+          "board": "通知公告",
+          "title": "实验室开放安排查询方式",
+          "body": "本帖仅演示公告展示。开放时段、预约资格和变动请核对学校官方渠道。",
+          "author": "社区示例",
+          "anonymous": false,
+          "replies": []
+        },
+        {
+          "id": "p8",
+          "board": "课程交流",
+          "title": "小组展示如何分配讲解时间",
+          "body": "四人小组需要完成十分钟展示，大家会怎样分配背景、方案和演示时间？",
+          "author": "本地访客",
+          "anonymous": true,
+          "replies": [
+            {
+              "author": "同组同学",
+              "body": "可以先计时排练，把现场操作也算入总时长。"
+            }
+          ]
+        },
+        {
+          "id": "p9",
+          "board": "校园生活",
+          "title": "雨天去教学楼有没有较少淋雨的路线",
+          "body": "希望收集公共步行路线建议，请勿发布宿舍门牌或个人实时位置。",
+          "author": "晚课同学",
+          "anonymous": false,
+          "replies": []
+        },
+        {
+          "id": "p10",
+          "board": "问答互助",
+          "title": "第一次做课程项目，怎样记录组内决定",
+          "body": "讨论后经常记不清最后采用哪个方案，想找一种简单的记录方法。",
+          "author": "本地访客",
+          "anonymous": true,
+          "replies": [
+            {
+              "author": "项目搭子",
+              "body": "记录日期、决定、理由和负责人，后续变更追加说明。"
+            }
+          ]
+        },
+        {
+          "id": "p11",
+          "board": "失物招领",
+          "title": "寻找遗落在公共自习区的笔记本",
+          "body": "封面为素色，内页有课程笔记。若捡到请交公共服务台，认领时由失主核对特征。",
+          "author": "找本子",
+          "anonymous": false,
+          "replies": []
+        },
+        {
+          "id": "p12",
+          "board": "二手闲置",
+          "title": "求购基础款有线键盘用于课程练习",
+          "body": "希望先测试按键和连接稳定性，价格与交接请在确认物品后协商。",
+          "author": "工具整理",
+          "anonymous": false,
+          "replies": [
+            {
+              "author": "闲置分享",
+              "body": "建议当面测试全部按键，确认接口兼容。"
+            }
+          ]
+        },
+        {
+          "id": "p13",
+          "board": "社团活动",
+          "title": "读书会选题征集：短篇小说与科普",
+          "body": "想选一篇短文做半小时讨论，欢迎推荐书名和希望讨论的问题。",
+          "author": "读书小组",
+          "anonymous": false,
+          "replies": []
+        },
+        {
+          "id": "p14",
+          "board": "通知公告",
+          "title": "社区交流与隐私提醒",
+          "body": "提问请描述问题背景，避免张贴证件、联系方式和精确住址。举报会在管理者演示工作台中处理。",
+          "author": "社区示例",
+          "anonymous": false,
+          "replies": [
+            {
+              "author": "热心同学",
+              "body": "失物招领也可以先遮住姓名和号码。"
+            }
+          ]
+        },
       ];
       const keys = {
         posts: "campus-bbs-prototype-posts",
@@ -1445,6 +1578,7 @@
           typeof p === "object" &&
           !Array.isArray(p) &&
           typeof p.id === "string" &&
+          p.id.length > 0 &&
           p.id.length <= 100 &&
           typeof p.board === "string" &&
           validBoards.includes(p.board) &&
@@ -1473,6 +1607,8 @@
           typeof r === "object" &&
           !Array.isArray(r) &&
           typeof r.id === "string" &&
+          r.id.length > 0 &&
+          r.id.length <= 100 &&
           typeof r.postId === "string" &&
           r.postId.length <= 100 &&
           typeof r.reason === "string" &&
@@ -1491,7 +1627,9 @@
           const value = JSON.parse(raw);
           return Array.isArray(value) &&
             value.length <= maxItems &&
-            value.every(valid)
+            value.every(valid) &&
+            (key === keys.favorites ||
+              new Set(value.map((item) => item.id)).size === value.length)
             ? value
             : fallback();
         } catch {
@@ -1645,7 +1783,7 @@
           </section>
           <aside class="right-rail" aria-label="社区信息">
             <section class="rail-section"><h2>社区公约</h2><ul><li>尊重不同观点，友善交流。</li><li>不要公开他人的联系方式或身份信息。</li><li>遇到问题可提交举报。</li></ul></section>
-            <section class="rail-section"><h2>演示说明</h2><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名编号按每条内容生成，不用于关联同一个人；它只改变页面显示，不提供真实匿名保护。请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
+            <section class="rail-section"><h2>演示说明</h2><button class="quiet" type="button" id="sample-add">补充校园示例</button><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名编号按每条内容生成，不用于关联同一个人；它只改变页面显示，不提供真实匿名保护。请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
           </aside>
         </div><p class="foot">演示内容为样例，不代表真实校园信息。</p>`;
         document
@@ -1693,6 +1831,31 @@
         document
           .querySelector("#new-post")
           .addEventListener("click", () => showCompose());
+        app.querySelector("#sample-add").addEventListener("click", () => {
+          const knownIds = new Set(posts.map((post) => post.id));
+          const missing = copySeedPosts().filter((post) => !knownIds.has(post.id));
+          if (!missing.length) {
+            toastMessage("校园示例已齐全");
+            return;
+          }
+          const allocated = [];
+          missing.forEach((post) => {
+            [post, ...post.replies].forEach((record) => {
+              if (!record.anonymous) return;
+              record.anonymousNumber = newAnonymousNumber();
+              allocated.push(record.anonymousNumber);
+            });
+          });
+          const nextPosts = [...posts, ...missing];
+          if (!save(keys.posts, nextPosts)) {
+            allocated.forEach((number) => usedAnonymousNumbers.delete(number));
+            toastMessage("示例未保存，请检查浏览器存储或内容容量。");
+            return;
+          }
+          posts = nextPosts;
+          renderFeedResults();
+          toastMessage(`已补充 ${missing.length} 条校园示例`);
+        });
         renderFeedResults();
         if (focusSelector) app.querySelector(focusSelector)?.focus();
       }
