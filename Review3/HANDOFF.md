@@ -15,7 +15,7 @@
 
 ## 已完成 / 阻塞
 
-见 [PROGRESS.md](PROGRESS.md)。
+见 [PROGRESS.md](PROGRESS.md)。本轮新增演示控制台与浏览器用例 61；当前本地状态以会话结束前的 `git status`、commit SHA、远端 SHA 和 CI 查询为准。
 
 ## 决策与规则
 
@@ -25,3 +25,4 @@
 
 - 分支 `review3`；Conventional Commits；提交前 `git diff --check` + 相关测试。
 - 未经授权不 `push --force`、不合并 `main`。
+- 演示控制台入口为顶部“演示控制台”；从管理者台返回后会同步顶部入口状态。恢复按钮会清除本机原型 key，随后由种子数据重新渲染。

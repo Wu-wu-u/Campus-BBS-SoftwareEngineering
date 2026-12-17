@@ -967,6 +967,19 @@ class PrototypeRegression(unittest.TestCase):
         expect(self.ui('#refresh-feed')).to_contain_text('请稍候')
         expect(self.ui('#refresh-feed')).to_be_enabled(timeout=5000)
 
+    def test_61_demo_console_guides_and_resets_local_prototype_state(self):
+        self.ui('#demo-entry').click()
+        expect(self.ui('h1.title')).to_have_text('演示控制台')
+        expect(self.ui('.mod-intro')).to_contain_text('localStorage')
+        self.ui('[data-demo-go="accounts"]').click()
+        expect(self.ui('[data-mod-view="accounts"]')).to_have_attribute('aria-pressed', 'true')
+        self.ui('#demo-entry').click()
+        self.ui('#demo-reset').click()
+        expect(self.ui('#search')).to_be_visible()
+        expect(self.ui('[data-post]')).to_have_count(18)
+        self.assertIsNone(self.read(REPORTS))
+        self.assertIsNone(self.read('campus-bbs-prototype-favorites'))
+
 
 if __name__ == '__main__':
     unittest.main()

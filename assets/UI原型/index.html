@@ -1327,7 +1327,7 @@
       <div class="brand">校园社区</div>
       <div class="top-tools">
         <span class="top-note" id="point-balance">本地演示</span
-        ><label class="account-picker">账号 <select id="account-switch" aria-label="演示账号"><option value="student-a">同学 A</option><option value="student-b">同学 B</option></select></label><button class="top-link" id="moderator-entry" type="button">
+        ><label class="account-picker">账号 <select id="account-switch" aria-label="演示账号"><option value="student-a">同学 A</option><option value="student-b">同学 B</option></select></label><button class="top-link" id="demo-entry" type="button">演示控制台</button><button class="top-link" id="moderator-entry" type="button">
           管理者账号
         </button>
       </div>
@@ -2149,6 +2149,9 @@
             <section class="rail-section"><h2>演示说明</h2><button class="quiet" type="button" id="sample-add">补充校园示例</button><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名编号按演示账号与本地自然日分配，同一账号当天的匿名帖与匿名回复同号；它会关联当天内容，不提供真实匿名保护。请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
           </aside>
         </div><p class="foot">演示内容为样例，不代表真实校园信息。</p>`;
+        document
+          .querySelector("#demo-entry")
+          .setAttribute("aria-current", "false");
         document
           .querySelector("#moderator-entry")
           .setAttribute("aria-current", "false");
@@ -2975,6 +2978,52 @@
             app.querySelector("#points-notice").textContent = "已支持 1 分，谢谢参与。";
           }));
       }
+      function resetDemoData() {
+        const snapshot = { posts, favorites, reports, pointState, accountControls, currentAccount };
+        try {
+          Object.values(keys).forEach((key) => localStorage.removeItem(key));
+          posts = loadList(keys.posts, isValidPost, copySeedPosts, limits.posts);
+          favorites = [];
+          reports = [];
+          pointState = initialPoints();
+          accountControls = emptyAccountControls();
+          currentAccount = "student-a";
+          document.querySelector("#account-switch").value = currentAccount;
+          updateBalance();
+          showHome();
+          toastMessage("已恢复干净演示数据");
+          return true;
+        } catch {
+          posts = snapshot.posts;
+          favorites = snapshot.favorites;
+          reports = snapshot.reports;
+          pointState = snapshot.pointState;
+          accountControls = snapshot.accountControls;
+          currentAccount = snapshot.currentAccount;
+          document.querySelector("#account-switch").value = currentAccount;
+          updateBalance();
+          toastMessage("恢复失败，原有演示状态未更改。");
+          return false;
+        }
+      }
+      function showDemoConsole() {
+        liveThreadId = null;
+        const pending = reports.filter((report) => report.status === "pending").length;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="demo-back" type="button">返回讨论广场</button><article class="card detail"><h1 class="title">演示控制台</h1><p class="intro">当前账号：${safe(accountNames[currentAccount])} · 帖子 ${posts.length} 条 · 待处理举报 ${pending} 条</p><div class="mod-intro"><strong>这是可重复的本机原型演示入口</strong><br>数据只保存在当前浏览器的 localStorage，不代表真实登录、权限或后端结果。恢复干净数据会清除本机的帖子、收藏、举报、积分和账号治理记录。</div><h2>推荐业务旅程</h2><ol><li><button class="quiet" type="button" data-demo-go="home">普通学生旅程</button> 搜索、筛选、排序、分页、详情、收藏、回复和积分流水。</li><li><button class="quiet" type="button" data-demo-go="moderator">举报治理</button> 提交举报、刷新、去重、隐藏/驳回、恢复与内容管理一致性。</li><li><button class="quiet" type="button" data-demo-go="accounts">账号治理</button> 禁言、保留阅读、阻止写操作、查看原因与治理记录、恢复账号。</li><li><button class="quiet" type="button" data-demo-go="exceptions">异常恢复</button> 空/超长输入、存储失败、损坏数据、空列表、390px 窄屏和 Escape 返回。</li></ol><p class="role-note" role="status">当前状态：${isMuted() ? safe(muteMessage()) : "账号可写入"} · 本控制台不伪装成服务端权限。</p><div class="reply-actions"><button class="primary" id="demo-reset" type="button">恢复干净演示数据</button><button class="quiet" id="demo-moderator" type="button">打开管理者工作台</button></div><p id="demo-notice" class="hint" role="status"></p></article></section>`;
+        document.querySelector("#demo-entry").setAttribute("aria-current", "page");
+        document.querySelector("#demo-entry").textContent = "返回演示控制台";
+        document.querySelector("#moderator-entry").setAttribute("aria-current", "false");
+        document.querySelector("#demo-back").addEventListener("click", () => showHome());
+        document.querySelector("#demo-reset").addEventListener("click", resetDemoData);
+        document.querySelector("#demo-moderator").addEventListener("click", () => showModerator());
+        document.querySelectorAll("[data-demo-go]").forEach((button) => button.addEventListener("click", () => {
+          if (button.dataset.demoGo === "moderator") showModerator();
+          else if (button.dataset.demoGo === "accounts") showModerator("accounts");
+          else if (button.dataset.demoGo === "exceptions") {
+            document.querySelector("#demo-notice").textContent = "请按异常旅程逐项操作：空输入、存储故障、刷新恢复、390px 窄屏，再用 Escape 关闭快捷菜单。";
+          } else showHome();
+        }));
+      }
       // This is a demonstration-only moderation panel; real authorization must be enforced by the server.
       function showModerator(view = "reports") {
         liveThreadId = null;
@@ -3017,6 +3066,8 @@
                     : '<p class="hint">暂无已处理记录。</p>'
                 }`;
         app.innerHTML = `<section class="screen"><button class="crumb" id="mod-back" type="button">返回使用者首页</button><article class="card moderator"><h1 class="title">管理者工作台</h1><p class="role-note">管理者账号 · 演示角色</p><div class="mod-intro"><strong>本机原型说明</strong><br>此处只切换演示身份，没有登录或权限校验。真实 B/S 系统必须由服务端确认管理者身份、逐项授权并记录审计日志；使用者不能通过修改前端状态获得真实管理权限。</div><p class="mod-stats">待处理举报：${pending.length} · 帖子：${posts.length} · 已隐藏：${hiddenCount}</p><nav class="manager-tabs" aria-label="管理者功能"><button class="manager-tab" type="button" data-mod-view="reports" aria-pressed="${view === "reports"}">举报处理</button><button class="manager-tab" type="button" data-mod-view="content" aria-pressed="${view === "content"}">内容管理</button><button class="manager-tab" type="button" data-mod-view="categories" aria-pressed="${view === "categories"}">分类目录</button><button class="manager-tab" type="button" data-mod-view="accounts" aria-pressed="${view === "accounts"}">账号管理</button></nav>${viewContent}</article></section>`;
+        document.querySelector("#demo-entry").setAttribute("aria-current", "false");
+        document.querySelector("#demo-entry").textContent = "演示控制台";
         document
           .querySelector("#moderator-entry")
           .setAttribute("aria-current", "page");
@@ -3208,6 +3259,12 @@
           showDetail(target, active ? `#${CSS.escape(active)}` : "#back");
         }, 120);
       });
+      document
+        .querySelector("#demo-entry")
+        .addEventListener("click", () => {
+          if (document.querySelector("#demo-entry").getAttribute("aria-current") === "page") showHome();
+          else showDemoConsole();
+        });
       document
         .querySelector("#moderator-entry")
         .addEventListener("click", () => {

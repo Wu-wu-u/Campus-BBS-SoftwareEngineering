@@ -1,6 +1,6 @@
 # Review 3 实际进度
 
-> 最后更新：2026-12-17
+> 最后更新：2026-12-18
 
 ## 已完成
 
@@ -8,6 +8,8 @@
 - 测试：Node 数据层 30/30；Chromium / Edge / Firefox 各 60/60；30 秒连续操作 36 轮、0 页面异常。
 - 质量：本机 SonarQube Community Build 扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条门禁 OK）；Cloud 网站待团队接入。
 - 材料：15 页 PPTX、光标标注演示 GIF、需求追溯、缺陷记录、AI 使用说明与摘要。
+- 演示：新增“演示控制台”入口，提供普通学生 / 举报治理 / 账号治理 / 异常恢复四条可点击旅程、当前状态说明与一键恢复干净本机演示数据；明确 localStorage 仅为原型持久化替代。
+- 回归：新增浏览器用例 61，覆盖演示控制台导航与恢复数据；数据层 30/30 通过，Chromium 旧用例 60 项通过，新增用例单独通过。
 
 ## 阻塞
 
@@ -20,6 +22,6 @@
 
 ## 下一步
 
-1. 提供 SonarQube Cloud 凭据（三个 secret）后，远端 CI 自动跑网站扫描。
+1. 核对本轮提交是否已推送并确认 GitHub Actions 实际状态；SonarQube Cloud 仍需组织名 / 项目键 / SONAR_TOKEN。
 2. 按课程要求导出 AI 原始对话并归档。
-3. 提交前把 `review3` 合并 / PR 到 `main`（待团队确认）。
+3. 继续补 Edge / Firefox 本轮变更回归并记录真实远端 CI 结果。
