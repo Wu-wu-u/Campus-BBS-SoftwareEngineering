@@ -1031,6 +1031,16 @@ class PrototypeRegression(unittest.TestCase):
         self.assertTrue(any(event['action'] == 'report.dismissed' and event['result'] == 'failed'
                             for event in events))
 
+    def test_67_audit_log_can_be_exported(self):
+        self.submit_report()
+        self.ui('#moderator-entry').click()
+        self.ui('details.help summary').click()
+        with self.page.expect_download() as download_info:
+            self.ui('#audit-export').click()
+        download = download_info.value
+        self.assertEqual(download.suggested_filename, 'campus-bbs-audit.json')
+        self.assertTrue(any(event['action'] == 'audit.exported' for event in self.read(AUDIT)))
+
 
 if __name__ == '__main__':
     unittest.main()
