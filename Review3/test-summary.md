@@ -2,7 +2,7 @@
 
 ## 当前质量工具与回归快照（2026-12-18）
 
-当前 `review3` 提交已通过 Node.js 数据层测试 **30/30**、Semgrep OSS **0 findings**、ESLint **0 errors / 0 warnings**、CodeQL JavaScript/TypeScript 与 GitHub Actions **201 条规则 / 0 findings**。最新 GitHub Actions `Prototype checks` 已成功完成，包含数据回归和浏览器回归。详细原始结果见 `quality-results/`，全项状态见 `quality-improvement-register.md`。
+当前 `review3` 提交已通过 Node.js 数据层测试 **30/30**、页面可访问性与帮助结构测试 **5/5**、合计 **35/35**；Semgrep OSS **0 findings**、ESLint **0 errors / 0 warnings**、CodeQL JavaScript/TypeScript 与 GitHub Actions **201 条规则 / 0 findings**。最新 GitHub Actions `Prototype checks` 已成功完成，包含数据回归和浏览器回归。详细原始结果见 `quality-results/`，全项状态见 `quality-improvement-register.md`。
 
 ## 当前新增原型轮次（2026-12-17）
 

@@ -12,6 +12,8 @@ node --test Review3/tests/storage.test.cjs Review3/tests/culture.test.cjs
 
 这是数据层单元/回归证据；真实浏览器存储配额、DOM 事件、布局和手势仍需浏览器测试。当前不报告源码覆盖率；测试桩无法证明真实服务端安全或跨标签页事务。
 
+`accessibility.test.cjs` 是页面结构级回归，锁定跳过链接、主区域、状态播报、表单关联、键盘 Escape、按钮替代路径、时间语义和帮助边界。它不替代真实屏幕阅读器、移动设备触控或人工可用性评审。
+
 GitHub Actions 配置 `.github/workflows/prototype-checks.yml` 会在原型、测试或工作流改动时执行同一命令。远端运行结果需在推送后确认，不能用本地通过代替 CI 通过。
 
 ## 浏览器验收

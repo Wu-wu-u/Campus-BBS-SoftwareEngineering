@@ -1,0 +1,41 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+
+const html = readFileSync(join(__dirname, '../../assets/UI原型/index.html'), 'utf8');
+
+test('页面提供跳过链接、主区域和全局状态播报', () => {
+  assert.match(html, /class="skip-link"[^>]*href="#app"/);
+  assert.match(html, /<main id="app" aria-live="polite">/);
+  assert.match(html, /role="status"[\s\S]{0,120}aria-live="polite"/);
+});
+
+test('动态表单具备关联 label、长度提示和错误播报钩子', () => {
+  assert.match(html, /<label for="search">搜索<\/label>/);
+  assert.match(html, /aria-describedby="search-hint"/);
+  assert.match(html, /<label for="post-title">标题<\/label>/);
+  assert.match(html, /<label for="post-body">正文<\/label>/);
+  assert.match(html, /id="compose-notice" class="notice" role="status"/);
+  assert.match(html, /id="reply-notice" class="notice" role="status"/);
+});
+
+test('交互控件保留键盘和按钮替代路径', () => {
+  assert.match(html, /event\.key !== "Escape"/);
+  assert.match(html, /data-quick-favorite/);
+  assert.match(html, /data-quick-report/);
+  assert.match(html, /aria-expanded="false" aria-controls="quick-/);
+  assert.match(html, /min-height: 44px/);
+});
+
+test('帖子和回复时间使用 machine-readable time 元素', () => {
+  assert.match(html, /<time class="post-time" datetime=/);
+  assert.match(html, /<time datetime=\"\$\{timeValue\(timestamp\)\}\">/);
+});
+
+test('帮助内容说明演示身份、隐私和本地持久化边界', () => {
+  assert.match(html, /身份与隐私/);
+  assert.match(html, /不是登录或权限验证/);
+  assert.match(html, /只保存在当前浏览器/);
+  assert.match(html, /每项手势都有按钮替代/);
+});
