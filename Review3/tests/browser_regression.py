@@ -1012,6 +1012,16 @@ class PrototypeRegression(unittest.TestCase):
         self.assertIn('reply.created', actions)
         self.assertIn(post_id, [event['targetId'] for event in events])
 
+    def test_65_interactions_leave_auditable_events(self):
+        self.ui('[data-open="p1"]').click()
+        self.ui('#detail-favorite').click()
+        self.ui('[data-react="up"]').click()
+        events = self.read(AUDIT)
+        actions = [event['action'] for event in events]
+        self.assertIn('favorite.added', actions)
+        self.assertIn('reaction.up', actions)
+        self.assertTrue(all(event['targetType'] == 'post' for event in events))
+
 
 if __name__ == '__main__':
     unittest.main()

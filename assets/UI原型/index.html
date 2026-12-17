@@ -2489,6 +2489,7 @@
           return;
         }
         const added = favorites.includes(id);
+        recordAudit(added ? "favorite.added" : "favorite.removed", "post", id, "success");
         toastMessage(added ? "已加入收藏" : "已取消收藏");
         if (stayOnDetail) showDetail(id, "#detail-favorite");
         else showHome();
@@ -2519,6 +2520,7 @@
           const before = p.itemStatus;
           p.itemStatus = before === "closed" ? "open" : "closed";
           if (!save(keys.posts, posts)) { p.itemStatus = before; toastMessage("物品状态未保存。"); return; }
+          recordAudit("item.status_changed", "post", p.id, "success", p.itemStatus);
           showDetail(id, "#item-status");
         });
         document.querySelector("#back").addEventListener("click", () => {
@@ -2547,6 +2549,7 @@
               toastMessage("评价未保存，请重试。");
               return;
             }
+            recordAudit(`reaction.${button.dataset.react}`, "post", p.id, "success");
             showDetail(id, `[data-react="${button.dataset.react}"]`);
           }));
         app.querySelectorAll("[data-vote]").forEach((button) =>
@@ -2564,6 +2567,7 @@
               toastMessage("投票未保存，请重试。");
               return;
             }
+            recordAudit("poll.voted", "post", p.id, "success", button.dataset.vote);
             showDetail(id, `[data-vote="${button.dataset.vote}"]`);
           }));
         app.querySelector("#gift-form")?.addEventListener("submit", (event) => {
