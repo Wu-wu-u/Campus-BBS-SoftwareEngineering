@@ -142,6 +142,25 @@ add_text(s, 0.55, 3.7, 12.2, 2.6, [
     ('匿名采用"同账号同一天同号"，既保留交流感，又写清隐私边界；积分只用于校园互助，不构成"买权力"。', 15, False, MUTE),
 ])
 
+# ---------------------------------------------------------------- 系统架构
+def layer(y, title, desc, fill, text=WHITE):
+    add_rect(s, 0.9, y, 11.5, 0.98, fill)
+    add_text(s, 1.15, y + 0.08, 3.0, 0.82, [(title, 17, True, text)])
+    add_text(s, 4.25, y + 0.08, 8.0, 0.82, [(desc, 12.5, False, text)])
+
+
+s = new_slide(prs)
+header(s, '系统架构', '五层结构：表现层 · 规则层 · 存储层 · 测试层 · 计划中的服务端')
+layer(1.35, '表现层', '单页 HTML：信息流 / 详情 / 发帖·回复 / 管理台 / 积分', NAVY)
+layer(2.48, '规则层', 'culture.js + 内联逻辑：投票·赞踩 · 积分账本 · 匿名编号 · 限流防刷', BLUE)
+layer(3.61, '存储层', 'localStorage + 结构校验 + 双写回滚：帖子/回复/收藏/举报/积分流水', RGBColor(0x2B, 0x6F, 0x6F))
+layer(4.74, '测试层', '可复跑：Node 数据层 30 · Playwright 三浏览器回归 55 · 连续操作', RGBColor(0x8A, 0x6D, 0x3B))
+layer(5.87, '计划服务端', 'Review 1/2 承诺（尚未运行）：PostgreSQL schema · HTTP API · RBAC · 审计', RGBColor(0x7A, 0x3E, 0x6E))
+for y in (2.33, 3.46, 4.59, 5.72):
+    add_text(s, 6.35, y, 0.6, 0.3, [('▼', 14, True, MUTE)], align=PP_ALIGN.CENTER)
+add_text(s, 0.9, 7.0, 11.5, 0.4,
+         [('虚线之上为已运行并验证的原型；虚线之下为设计草案，交付时明确区分，不把 SQL 草案写成可运行系统。', 12, False, MUTE)])
+
 # ---------------------------------------------------------------- 功能地图
 s = new_slide(prs)
 header(s, '功能地图与组织架构', '所有能力按使用者 / 管理者两类身份组织，数据层与规则层分离')
