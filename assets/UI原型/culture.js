@@ -69,13 +69,20 @@
       down: values.filter((value) => value === "down").length });
   }
 
-  function createPointState(balances) {
+  const awardRules = Object.freeze({ post: 2, reply: 1,
+    "tutorial-accepted": 3, "item-help-confirmed": 2, "event-contribution": 1 });
+  const requestPattern = /^[a-zA-Z0-9-]{1,100}$/;
+
+  function createPointState(balances, goalIds = []) {
     if (!balances || typeof balances !== "object" || Array.isArray(balances))
       return fail("invalid-balances");
     const entries = Object.entries(balances);
     if (entries.some(([id, amount]) => !validAccount(id) ||
         !Number.isSafeInteger(amount) || amount < 0)) return fail("invalid-balances");
-    return done({ balances: Object.fromEntries(entries), ledger: [], receipts: {} });
+    if (!Array.isArray(goalIds) || goalIds.some((id) => !validAccount(id)) ||
+        new Set(goalIds).size !== goalIds.length) return fail("invalid-goals");
+    return done({ balances: Object.fromEntries(entries), ledger: [], receipts: {},
+      goals: Object.fromEntries(goalIds.map((id) => [id, 0])) });
   }
 
   // One request creates two ledger entries. The caller must persist the returned state atomically.
@@ -90,7 +97,7 @@
     if (from === to) return fail("self-gift");
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 100)
       return fail("invalid-amount");
-    if (typeof requestId !== "string" || !/^[a-zA-Z0-9-]{1,100}$/.test(requestId))
+    if (typeof requestId !== "string" || !requestPattern.test(requestId))
       return fail("invalid-request");
     if (!Number.isFinite(at) || at < 0) return fail("invalid-time");
     if (Object.hasOwn(state.receipts, requestId)) return fail("duplicate-request");
@@ -103,11 +110,73 @@
       { requestId, accountId: from, delta: -amount, peerId: to, at },
       { requestId, accountId: to, delta: amount, peerId: from, at }];
     const receipts = { ...state.receipts, [requestId]: { from, to, amount, at } };
-    return done({ balances, ledger, receipts });
+    return done({ ...state, balances, ledger, receipts });
+  }
+
+  function awardPoints(state, request) {
+    if (!request || typeof request !== "object") return fail("invalid-request");
+    const { accountId, reason, refId, requestId, at = Date.now() } = request;
+    if (!state || !state.balances || !Array.isArray(state.ledger) ||
+        !state.receipts || typeof state.receipts !== "object") return fail("invalid-state");
+    if (!validAccount(accountId) || !Object.hasOwn(state.balances, accountId))
+      return fail("invalid-account");
+    if (!Object.hasOwn(awardRules, reason)) return fail("invalid-reason");
+    if (typeof refId !== "string" || !requestPattern.test(refId) ||
+        typeof requestId !== "string" || !requestPattern.test(requestId))
+      return fail("invalid-request");
+    if (!Number.isFinite(at) || at < 0) return fail("invalid-time");
+    if (Object.hasOwn(state.receipts, requestId)) return fail("duplicate-request");
+    if (state.ledger.some((entry) => entry.kind === "award" &&
+        entry.reason === reason && entry.refId === refId)) return fail("already-awarded");
+    const amount = awardRules[reason];
+    if (!Number.isSafeInteger(state.balances[accountId]) ||
+        !Number.isSafeInteger(state.balances[accountId] + amount))
+      return fail("invalid-balance");
+    return done({ ...state,
+      balances: { ...state.balances, [accountId]: state.balances[accountId] + amount },
+      ledger: [...state.ledger, { kind: "award", requestId, accountId,
+        reason, refId, delta: amount, at }],
+      receipts: { ...state.receipts, [requestId]: { kind: "award", accountId, reason, refId, at } } });
+  }
+
+  function supportGoal(state, request) {
+    if (!request || typeof request !== "object") return fail("invalid-request");
+    const { accountId, goalId, amount, requestId, at = Date.now() } = request;
+    if (!state || !state.balances || !state.goals || !Array.isArray(state.ledger) ||
+        !state.receipts || typeof state.receipts !== "object") return fail("invalid-state");
+    if (!validAccount(accountId) || !Object.hasOwn(state.balances, accountId))
+      return fail("invalid-account");
+    if (!validAccount(goalId) || !Object.hasOwn(state.goals, goalId))
+      return fail("invalid-goal");
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 20)
+      return fail("invalid-amount");
+    if (typeof requestId !== "string" || !requestPattern.test(requestId))
+      return fail("invalid-request");
+    if (!Number.isFinite(at) || at < 0) return fail("invalid-time");
+    if (Object.hasOwn(state.receipts, requestId)) return fail("duplicate-request");
+    if (!Number.isSafeInteger(state.balances[accountId]) ||
+        state.balances[accountId] < amount ||
+        !Number.isSafeInteger(state.goals[goalId]) ||
+        !Number.isSafeInteger(state.goals[goalId] + amount))
+      return fail("insufficient-balance");
+    return done({ ...state,
+      balances: { ...state.balances, [accountId]: state.balances[accountId] - amount },
+      goals: { ...state.goals, [goalId]: state.goals[goalId] + amount },
+      ledger: [...state.ledger, { kind: "goal-support", requestId,
+        accountId, goalId, delta: -amount, at }],
+      receipts: { ...state.receipts, [requestId]: { kind: "goal-support", accountId, goalId, amount, at } } });
+  }
+
+  // Public view exposes the goal total only; individual support stays in the account's private ledger.
+  function goalProgress(state, goalId) {
+    if (!state || !state.goals || !validAccount(goalId) ||
+        !Object.hasOwn(state.goals, goalId)) return fail("invalid-goal");
+    return done({ goalId, total: state.goals[goalId] });
   }
 
   const api = Object.freeze({ createPoll, castVote, pollResults,
-    toggleReaction, reactionCounts, createPointState, giftPoints });
+    toggleReaction, reactionCounts, createPointState, giftPoints,
+    awardPoints, supportGoal, goalProgress });
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CampusCulture = api;
 })(globalThis);

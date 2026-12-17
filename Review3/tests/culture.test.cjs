@@ -71,3 +71,55 @@ test('point gifts reject self transfer, overspend, invalid amount and unknown ac
   assert.deepEqual(state.balances, {'student-a':3,'student-b':0});
   assert.equal(culture.giftPoints(state, null).reason, 'invalid-request');
 });
+
+test('fixed awards use the approved reasons and cannot repeat a content reward', () => {
+  const reasons = { post:2, reply:1, 'tutorial-accepted':3,
+    'item-help-confirmed':2, 'event-contribution':1 };
+  let state = culture.createPointState({'student-a':0}).value;
+  for (const [reason, amount] of Object.entries(reasons)) {
+    const refId = `ref-${reason}`;
+    const result = culture.awardPoints(state,
+      {accountId:'student-a',reason,refId,requestId:`award-${reason}`,at:now});
+    assert.equal(result.ok, true);
+    assert.equal(result.value.balances['student-a'] - state.balances['student-a'], amount);
+    state = result.value;
+    assert.equal(culture.awardPoints(state,
+      {accountId:'student-a',reason,refId,requestId:`retry-${reason}`,at:now}).reason,
+    'already-awarded');
+  }
+  assert.equal(state.ledger.length, 5);
+  assert.equal(state.balances['student-a'], 9);
+  assert.equal(culture.awardPoints(state,
+    {accountId:'student-a',reason:'custom',refId:'ref-x',requestId:'custom',at:now}).reason,
+  'invalid-reason');
+});
+
+test('public goal progress has no supporter details and support preserves total value', () => {
+  const first = culture.createPointState({'student-a':10,'student-b':4},
+    ['library-access','campus-cleanup']).value;
+  const result = culture.supportGoal(first,
+    {accountId:'student-a',goalId:'library-access',amount:3,requestId:'support-1',at:now});
+  assert.equal(result.ok, true);
+  assert.equal(result.value.balances['student-a'], 7);
+  assert.equal(result.value.goals['library-access'], 3);
+  assert.equal(first.balances['student-a'], 10);
+  const beforeTotal = Object.values(first.balances).reduce((a,b) => a+b,0);
+  const afterTotal = Object.values(result.value.balances).reduce((a,b) => a+b,0) +
+    Object.values(result.value.goals).reduce((a,b) => a+b,0);
+  assert.equal(afterTotal, beforeTotal);
+  assert.deepEqual(culture.goalProgress(result.value,'library-access').value,
+    {goalId:'library-access',total:3});
+  assert.equal(culture.supportGoal(result.value,
+    {accountId:'student-a',goalId:'library-access',amount:3,
+      requestId:'support-1',at:now}).reason, 'duplicate-request');
+});
+
+test('goal support enforces balance, amount and known public goals', () => {
+  const state = culture.createPointState({'student-a':2},['library-access']).value;
+  const attempt = (goalId,amount,id) => culture.supportGoal(state,
+    {accountId:'student-a',goalId,amount,requestId:id,at:now});
+  assert.equal(attempt('library-access',3,'s1').reason, 'insufficient-balance');
+  assert.equal(attempt('library-access',21,'s2').reason, 'invalid-amount');
+  assert.equal(attempt('unknown-goal',1,'s3').reason, 'invalid-goal');
+  assert.deepEqual(state.goals, {'library-access':0});
+});
