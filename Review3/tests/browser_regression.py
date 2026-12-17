@@ -19,6 +19,7 @@ from playwright.sync_api import expect, sync_playwright
 POSTS = 'campus-bbs-prototype-posts'
 REPORTS = 'campus-bbs-prototype-reports'
 FAVORITES = 'campus-bbs-prototype-favorites'
+AUDIT = 'campus-bbs-prototype-audit'
 ANONYMOUS = re.compile(r'^匿名 #\d{5}$')
 
 
@@ -986,6 +987,19 @@ class PrototypeRegression(unittest.TestCase):
         self.assertRegex(self.ui('.detail time').first.get_attribute('datetime'), r'.+T.+Z')
         expect(self.ui('.reply .meta time')).to_have_count(1)
         self.assertRegex(self.ui('.reply .meta time').get_attribute('datetime'), r'.+T.+Z')
+
+    def test_63_moderation_actions_leave_auditable_events(self):
+        self.submit_report()
+        self.ui('#moderator-entry').click()
+        self.ui('[data-report-hide="p1"]').click()
+        self.ui('[data-mod-view="content"]').click()
+        self.ui('[data-content-toggle="p1"]').click()
+        events = self.read(AUDIT)
+        actions = [event['action'] for event in events]
+        self.assertIn('content.hidden', actions)
+        self.assertIn('content.restored', actions)
+        self.assertTrue(all(event['targetType'] == 'post' for event in events))
+        self.assertTrue(all(event['result'] == 'success' for event in events))
 
 
 if __name__ == '__main__':

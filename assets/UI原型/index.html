@@ -1535,6 +1535,7 @@
         account: "campus-bbs-prototype-account",
         points: "campus-bbs-prototype-points",
         accountControls: "campus-bbs-prototype-account-controls",
+        audit: "campus-bbs-prototype-audit",
       };
       const accountNames = { "student-a": "同学 A", "student-b": "同学 B" };
       function loadAccount() {
@@ -1610,7 +1611,40 @@
           return value;
         } catch { return emptyAccountControls(); }
       }
+      function loadAuditEvents() {
+        try {
+          const raw = localStorage.getItem(keys.audit);
+          if (raw === null || raw.length > 100_000) return [];
+          const value = JSON.parse(raw);
+          if (!Array.isArray(value) || value.length > 200 || value.some((item) =>
+            !item || typeof item !== "object" || typeof item.eventId !== "string" ||
+            typeof item.action !== "string" || typeof item.actorId !== "string" ||
+            typeof item.targetType !== "string" || typeof item.targetId !== "string" ||
+            typeof item.result !== "string" || !Number.isFinite(item.at))) return [];
+          return value;
+        } catch { return []; }
+      }
       let accountControls = loadAccountControls();
+      let auditEvents = loadAuditEvents();
+      function recordAudit(action, targetType, targetId, result = "success", reason = "") {
+        const event = {
+          eventId: `audit-${Date.now()}-${crypto.randomUUID?.() || `${Date.now()}-${auditEvents.length}`}`,
+          actorId: currentAccount,
+          actorRole: "demo-moderator",
+          action, targetType, targetId, result,
+          reason: String(reason).slice(0, 160),
+          requestId: `demo-${Date.now()}`,
+          at: Date.now(),
+        };
+        const next = [...auditEvents.slice(-199), event];
+        try {
+          const raw = JSON.stringify(next);
+          if (raw.length > 100_000) return false;
+          localStorage.setItem(keys.audit, raw);
+          auditEvents = next;
+          return true;
+        } catch { return false; }
+      }
       function isMuted() { return accountControls.accounts[currentAccount].muted; }
       function muteMessage() { return `此演示账号已禁言：${accountControls.accounts[currentAccount].reason}。仍可阅读和举报，需向管理者申诉。`; }
       function requireWritable(noticeId) {
@@ -3007,6 +3041,7 @@
           reports = [];
           pointState = initialPoints();
           accountControls = emptyAccountControls();
+          auditEvents = [];
           currentAccount = "student-a";
           document.querySelector("#account-switch").value = currentAccount;
           updateBalance();
@@ -3070,6 +3105,9 @@
           const state = accountControls.accounts[id];
           return `<tr><td><strong>${safe(name)}</strong></td><td>${state.muted ? "已禁言" : "正常"}${state.reason ? `<br><span class="hint">${safe(state.reason)}</span>` : ""}</td><td>${state.muted ? `<button class="quiet" type="button" data-account-restore="${id}">恢复发言</button>` : `<label>禁言原因 <input maxlength="100" data-account-reason="${id}" placeholder="如：重复骚扰"></label> <button class="quiet" type="button" data-account-mute="${id}">禁言</button>`}</td></tr>`;
         }).join("");
+        const auditRows = auditEvents.slice(-8).reverse().map((event) =>
+          `<li><time datetime="${new Date(event.at).toISOString()}">${new Date(event.at).toLocaleString("zh-CN")}</time> · ${safe(event.action)} · ${safe(event.targetType)} ${safe(event.targetId)} · ${safe(event.result)}</li>`,
+        ).join("");
         const viewContent =
           view === "content"
             ? `<h2>帖子列表</h2><p class="role-note">${posts.length} 条内容 · ${hiddenCount} 条已隐藏 · ${posts.filter((p) => p.deleted).length} 条已删除。置顶帖排在信息流最前；精华帖带「精华」标记。</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>帖子</th><th>分类</th><th>状态</th><th>操作</th></tr></thead><tbody>${contentRows}</tbody></table></div>`
@@ -3085,7 +3123,7 @@
                         .join("")
                     : '<p class="hint">暂无已处理记录。</p>'
                 }`;
-        app.innerHTML = `<section class="screen"><button class="crumb" id="mod-back" type="button">返回使用者首页</button><article class="card moderator"><h1 class="title">管理者工作台</h1><p class="role-note">管理者账号 · 演示角色</p><div class="mod-intro"><strong>本机原型说明</strong><br>此处只切换演示身份，没有登录或权限校验。真实 B/S 系统必须由服务端确认管理者身份、逐项授权并记录审计日志；使用者不能通过修改前端状态获得真实管理权限。</div><p class="mod-stats">待处理举报：${pending.length} · 帖子：${posts.length} · 已隐藏：${hiddenCount}</p><nav class="manager-tabs" aria-label="管理者功能"><button class="manager-tab" type="button" data-mod-view="reports" aria-pressed="${view === "reports"}">举报处理</button><button class="manager-tab" type="button" data-mod-view="content" aria-pressed="${view === "content"}">内容管理</button><button class="manager-tab" type="button" data-mod-view="categories" aria-pressed="${view === "categories"}">分类目录</button><button class="manager-tab" type="button" data-mod-view="accounts" aria-pressed="${view === "accounts"}">账号管理</button></nav>${viewContent}</article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="mod-back" type="button">返回使用者首页</button><article class="card moderator"><h1 class="title">管理者工作台</h1><p class="role-note">管理者账号 · 演示角色</p><div class="mod-intro"><strong>本机原型说明</strong><br>此处只切换演示身份，没有登录或权限校验。真实 B/S 系统必须由服务端确认管理者身份、逐项授权并记录审计日志；使用者不能通过修改前端状态获得真实管理权限。</div><details class="help"><summary>最近治理审计记录（${auditEvents.length}）</summary><ol>${auditRows || "<li>暂无治理记录。</li>"}</ol></details><p class="mod-stats">待处理举报：${pending.length} · 帖子：${posts.length} · 已隐藏：${hiddenCount}</p><nav class="manager-tabs" aria-label="管理者功能"><button class="manager-tab" type="button" data-mod-view="reports" aria-pressed="${view === "reports"}">举报处理</button><button class="manager-tab" type="button" data-mod-view="content" aria-pressed="${view === "content"}">内容管理</button><button class="manager-tab" type="button" data-mod-view="categories" aria-pressed="${view === "categories"}">分类目录</button><button class="manager-tab" type="button" data-mod-view="accounts" aria-pressed="${view === "accounts"}">账号管理</button></nav>${viewContent}</article></section>`;
         document.querySelector("#demo-entry").setAttribute("aria-current", "false");
         document.querySelector("#demo-entry").textContent = "演示控制台";
         document
@@ -3153,6 +3191,7 @@
             app.querySelector("#account-admin-notice").textContent = "本机存储失败，账号状态和记录均未更改。";
             return;
           }
+          recordAudit(muted ? "account.muted" : "account.restored", "account", id, "success", muted ? reason : "管理者恢复");
           showModerator("accounts");
           app.querySelector("#account-admin-notice").textContent = muted ? "账号已禁言。" : "账号已恢复。";
         };
@@ -3191,6 +3230,7 @@
           toastMessage(moderationFailureMessage(result));
           return;
         }
+        recordAudit(hidden ? "content.hidden" : "content.restored", "post", post.id, "success");
         toastMessage(hidden ? "帖子已隐藏" : "帖子已恢复显示");
       }
       // Moderator pin / feature toggles, with rollback when the save fails.
@@ -3227,6 +3267,7 @@
           toastMessage(moderationFailureMessage(result));
           return;
         }
+        recordAudit(deleted ? "content.deleted" : "content.restored", "post", post.id, "success");
         toastMessage(deleted ? "帖子已删除" : "帖子已恢复");
       }
       function moderationFailureMessage(result) {
@@ -3255,6 +3296,7 @@
           r.status = old;
           toastMessage("存储失败，举报状态未更改。");
         } else
+          recordAudit(status === "dismissed" ? "report.dismissed" : "report.updated", "report", id, "success"),
           toastMessage(status === "dismissed" ? "举报已驳回" : "举报已更新");
         showModerator();
       }
