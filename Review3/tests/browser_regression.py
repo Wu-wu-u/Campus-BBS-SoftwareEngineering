@@ -1041,6 +1041,16 @@ class PrototypeRegression(unittest.TestCase):
         self.assertEqual(download.suggested_filename, 'campus-bbs-audit.json')
         self.assertTrue(any(event['action'] == 'audit.exported' for event in self.read(AUDIT)))
 
+    def test_68_audit_log_can_filter_failed_events(self):
+        self.submit_report()
+        self.ui('#moderator-entry').click()
+        self.fail_write(REPORTS)
+        self.ui('[data-report-dismiss]').click()
+        self.ui('details.help summary').click()
+        self.ui('#audit-result-filter').select_option('failed')
+        expect(self.ui('#audit-event-list')).to_contain_text('failed')
+        self.assertNotIn('success', self.ui('#audit-event-list').inner_text())
+
 
 if __name__ == '__main__':
     unittest.main()

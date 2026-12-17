@@ -129,7 +129,7 @@ cards = [
     ('9 个版块', '课程 / 生活 / 问答 / 失物 / 二手 / 社团 / 公告 / 科技 / 文学'),
     ('2 类角色', '普通使用者 + 管理者工作台，权限边界明确标注'),
     ('18 条场景', '七类基础场景 + 特色内容形态，覆盖真实校园需求'),
-    ('3 浏览器', 'Chromium / Edge / Firefox 各 67/67'),
+    ('3 浏览器', 'Chromium / Edge / Firefox 各 68/68'),
 ]
 for i, (k, v) in enumerate(cards):
     x = 0.55 + i * 3.12
@@ -154,7 +154,7 @@ header(s, '系统架构', '五层结构：表现层 · 规则层 · 存储层 ·
 layer(1.35, '表现层', '单页 HTML：信息流 / 详情 / 发帖·回复 / 管理台 / 积分', NAVY)
 layer(2.48, '规则层', 'culture.js + 内联逻辑：投票·赞踩 · 积分账本 · 匿名编号 · 限流防刷', BLUE)
 layer(3.61, '存储层', 'localStorage + 结构校验 + 双写回滚：帖子/回复/收藏/举报/积分流水', RGBColor(0x2B, 0x6F, 0x6F))
-layer(4.74, '测试层', '可复跑：Node + 可访问性 35 · 三浏览器各 67/67', RGBColor(0x8A, 0x6D, 0x3B))
+layer(4.74, '测试层', '可复跑：Node + 可访问性 35 · 三浏览器各 68/68', RGBColor(0x8A, 0x6D, 0x3B))
 layer(5.87, '计划服务端', 'Review 1/2 承诺（尚未运行）：PostgreSQL schema · HTTP API · RBAC · 审计', RGBColor(0x7A, 0x3E, 0x6E))
 for y in (2.33, 3.46, 4.59, 5.72):
     add_text(s, 6.35, y, 0.6, 0.3, [('▼', 14, True, MUTE)], align=PP_ALIGN.CENTER)
@@ -280,7 +280,7 @@ plot.gap_width = 120
 series = plot.series[0]
 series.format.fill.solid()
 series.format.fill.fore_color.rgb = BLUE
-add_text(s, 0.7, 6.2, 5.6, 0.4, [('Node + 可访问性 35；三浏览器各 67/67', 13, False, MUTE)])
+add_text(s, 0.7, 6.2, 5.6, 0.4, [('Node + 可访问性 35；三浏览器各 68/68', 13, False, MUTE)])
 add_rect(s, 6.6, 1.6, 6.2, 4.4, FAINT, LINE)
 add_text(s, 6.8, 1.75, 5.9, 0.4, [('连续操作稳定性', 16, True, INK)])
 bullets(s, 6.8, 2.25, 5.8, 3.6, [

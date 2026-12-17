@@ -1,6 +1,6 @@
 # Review 3 需求—场景—测试追溯
 
-日期：2026-12-18。以 Review 1 的 UC01–UC12、Review 2 设计和本次用户新增需求为准。下表的用例号为 `Review3/tests/browser_regression.py` 的序号；当前已验证基线为 Chromium、Edge、Firefox 各 67/67，Node 数据层与可访问性测试 35/35。真实服务端 API 与数据库尚未实现。
+日期：2026-12-18。以 Review 1 的 UC01–UC12、Review 2 设计和本次用户新增需求为准。下表的用例号为 `Review3/tests/browser_regression.py` 的序号；当前已验证基线为 Chromium、Edge、Firefox 各 68/68，Node 数据层与可访问性测试 35/35。真实服务端 API 与数据库尚未实现。
 
 | 来源 | 原型行为 / 规则 | 浏览器用例 | 当前证据边界 |
 |---|---|---|---|

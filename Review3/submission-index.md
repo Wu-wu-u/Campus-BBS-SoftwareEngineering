@@ -11,7 +11,7 @@
 | [积分与数据库设计](points-and-database.md) / [SQL 草案](schema.sql) | 双类积分、事务、关系约束与迁移检查；尚未运行 PostgreSQL |
 | [Review 1/2 承诺与 Lab 核对](rubric-and-commitment-audit.md) | 逐项评估已演示、未实现及变更需求 |
 | [需求追溯](requirements-traceability.md) / [场景目录](scenario-catalog.md) | 原型行为与用例、18 条基础样例及扩展演示 |
-| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node、可访问性和 Playwright 用例；当前三浏览器各 67/67、Node 与可访问性 35/35；旧版结果保留为历史记录 |
+| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node、可访问性和 Playwright 用例；当前三浏览器各 68/68、Node 与可访问性 35/35；旧版结果保留为历史记录 |
 | [测试计划](test-plan-and-cases.md) / [测试总结](test-summary.md) / [缺陷记录](defect-log.md) | 判定标准、不同代码轮次的结果及修复证据 |
 | [性能与稳定性](performance-stability.md) | 早前代码版本的单浏览器连续操作；非新增功能的性能证明 |
 | [SonarQube 记录](sonarqube-analysis.md) | 本机历史扫描与未执行的 Cloud 网站扫描分开记录 |

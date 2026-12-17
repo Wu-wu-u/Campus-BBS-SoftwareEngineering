@@ -24,6 +24,6 @@
 | T-20 | 帖子与回复时间显示（本地化文本 + machine-readable time） | 已实现；三浏览器当前回归包含并通过 | T-01 | index.html + browser_regression.py |
 | T-21 | 无管理员权限的质量工具试跑（Semgrep / ESLint / CodeQL / Qodana / Snyk） | Semgrep/ESLint/CodeQL 已通过且 CodeQL 0 findings；Qodana/Snyk 由可复跑三工具组合覆盖 | T-10 | quality-results + screenshots/quality |
 | T-23 | 可访问性与帮助结构回归 | 5/5，通过跳过链接、状态播报、表单关联、键盘、按钮替代、时间语义和帮助边界检查 | T-01 | tests/accessibility.test.cjs |
-| T-24 | 治理、内容、互动与失败审计事件 | 已实现本地审计记录并通过 Chromium 用例 63–67，覆盖版务、帖子、回复、收藏、赞踩、失败治理动作和本地 JSON 导出，记录动作、目标、结果、操作者和时间 | T-17/T-19 | index.html + browser_regression.py |
+| T-24 | 治理、内容、互动与失败审计事件 | 已实现本地审计记录并通过三浏览器用例 63–68，覆盖版务、帖子、回复、收藏、赞踩、失败治理动作、本地 JSON 导出和失败结果筛选，记录动作、目标、结果、操作者和时间 | T-17/T-19 | index.html + browser_regression.py |
 
 状态取值：完成 / 部分（注明阻塞）/ 待办。

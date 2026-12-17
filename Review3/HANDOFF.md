@@ -10,12 +10,12 @@
 
 - 原型：`assets/UI原型/index.html`（内联 JS + `assets/UI原型/culture.js` 规则层）。
 - 测试：`node --test Review3/tests/storage.test.cjs Review3/tests/culture.test.cjs Review3/tests/accessibility.test.cjs`（35）；
-  `python Review3/tests/browser_regression.py`（67 × chromium / edge / firefox）。
+  `python Review3/tests/browser_regression.py`（68 × chromium / edge / firefox）。
 - 材料索引：[submission-index.md](submission-index.md)。
 
 ## 已完成 / 阻塞
 
-见 [PROGRESS.md](PROGRESS.md)。当前源码三浏览器回归均为 67/67；最近审计导出切片提交为 `bc7497b`，本地 SHA 与 `origin/review3` 一致，Prototype checks 已通过。
+见 [PROGRESS.md](PROGRESS.md)。当前源码三浏览器回归均为 68/68；最近审计导出切片提交为 `bc7497b`，本地 SHA 与 `origin/review3` 一致，Prototype checks 已通过。
 
 ## 决策与规则
 
