@@ -4,7 +4,7 @@
 
 当前 `review3` 提交已通过 Node.js 数据层测试 **30/30**、页面可访问性与帮助结构测试 **5/5**、合计 **35/35**；Semgrep OSS **0 findings**、ESLint **0 errors / 0 warnings**、CodeQL JavaScript/TypeScript 与 GitHub Actions **201 条规则 / 0 findings**。最新 GitHub Actions `Prototype checks` 已成功完成，包含数据回归和浏览器回归。详细原始结果见 `quality-results/`。
 
-当前源码再次完成 Chromium **62/62** 和 Edge **62/62** 浏览器回归；随后 Chromium 连续操作 60.336 秒、79 轮，页面异常 0 条，最终 18 条帖子和 0 条收藏保持正确，五类交互 p95 均低于探索性目标。稳定性详情见 [性能与连续操作报告](performance-stability.md)。
+当前源码再次完成 Chromium **62/62**、Edge **62/62** 和 Firefox **62/62** 浏览器回归；随后 Chromium 连续操作 60.336 秒、79 轮，页面异常 0 条，最终 18 条帖子和 0 条收藏保持正确，五类交互 p95 均低于探索性目标。稳定性详情见 [性能与连续操作报告](performance-stability.md)。
 
 ## 当前新增原型轮次（2026-12-17）
 
