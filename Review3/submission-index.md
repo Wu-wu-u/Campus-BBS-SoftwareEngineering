@@ -18,7 +18,7 @@
 | [SonarQube 分析记录](sonarqube-analysis.md) | 本机历史扫描数据与当前 SonarQube Cloud 网站待执行状态分开记录 |
 | [AI 使用说明](ai-usage.md) | AI 参与环节、人工核验和对话材料整理方式 |
 | [AI 对话摘要](ai-conversation-notes.md) | 关键决策摘要；不是原始逐字记录 |
-| [Review 3 演示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 19 页工程汇报，含原型截图、人体工程学、草稿恢复、设计测试巧思及最新 40 项浏览器验收 |
+| [Review 3 演示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 20 页工程汇报，含使用者与管理者原型截图、人体工程学、草稿恢复、设计测试巧思及最新回归结果 |
 
 ## 提交前团队确认
 
