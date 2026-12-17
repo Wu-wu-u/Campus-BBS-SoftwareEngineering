@@ -3201,6 +3201,7 @@
               reason: muted ? reason : "管理者恢复", at: Date.now(),
             }] };
           if (!saveAccountControls(next)) {
+            recordAudit(muted ? "account.muted" : "account.restored", "account", id, "failed", muted ? reason : "管理者恢复");
             app.querySelector("#account-admin-notice").textContent = "本机存储失败，账号状态和记录均未更改。";
             return;
           }
@@ -3240,6 +3241,7 @@
         if (!result.ok) {
           post.hidden = previousHidden;
           affected.forEach((report) => { report.status = previousStatus; });
+          recordAudit(hidden ? "content.hidden" : "content.restored", "post", post.id, result.rollbackVerified === false ? "uncertain" : "failed");
           toastMessage(moderationFailureMessage(result));
           return;
         }
@@ -3277,6 +3279,7 @@
           post.deleted = beforeDeleted;
           post.hidden = beforeHidden;
           affected.forEach((report) => { report.status = previousStatus; });
+          recordAudit(deleted ? "content.deleted" : "content.restored", "post", post.id, result.rollbackVerified === false ? "uncertain" : "failed");
           toastMessage(moderationFailureMessage(result));
           return;
         }
@@ -3307,6 +3310,7 @@
         r.status = status;
         if (!save(keys.reports, reports)) {
           r.status = old;
+          recordAudit(status === "dismissed" ? "report.dismissed" : "report.updated", "report", id, "failed");
           toastMessage("存储失败，举报状态未更改。");
         } else
           recordAudit(status === "dismissed" ? "report.dismissed" : "report.updated", "report", id, "success"),

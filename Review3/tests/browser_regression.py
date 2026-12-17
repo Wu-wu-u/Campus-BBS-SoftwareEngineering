@@ -1022,6 +1022,15 @@ class PrototypeRegression(unittest.TestCase):
         self.assertIn('reaction.up', actions)
         self.assertTrue(all(event['targetType'] == 'post' for event in events))
 
+    def test_66_failed_moderation_leaves_failed_audit_event(self):
+        self.submit_report()
+        self.ui('#moderator-entry').click()
+        self.fail_write(REPORTS)
+        self.ui('[data-report-dismiss]').click()
+        events = self.read(AUDIT)
+        self.assertTrue(any(event['action'] == 'report.dismissed' and event['result'] == 'failed'
+                            for event in events))
+
 
 if __name__ == '__main__':
     unittest.main()
