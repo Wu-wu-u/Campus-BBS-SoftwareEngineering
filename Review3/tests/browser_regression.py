@@ -316,7 +316,12 @@ class PrototypeRegression(unittest.TestCase):
         original = search.element_handle()
         self.page.clock.install()
         search.dispatch_event('compositionstart')
-        search.fill('图书馆')
+        search.evaluate("""node => {
+            node.value = '图书馆';
+            node.dispatchEvent(new InputEvent('input', {
+                bubbles: true, data: '图书馆', isComposing: true
+            }));
+        }""")
         self.page.clock.fast_forward(500)
         self.assertTrue(original.evaluate('node => node.isConnected'))
         expect(self.ui('[data-post]')).to_have_count(3)
@@ -438,6 +443,50 @@ class PrototypeRegression(unittest.TestCase):
         expect(self.ui('#compose-notice')).to_contain_text('500')
         expect(self.ui('#post-title')).to_have_value('超过上限的帖子')
         self.assertEqual(self.read(POSTS), posts)
+
+
+    def test_26_compose_draft_survives_navigation_and_clears_after_success(self):
+        self.ui('#new-post').click()
+        self.ui('#post-title').fill('暂存的讨论')
+        self.ui('#post-body').fill('返回后继续编辑')
+        self.ui('#anonymous').check()
+        self.ui('#cancel').click()
+        self.ui('#new-post').click()
+        expect(self.ui('#post-title')).to_have_value('暂存的讨论')
+        expect(self.ui('#post-body')).to_have_value('返回后继续编辑')
+        expect(self.ui('#anonymous')).to_be_checked()
+        self.ui('#compose-form button[type="submit"]').click()
+        self.ui('#back').click()
+        self.ui('#new-post').click()
+        expect(self.ui('#post-title')).to_have_value('')
+
+    def test_27_reply_draft_survives_navigation_and_clears_after_success(self):
+        self.ui('[data-open="p1"]').click()
+        self.ui('#reply-button').click()
+        self.ui('#reply-body').fill('未完成的回复')
+        self.ui('#reply-anonymous').check()
+        self.ui('#back').click()
+        self.ui('[data-open="p1"]').click()
+        expect(self.ui('#reply-body')).to_be_visible()
+        expect(self.ui('#reply-body')).to_have_value('未完成的回复')
+        expect(self.ui('#reply-anonymous')).to_be_checked()
+        self.ui('#reply-form button[type="submit"]').click()
+        self.ui('#reply-button').click()
+        expect(self.ui('#reply-body')).to_have_value('')
+
+    def test_28_escape_closes_menu_and_returns_focus(self):
+        self.ui('[data-actions="p1"]').click()
+        expect(self.ui('[data-quick-favorite="p1"]')).to_be_focused()
+        self.ui('[data-quick-favorite="p1"]').press('Escape')
+        expect(self.ui('[data-actions="p1"]')).to_have_attribute('aria-expanded', 'false')
+        expect(self.ui('[data-actions="p1"]')).to_be_focused()
+
+    def test_29_mobile_controls_have_44_pixel_touch_height(self):
+        self.page.set_viewport_size({'width':390, 'height':844})
+        for selector in ('#new-post', '[data-favorite="p1"]', '[data-report="p1"]', '#moderator-entry'):
+            self.assertGreaterEqual(self.ui(selector).bounding_box()['height'], 44)
+        self.ui('#new-post').click()
+        self.assertGreaterEqual(self.ui('#cancel').bounding_box()['height'], 44)
 
 
 if __name__ == '__main__':
