@@ -26,7 +26,7 @@ python -m playwright install chromium
 python Review3/tests/browser_regression.py -v
 ```
 
-脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。当前脚本有 67 项浏览器用例；本轮 Chromium 67/67 通过，Edge / Firefox 保留 62/62 基线，尚未复跑本轮新增项。默认使用 Playwright 自带的 Chromium；代码变更后需确认 GitHub Actions 的实际远端结果，不将本地成功视为 CI 成功。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
+脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。当前脚本有 67 项浏览器用例；Chromium、Edge、Firefox 当前源码均为 67/67 通过。默认使用 Playwright 自带的 Chromium；代码变更后需确认 GitHub Actions 的实际远端结果，不将本地成功视为 CI 成功。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
 
 ```powershell
 $env:REVIEW3_BROWSER = 'edge'
