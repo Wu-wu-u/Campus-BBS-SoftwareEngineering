@@ -980,6 +980,13 @@ class PrototypeRegression(unittest.TestCase):
         self.assertIsNone(self.read(REPORTS))
         self.assertIsNone(self.read('campus-bbs-prototype-favorites'))
 
+    def test_62_posts_and_replies_show_machine_readable_times(self):
+        self.ui('[data-open="p1"]').click()
+        expect(self.ui('.detail time')).to_have_count(2)
+        self.assertRegex(self.ui('.detail time').first.get_attribute('datetime'), r'.+T.+Z')
+        expect(self.ui('.reply .meta time')).to_have_count(1)
+        self.assertRegex(self.ui('.reply .meta time').get_attribute('datetime'), r'.+T.+Z')
+
 
 if __name__ == '__main__':
     unittest.main()

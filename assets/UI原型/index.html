@@ -1709,7 +1709,10 @@
         return seed.map((p, index) => ({
           ...p,
           createdAt: Date.now() - (index + 1) * 60 * 60 * 1000,
-          replies: p.replies.map((r) => ({ ...r })),
+          replies: p.replies.map((r, replyIndex) => ({
+            ...r,
+            createdAt: Date.now() - (index + 1) * 60 * 60 * 1000 + (replyIndex + 1) * 60 * 1000,
+          })),
         }));
       }
       function validAnonymousNumber(value) {
@@ -1737,6 +1740,21 @@
       function localDay(timestamp = Date.now()) {
         const date = new Date(timestamp);
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      }
+      function displayTime(timestamp) {
+        if (!Number.isFinite(timestamp) || timestamp < 0) return "时间未知";
+        const date = new Date(timestamp);
+        const now = new Date();
+        const sameDay = date.toDateString() === now.toDateString();
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+        const clock = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+        if (sameDay) return `今天 ${clock}`;
+        if (date.toDateString() === yesterday.toDateString()) return `昨天 ${clock}`;
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")} ${clock}`;
+      }
+      function timeValue(timestamp) {
+        return Number.isFinite(timestamp) && timestamp >= 0 ? new Date(timestamp).toISOString() : "";
       }
       function anonymousOwner(record, fallback) {
         return Object.hasOwn(accountNames, record.accountId) &&
@@ -2297,7 +2315,7 @@
         const flags = `${p.pinned ? '<span class="post-flag pin">置顶</span>' : ""}${p.featured ? '<span class="post-flag feature">精华</span>' : ""}`;
         return `<article class="post" data-post="${safe(p.id)}">
           <div class="post-head"><div class="post-main" tabindex="0" role="link" aria-label="打开帖子：${safe(p.title)}">
-            <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${highlightText(p.board, terms)}</span>${p.updatedAt ? '<span class="edited-tag"> · 已编辑</span>' : ""}${flags}</div>
+            <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${highlightText(p.board, terms)}</span><span aria-hidden="true">·</span><time class="post-time" datetime="${timeValue(p.createdAt)}">${displayTime(p.createdAt)}</time>${p.updatedAt ? '<span class="edited-tag"> · 已编辑</span>' : ""}${flags}</div>
             <h3>${highlightText(p.title, terms)}</h3><p>${highlightText(p.body, terms)}</p>
           </div></div>
           <div class="post-actions">
@@ -2457,6 +2475,7 @@
           returnView = "home";
         }
         app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span>${p.updatedAt ? " · 已编辑" : ""}${p.pinned ? ' <span class="post-flag pin">置顶</span>' : ""}${p.featured ? ' <span class="post-flag feature">精华</span>' : ""}</div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}${kindMarkup}<div class="body">${safe(p.body)}</div>${editPostMarkup}${reactionMarkup}${pollMarkup}${giftMarkup}<div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${isMuted() ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map((reply, index) => renderReply(reply, index)).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">讨论楼不设单帖回复数量或速度上限。演示账号持续高频或重复提交时暂缓写入；真实系统需服务端按账号、来源和接口防刷。</p><form id="reply-form" hidden><p class="hint" id="reply-quote-context">默认引用主楼</p><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.querySelector(".detail .body")?.insertAdjacentHTML("beforebegin", `<p class="hint">发表于 <time datetime="${timeValue(p.createdAt)}">${displayTime(p.createdAt)}</time></p>`);
         app.querySelector("#item-status")?.addEventListener("click", () => {
           if (!requireWritable()) return;
           if (p.accountId !== currentAccount) return;
@@ -2686,9 +2705,10 @@
         replyAnonymous.addEventListener("change", rememberReply);
         document.querySelector(focus)?.focus();
       }
-      function renderReply(r, index) {
+      function renderReply(r, index, fallbackTime) {
         const edit = r.accountId === currentAccount ? `<button class="quiet" type="button" data-edit-reply="${index}" ${isMuted() ? "disabled" : ""}>编辑回复</button><form data-edit-reply-form hidden><label>修改回复<textarea maxlength="${limits.replyChars}">${safe(r.body)}</textarea></label><span role="status"></span><button class="primary" type="submit">保存回复</button></form>` : "";
-        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong> · ${index + 1} 楼${r.updatedAt ? " · 已编辑" : ""}</div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p><button class="quiet" type="button" data-quote-reply="${index}" ${isMuted() ? "disabled" : ""}>引用此楼</button>${edit}</div>`;
+        const timestamp = Number.isFinite(r.createdAt) ? r.createdAt : fallbackTime;
+        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong> · ${index + 1} 楼 · <time datetime="${timeValue(timestamp)}">${displayTime(timestamp)}</time>${r.updatedAt ? " · 已编辑" : ""}</div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p><button class="quiet" type="button" data-quote-reply="${index}" ${isMuted() ? "disabled" : ""}>引用此楼</button>${edit}</div>`;
       }
       function showCompose() {
         if (!requireWritable()) return;

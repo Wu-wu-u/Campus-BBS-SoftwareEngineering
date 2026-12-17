@@ -9,7 +9,8 @@
 - 质量：本机 SonarQube Community Build 扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条门禁 OK）；Cloud 网站待团队接入。
 - 材料：15 页 PPTX、光标标注演示 GIF、需求追溯、缺陷记录、AI 使用说明与摘要。
 - 演示：新增“演示控制台”入口，提供普通学生 / 举报治理 / 账号治理 / 异常恢复四条可点击旅程、当前状态说明与一键恢复干净本机演示数据；明确 localStorage 仅为原型持久化替代。
-- 回归：新增浏览器用例 61，覆盖演示控制台导航与恢复数据；数据层 30/30 通过，Chromium 旧用例 60 项通过，新增用例单独通过。
+- 时间显示：帖子和回复均展示本地化时间，并使用机器可读的 `<time datetime>`；旧种子回复在生成时补齐演示时间。
+- 回归：新增浏览器用例 61–62，覆盖演示控制台导航、恢复数据和帖子/回复时间；数据层 30/30 通过，Chromium 62/62 通过。
 - 远端：提交 `13ada2e` 已推送并与 `origin/review3` 对齐；GitHub Actions Prototype checks 通过，SonarQube Cloud 失败于缺少 `sonar.projectKey` / `sonar.organization`，需团队补充仓库变量后重跑。
 
 ## 阻塞
