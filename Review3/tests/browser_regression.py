@@ -885,6 +885,15 @@ class PrototypeRegression(unittest.TestCase):
         self.assertEqual(self.ui('.rank-lane-title').all_inner_texts(),
                          ['科技与学术 · 3', '校园生活 · 4', '文学与社群 · 3'])
 
+    def test_56_search_highlights_matched_keywords(self):
+        self.ui('#search').fill('图书馆')
+        marks = self.ui('[data-post] mark')
+        expect(marks.first).to_be_visible()
+        expect(marks.first).to_have_text('图书馆')
+        # Clearing the query removes the temporary highlight wrappers.
+        self.ui('#search').fill('')
+        expect(self.ui('mark')).to_have_count(0)
+
 
 if __name__ == '__main__':
     unittest.main()

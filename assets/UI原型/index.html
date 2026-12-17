@@ -848,6 +848,12 @@
         color: #757c86;
         font-size: 12px;
       }
+      mark {
+        background: #ffe58f;
+        color: inherit;
+        padding: 0 1px;
+        border-radius: 2px;
+      }
       .rank-lane-title {
         margin: 0;
         padding: 16px 16px 7px;
@@ -1946,6 +1952,28 @@
             })[c],
         );
       }
+      function escapeRegExp(value) {
+        return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+      function searchTerms() {
+        return query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      }
+      // Highlight matched search terms while keeping every other segment HTML-escaped.
+      function highlightText(value, terms) {
+        if (!terms.length) return safe(value);
+        const pattern = terms.map(escapeRegExp).join("|");
+        const regex = new RegExp(`(${pattern})`, "gi");
+        const text = String(value);
+        let out = "";
+        let last = 0;
+        let match;
+        while ((match = regex.exec(text)) !== null) {
+          out += safe(text.slice(last, match.index)) + `<mark>${safe(match[0])}</mark>`;
+          last = match.index + match[0].length;
+          if (match[0].length === 0) regex.lastIndex += 1;
+        }
+        return out + safe(text.slice(last));
+      }
       function toastMessage(message) {
         toast.textContent = message;
         toast.hidden = false;
@@ -1973,7 +2001,7 @@
         return `操作较频繁，请约 ${minutes} 分钟后再试。`;
       }
       function visiblePosts() {
-        const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+        const terms = searchTerms();
         const source = filter === "十大讨论榜" ? topTenPosts() : posts;
         return source.filter(
           (p) =>
@@ -2134,10 +2162,11 @@
       function renderPost(p) {
         const favored = favorites.includes(p.id);
         const author = p.anonymous ? anonymousLabel(p) : p.author;
+        const terms = searchTerms();
         return `<article class="post" data-post="${safe(p.id)}">
           <div class="post-head"><div class="post-main" tabindex="0" role="link" aria-label="打开帖子：${safe(p.title)}">
-            <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${safe(p.board)}</span></div>
-            <h3>${safe(p.title)}</h3><p>${safe(p.body)}</p>
+            <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${highlightText(p.board, terms)}</span></div>
+            <h3>${highlightText(p.title, terms)}</h3><p>${highlightText(p.body, terms)}</p>
           </div></div>
           <div class="post-actions">
             <button class="icon-button" type="button" data-open="${safe(p.id)}">回复 ${p.replies.length}</button>
