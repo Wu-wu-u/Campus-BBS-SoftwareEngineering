@@ -14,7 +14,7 @@
 
 ## 质量验收
 
-- [x] 本机 SonarQube Community Build 对当前代码（`2608261`）扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条质量门禁 OK）。
+- [x] 本机 SonarQube Community Build 对当前代码（`83c0d43`）扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条质量门禁 OK）。
 - [ ] SonarQube Cloud 网站扫描（待团队授权 / 个人仓库 fallback）。
 
 ## 交付物验收

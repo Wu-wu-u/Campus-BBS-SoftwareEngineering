@@ -25,7 +25,7 @@
                                        },
                                        {
                                            "metric":  "ncloc",
-                                           "value":  "3100"
+                                           "value":  "3224"
                                        },
                                        {
                                            "metric":  "vulnerabilities",
