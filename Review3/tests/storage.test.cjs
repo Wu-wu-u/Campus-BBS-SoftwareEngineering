@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const vm = require('node:vm');
+const CampusCulture = require('../../assets/UI原型/culture.js');
 
 // Exercise the actual inline source without rendering the UI or copying its logic.
 // A source-boundary change must fail visibly so tests cannot silently load nothing.
@@ -33,7 +34,7 @@ function fixture(initial = {}, behavior = {}) {
     },
     removeItem(key) { values.delete(key); },
   };
-  const context = vm.createContext({ crypto: behavior.crypto, localStorage: storage,
+  const context = vm.createContext({ crypto: behavior.crypto, CampusCulture, localStorage: storage,
     document: { querySelector: () => ({ addEventListener() {} }) } });
   vm.runInContext(source, context, { timeout: 1000 });
   return { values, writes, run: (code) => vm.runInContext(code, context, { timeout: 1000 }) };

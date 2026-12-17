@@ -1248,7 +1248,7 @@
     <header class="top">
       <div class="brand">校园社区</div>
       <div class="top-tools">
-        <span class="top-note">本地演示</span
+        <span class="top-note" id="point-balance">本地演示</span
         ><label class="account-picker">账号 <select id="account-switch" aria-label="演示账号"><option value="student-a">同学 A</option><option value="student-b">同学 B</option></select></label><button class="top-link" id="moderator-entry" type="button">
           管理者账号
         </button>
@@ -1262,6 +1262,7 @@
       aria-live="polite"
       hidden
     ></div>
+    <script src="culture.js"></script>
     <script>
       // This local prototype demonstrates UI flows only; it has no identity or authorization service.
       const seed = [
@@ -1442,6 +1443,7 @@
         favorites: "campus-bbs-prototype-favorites",
         reports: "campus-bbs-prototype-reports",
         account: "campus-bbs-prototype-account",
+        points: "campus-bbs-prototype-points",
       };
       const accountNames = { "student-a": "同学 A", "student-b": "同学 B" };
       function loadAccount() {
@@ -1453,6 +1455,23 @@
       }
       let currentAccount = loadAccount();
       document.querySelector("#account-switch").value = currentAccount;
+      function initialPoints() {
+        return CampusCulture.createPointState({ "student-a": 20, "student-b": 20 }).value;
+      }
+      function loadPoints() {
+        try {
+          const raw = localStorage.getItem(keys.points);
+          if (raw === null || raw.length > limits.storageChars) return initialPoints();
+          const value = JSON.parse(raw);
+          if (!value || !value.balances || !Array.isArray(value.ledger) ||
+              value.ledger.length > 1000 || !value.receipts ||
+              !Number.isSafeInteger(value.balances["student-a"]) ||
+              !Number.isSafeInteger(value.balances["student-b"]) ||
+              value.balances["student-a"] < 0 || value.balances["student-b"] < 0)
+            return initialPoints();
+          return value;
+        } catch { return initialPoints(); }
+      }
       // These client-side limits protect this demo from accidental flooding; they are not server security controls.
       const limits = {
         searchChars: 80,
@@ -1469,6 +1488,12 @@
         storageChars: 2_000_000,
         searchDebounceMs: 220,
       };
+      let pointState = loadPoints();
+      function updateBalance() {
+        document.querySelector("#point-balance").textContent =
+          `本地演示 · 积分 ${pointState.balances[currentAccount]}`;
+      }
+      updateBalance();
       const validBoards = [
         "课程交流",
         "校园生活",
@@ -1508,7 +1533,8 @@
         clickTimer = 0,
         longTimer = 0,
         gesture = null,
-        suppressClick = false;
+        suppressClick = false,
+        liveThreadId = null;
       const categories = ["全部", ...validBoards];
       const categoryGuides = {
         课程交流: "课程资料、选课经验与学习讨论",
@@ -1526,6 +1552,7 @@
         const next = event.target.value;
         if (!Object.hasOwn(accountNames, next)) return;
         currentAccount = next;
+        updateBalance();
         try { localStorage.setItem(keys.account, next); }
         catch { toastMessage("账号切换仅在本页有效；浏览器存储不可用。"); }
         showHome();
@@ -1620,6 +1647,9 @@
             validAnonymousNumber(r.anonymousNumber)) &&
           (r.accountId === undefined || Object.hasOwn(accountNames, r.accountId)) &&
           (r.anonymousDay === undefined || /^\d{4}-\d{2}-\d{2}$/.test(r.anonymousDay)) &&
+          (r.id === undefined || (typeof r.id === "string" && r.id.length > 0 && r.id.length <= 100)) &&
+          (r.quoteReplyId === undefined || (typeof r.quoteReplyId === "string" && r.quoteReplyId.length <= 100)) &&
+          (r.updatedAt === undefined || (Number.isFinite(r.updatedAt) && r.updatedAt >= 0)) &&
           (r.quote === undefined ||
             (typeof r.quote === "string" && r.quote.length <= 300)) &&
           (r.createdAt === undefined ||
@@ -1649,6 +1679,22 @@
             validAnonymousNumber(p.anonymousNumber)) &&
           (p.accountId === undefined || Object.hasOwn(accountNames, p.accountId)) &&
           (p.anonymousDay === undefined || /^\d{4}-\d{2}-\d{2}$/.test(p.anonymousDay)) &&
+          (p.updatedAt === undefined || (Number.isFinite(p.updatedAt) && p.updatedAt >= 0)) &&
+          (p.kind === undefined || ["discussion", "item", "tutorial", "movie", "sports"].includes(p.kind)) &&
+          (p.itemIntent === undefined || ["求购", "转让", "寻物", "招领"].includes(p.itemIntent)) &&
+          (p.itemStatus === undefined || ["open", "closed"].includes(p.itemStatus)) &&
+          (p.reactions === undefined || (p.reactions && typeof p.reactions === "object" &&
+            !Array.isArray(p.reactions) && Object.entries(p.reactions).length <= 1000 &&
+            Object.entries(p.reactions).every(([id, direction]) =>
+              Object.hasOwn(accountNames, id) && ["up", "down"].includes(direction)))) &&
+          (p.poll === undefined || (p.poll && p.poll.postId === p.id &&
+            typeof p.poll.question === "string" && p.poll.question.length <= 120 &&
+            Array.isArray(p.poll.options) && p.poll.options.length >= 2 && p.poll.options.length <= 8 &&
+            p.poll.options.every((option) => typeof option.id === "string" &&
+              typeof option.name === "string" && option.name.length <= 80) &&
+            Number.isFinite(p.poll.closesAt) && p.poll.votes &&
+            typeof p.poll.votes === "object" && !Array.isArray(p.poll.votes) &&
+            Object.keys(p.poll.votes).length <= 1000)) &&
           Array.isArray(p.replies) &&
           p.replies.length <= limits.repliesPerPost &&
           p.replies.every(isValidReply) &&
@@ -1717,6 +1763,16 @@
         } catch {
           return false;
         }
+      }
+      function savePoints(next) {
+        try {
+          const raw = JSON.stringify(next);
+          if (raw.length > limits.storageChars || next.ledger.length > 1000) return false;
+          localStorage.setItem(keys.points, raw);
+          pointState = next;
+          updateBalance();
+          return true;
+        } catch { return false; }
       }
       // localStorage has no transaction API; preserve prior values and restore the first write if the second fails.
       function saveModerationState(nextPosts, nextReports) {
@@ -1836,6 +1892,7 @@
           .slice(0, 10);
       }
       function showHome(focusSelector = "") {
+        liveThreadId = null;
         const heading = filter === "全部" ? "讨论广场" : safe(filter);
         app.innerHTML = `<div class="layout">
           <nav class="left-nav" aria-label="社区导航">
@@ -2089,12 +2146,30 @@
       function showDetail(id, focus = "#back") {
         const p = posts.find((x) => x.id === id);
         if (!p || p.hidden) return showHome();
+        liveThreadId = ["movie", "sports"].includes(p.kind) ? id : null;
         const threadFull = p.replies.length >= limits.repliesPerPost;
+        let quotedReply = null;
+        const ownPost = p.accountId === currentAccount;
+        const kindLabels = { item: "物品收出", tutorial: "校园教程", movie: "观影评论楼", sports: "观赛评论楼" };
+        const kindMarkup = p.kind && p.kind !== "discussion" ? `<p class="hint">${kindLabels[p.kind]}${p.kind === "item" ? ` · ${safe(p.itemIntent)} · ${p.itemStatus === "closed" ? "已完成" : "进行中"}` : ""}${["movie", "sports"].includes(p.kind) ? " · 本机多标签页同步演示" : ""}</p>${ownPost && p.kind === "item" ? `<button class="quiet" id="item-status" type="button">${p.itemStatus === "closed" ? "恢复进行中" : "标记已完成"}</button>` : ""}` : "";
+        const editPostMarkup = ownPost ? `<button class="quiet" id="edit-post-button" type="button">编辑主楼</button><form id="edit-post-form" hidden><div class="field"><label for="edit-post-title">标题</label><input id="edit-post-title" maxlength="${limits.titleChars}" value="${safe(p.title)}"></div><div class="field"><label for="edit-post-body">正文</label><textarea id="edit-post-body" maxlength="${limits.postChars}">${safe(p.body)}</textarea></div><div id="edit-post-notice" class="notice" role="status"></div><button class="primary" type="submit">保存修改</button></form>` : "";
+        const reactionCounts = CampusCulture.reactionCounts(p.reactions || {}).value;
+        const reactionMarkup = `<div class="reply-actions"><button class="quiet" type="button" data-react="up" aria-pressed="${p.reactions?.[currentAccount] === "up"}">赞 ${reactionCounts.up}</button><button class="quiet" type="button" data-react="down" aria-pressed="${p.reactions?.[currentAccount] === "down"}">踩 ${reactionCounts.down}</button></div>`;
+        const pollResult = p.poll ? CampusCulture.pollResults(p.poll) : null;
+        const pollMarkup = p.poll && pollResult?.ok ? `<section class="rail-section"><h2>${safe(p.poll.question)}</h2><p class="hint">演示投票 · 每账号一票，截止前可改选</p>${p.poll.options.map((option) => `<button class="quiet" type="button" data-vote="${safe(option.id)}" aria-pressed="${p.poll.votes[currentAccount] === option.id}" ${Date.now() >= p.poll.closesAt ? "disabled" : ""}>${safe(option.name)} · ${pollResult.value.counts[option.id]}</button>`).join(" ")}<p class="hint">有效票数 ${pollResult.value.total}</p></section>` : "";
+        const giftMarkup = p.accountId && !p.anonymous && p.accountId !== currentAccount ? `<form id="gift-form"><label for="gift-amount">赠送积分给 ${safe(accountNames[p.accountId])}</label> <input id="gift-amount" type="number" min="1" max="100" value="1" style="width:70px"> <button class="quiet" type="submit">赠送</button><div id="gift-notice" role="status"></div></form>` : "";
         if (app.querySelector(`[data-post="${CSS.escape(id)}"]`)) {
           returnFocus = id;
           returnView = "home";
         }
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span></div><div class="body">${safe(p.body)}</div><div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${threadFull ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map(renderReply).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">单帖 ${limits.windowMs / 60000} 分钟内最多 ${limits.repliesPerPostWindow} 条回复；累计最多 ${limits.repliesPerPost} 条。</p><form id="reply-form" hidden><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span></div>${kindMarkup}<div class="body">${safe(p.body)}</div>${editPostMarkup}${reactionMarkup}${pollMarkup}${giftMarkup}<div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${threadFull ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map((reply, index) => renderReply(reply, index)).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">单帖 ${limits.windowMs / 60000} 分钟内最多 ${limits.repliesPerPostWindow} 条回复；累计最多 ${limits.repliesPerPost} 条。</p><form id="reply-form" hidden><p class="hint" id="reply-quote-context">默认引用主楼</p><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.querySelector("#item-status")?.addEventListener("click", () => {
+          if (p.accountId !== currentAccount) return;
+          const before = p.itemStatus;
+          p.itemStatus = before === "closed" ? "open" : "closed";
+          if (!save(keys.posts, posts)) { p.itemStatus = before; toastMessage("物品状态未保存。"); return; }
+          showDetail(id, "#item-status");
+        });
         document.querySelector("#back").addEventListener("click", () => {
           showHome();
           app
@@ -2109,13 +2184,127 @@
         document
           .querySelector("#detail-report")
           .addEventListener("click", () => showReportForm(id));
+        app.querySelectorAll("[data-react]").forEach((button) =>
+          button.addEventListener("click", () => {
+            const before = p.reactions;
+            const result = CampusCulture.toggleReaction(before || {}, currentAccount, button.dataset.react);
+            if (!result.ok) return;
+            p.reactions = result.value;
+            if (!save(keys.posts, posts)) {
+              p.reactions = before;
+              toastMessage("评价未保存，请重试。");
+              return;
+            }
+            showDetail(id, `[data-react="${button.dataset.react}"]`);
+          }));
+        app.querySelectorAll("[data-vote]").forEach((button) =>
+          button.addEventListener("click", () => {
+            const result = CampusCulture.castVote(p.poll, currentAccount, button.dataset.vote);
+            if (!result.ok) {
+              toastMessage(result.reason === "already-voted" ? "已投给该选项" : "投票已截止或选项无效");
+              return;
+            }
+            const before = p.poll;
+            p.poll = result.value;
+            if (!save(keys.posts, posts)) {
+              p.poll = before;
+              toastMessage("投票未保存，请重试。");
+              return;
+            }
+            showDetail(id, `[data-vote="${button.dataset.vote}"]`);
+          }));
+        app.querySelector("#gift-form")?.addEventListener("submit", (event) => {
+          event.preventDefault();
+          const amount = Number(app.querySelector("#gift-amount").value);
+          const recent = pointState.ledger.filter((entry) =>
+            entry.accountId === currentAccount && entry.delta < 0 &&
+            Number.isFinite(entry.at) && Date.now() - entry.at < 86_400_000).length;
+          if (recent >= 3) {
+            app.querySelector("#gift-notice").textContent = "每天最多赠送 3 次。";
+            return;
+          }
+          const result = CampusCulture.giftPoints(pointState, {
+            from: currentAccount, to: p.accountId, amount,
+            requestId: `gift-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            at: Date.now(),
+          });
+          if (!result.ok || !savePoints(result.value)) {
+            app.querySelector("#gift-notice").textContent =
+              result.reason === "insufficient-balance" ? "积分不足。" : "赠送未保存，请检查金额或稍后重试。";
+            return;
+          }
+          app.querySelector("#gift-notice").textContent = `已赠送 ${amount} 分。`;
+        });
         document
           .querySelector("#reply-button")
           .addEventListener("click", () => {
+            quotedReply = null;
+            document.querySelector("#reply-quote-context").textContent = "默认引用主楼";
             const f = document.querySelector("#reply-form");
             f.hidden = false;
             document.querySelector("#reply-body").focus();
           });
+        app.querySelectorAll("[data-quote-reply]").forEach((button) =>
+          button.addEventListener("click", () => {
+            quotedReply = p.replies[Number(button.dataset.quoteReply)] || null;
+            if (!quotedReply) return;
+            document.querySelector("#reply-quote-context").textContent =
+              `引用 ${Number(button.dataset.quoteReply) + 1} 楼：${quotedReply.body.slice(0, 90)}`;
+            document.querySelector("#reply-form").hidden = false;
+            document.querySelector("#reply-body").focus();
+          }));
+        const editPostButton = app.querySelector("#edit-post-button");
+        editPostButton?.addEventListener("click", () => {
+          app.querySelector("#edit-post-form").hidden = false;
+          app.querySelector("#edit-post-title").focus();
+        });
+        app.querySelector("#edit-post-form")?.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (p.accountId !== currentAccount) return;
+          const title = app.querySelector("#edit-post-title").value.trim();
+          const body = app.querySelector("#edit-post-body").value.trim();
+          if (!title || !body || title.length > limits.titleChars || body.length > limits.postChars) {
+            notice("edit-post-notice", "请填写符合长度要求的标题和正文。", "error");
+            return;
+          }
+          const before = { title: p.title, body: p.body, updatedAt: p.updatedAt };
+          Object.assign(p, { title, body, updatedAt: Date.now() });
+          if (!save(keys.posts, posts)) {
+            Object.assign(p, before);
+            notice("edit-post-notice", "浏览器存储不可用，修改没有保存。", "error");
+            return;
+          }
+          showDetail(id, "#edit-post-button");
+          toastMessage("主楼已更新");
+        });
+        app.querySelectorAll("[data-edit-reply]").forEach((button) => {
+          const index = Number(button.dataset.editReply);
+          const reply = p.replies[index];
+          if (!reply || reply.accountId !== currentAccount) return;
+          const form = button.closest(".reply").querySelector("[data-edit-reply-form]");
+          button.addEventListener("click", () => {
+            form.hidden = false;
+            form.querySelector("textarea").focus();
+          });
+          form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            if (reply.accountId !== currentAccount) return;
+            const body = form.querySelector("textarea").value.trim();
+            if (!body || body.length > limits.replyChars) {
+              form.querySelector("[role=status]").textContent = "请填写有效的回复内容。";
+              return;
+            }
+            const before = { body: reply.body, updatedAt: reply.updatedAt };
+            Object.assign(reply, { body, updatedAt: Date.now() });
+            if (!save(keys.posts, posts)) {
+              Object.assign(reply, before);
+              form.querySelector("[role=status]").textContent = "修改没有保存，请重试。";
+              return;
+            }
+            showDetail(id);
+            toastMessage("回复已更新");
+          });
+        });
         document
           .querySelector("#reply-form")
           .addEventListener("submit", (e) => {
@@ -2145,6 +2334,7 @@
               document.querySelector("#reply-anonymous").checked;
             const replyDay = localDay();
             const reply = {
+              id: `r${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
               author: accountNames[currentAccount],
               accountId: currentAccount,
               anonymous: replyAnonymous,
@@ -2152,7 +2342,8 @@
               anonymousNumber: replyAnonymous
                 ? anonymousNumberFor(currentAccount, replyDay)
                 : undefined,
-              quote: p.body.slice(0, 90),
+              quote: (quotedReply?.body || p.body).slice(0, 90),
+              quoteReplyId: quotedReply?.id,
               body,
               createdAt: Date.now(),
             };
@@ -2186,10 +2377,12 @@
         replyAnonymous.addEventListener("change", rememberReply);
         document.querySelector(focus)?.focus();
       }
-      function renderReply(r) {
-        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong></div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p></div>`;
+      function renderReply(r, index) {
+        const edit = r.accountId === currentAccount ? `<button class="quiet" type="button" data-edit-reply="${index}">编辑回复</button><form data-edit-reply-form hidden><label>修改回复<textarea maxlength="${limits.replyChars}">${safe(r.body)}</textarea></label><span role="status"></span><button class="primary" type="submit">保存回复</button></form>` : "";
+        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong> · ${index + 1} 楼${r.updatedAt ? " · 已编辑" : ""}</div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p><button class="quiet" type="button" data-quote-reply="${index}">引用此楼</button>${edit}</div>`;
       }
       function showCompose() {
+        liveThreadId = null;
         returnView = "home";
         returnFocus = "new-post";
         app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><form class="card composer" id="compose-form" novalidate><h1 class="title">发布新帖</h1><p class="intro">内容会保存在当前浏览器。每 10 分钟最多发布 ${limits.postsPerWindow} 条。</p><div class="field"><label for="board">讨论分类</label><select id="board">${categories
@@ -2197,7 +2390,7 @@
           .map((c) => `<option>${safe(c)}</option>`)
           .join(
             "",
-          )}</select></div><div class="field"><label for="post-title">标题</label><input id="post-title" aria-describedby="title-hint" maxlength="80" required placeholder="用一句话说清楚主题"><span class="hint" id="title-hint">1–80 字</span></div><div class="field"><label for="post-body">正文</label><textarea id="post-body" aria-describedby="body-hint" maxlength="3000" required placeholder="补充背景，让大家更容易理解"></textarea><span class="hint" id="body-hint">1–3000 字</span></div><label class="check"><input type="checkbox" id="anonymous"><span><strong>匿名发布</strong><br><span class="hint">同一演示账号同一天的匿名内容共用“匿名 #编号”；这会关联当天内容，不代表真实匿名保护。</span></span></label><div id="compose-notice" class="notice" role="status"></div><button class="primary" type="submit">发布帖子</button> <button class="quiet" type="button" id="cancel">取消</button></form></section>`;
+          )}</select></div><div class="field"><label for="post-kind">内容形式</label><select id="post-kind"><option value="discussion">普通讨论</option><option value="item">物品收出</option><option value="tutorial">校园教程</option><option value="movie">观影评论楼</option><option value="sports">观赛评论楼</option></select><span class="hint">评论楼仅演示本机互动，正式系统需要服务端实时通道。</span></div><div class="field" id="item-intent-field" hidden><label for="item-intent">物品意向</label><select id="item-intent"><option>求购</option><option>转让</option><option>寻物</option><option>招领</option></select></div><div class="field"><label for="post-title">标题</label><input id="post-title" aria-describedby="title-hint" maxlength="80" required placeholder="用一句话说清楚主题"><span class="hint" id="title-hint">1–80 字</span></div><div class="field"><label for="post-body">正文</label><textarea id="post-body" aria-describedby="body-hint" maxlength="3000" required placeholder="补充背景，让大家更容易理解"></textarea><span class="hint" id="body-hint">1–3000 字</span></div><label class="check"><input type="checkbox" id="anonymous"><span><strong>匿名发布</strong><br><span class="hint">同一演示账号同一天的匿名内容共用“匿名 #编号”；这会关联当天内容，不代表真实匿名保护。</span></span></label><label class="check"><input type="checkbox" id="add-poll"><span><strong>附加投票</strong><br><span class="hint">每个演示账号一票，截止前可改选。</span></span></label><div id="poll-fields" hidden><div class="field"><label for="poll-question">投票问题</label><input id="poll-question" maxlength="120" placeholder="例如：活动安排在哪天？"></div><div class="field"><label for="poll-options">选项（每行一个，2–8 项）</label><textarea id="poll-options" placeholder="周六\n周日"></textarea></div><label for="poll-days">截止天数</label><select id="poll-days"><option value="1">1 天</option><option value="7">7 天</option><option value="30">30 天</option></select></div><div id="compose-notice" class="notice" role="status"></div><button class="primary" type="submit">发布帖子</button> <button class="quiet" type="button" id="cancel">取消</button></form></section>`;
         const returnToComposeTrigger = () => {
           showHome();
           document.querySelector("#new-post")?.focus();
@@ -2215,11 +2408,31 @@
         boardSelect.addEventListener("change", syncBoardHint);
         syncBoardHint();
         const composeForm = app.querySelector("#compose-form");
+        const kindSelect = app.querySelector("#post-kind");
+        kindSelect.addEventListener("change", () => {
+          app.querySelector("#item-intent-field").hidden = kindSelect.value !== "item";
+          if (kindSelect.value === "item") boardSelect.value = "二手闲置";
+          if (kindSelect.value === "tutorial") boardSelect.value = "问答互助";
+          if (["movie", "sports"].includes(kindSelect.value)) boardSelect.value = "社团活动";
+          syncBoardHint();
+        });
+        const pollToggle = app.querySelector("#add-poll");
+        pollToggle.addEventListener("change", () => {
+          app.querySelector("#poll-fields").hidden = !pollToggle.checked;
+        });
         if (composeDraft) {
           boardSelect.value = composeDraft.board;
           app.querySelector("#post-title").value = composeDraft.title;
           app.querySelector("#post-body").value = composeDraft.body;
           app.querySelector("#anonymous").checked = composeDraft.anonymous;
+          kindSelect.value = composeDraft.kind || "discussion";
+          app.querySelector("#item-intent").value = composeDraft.itemIntent || "求购";
+          app.querySelector("#item-intent-field").hidden = kindSelect.value !== "item";
+          pollToggle.checked = !!composeDraft.poll;
+          app.querySelector("#poll-fields").hidden = !pollToggle.checked;
+          app.querySelector("#poll-question").value = composeDraft.poll?.question || "";
+          app.querySelector("#poll-options").value = composeDraft.poll?.options || "";
+          app.querySelector("#poll-days").value = composeDraft.poll?.days || "1";
           syncBoardHint();
         }
         const rememberCompose = () => {
@@ -2228,6 +2441,13 @@
             title: app.querySelector("#post-title").value,
             body: app.querySelector("#post-body").value,
             anonymous: app.querySelector("#anonymous").checked,
+            kind: kindSelect.value,
+            itemIntent: app.querySelector("#item-intent").value,
+            poll: pollToggle.checked ? {
+              question: app.querySelector("#poll-question").value,
+              options: app.querySelector("#poll-options").value,
+              days: app.querySelector("#poll-days").value,
+            } : null,
           };
         };
         composeForm.addEventListener("input", rememberCompose);
@@ -2280,6 +2500,9 @@
             const p = {
               id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
               board,
+              kind: kindSelect.value,
+              itemIntent: kindSelect.value === "item" ? app.querySelector("#item-intent").value : undefined,
+              itemStatus: kindSelect.value === "item" ? "open" : undefined,
               title,
               body,
               author: accountNames[currentAccount],
@@ -2290,6 +2513,20 @@
               replies: [],
               createdAt: Date.now(),
             };
+            if (pollToggle.checked) {
+              const created = CampusCulture.createPoll({
+                id: `poll-${p.id}`, postId: p.id,
+                question: app.querySelector("#poll-question").value,
+                options: app.querySelector("#poll-options").value.split(/\r?\n/),
+                closesAt: Date.now() + Number(app.querySelector("#poll-days").value) * 86_400_000,
+              });
+              if (!created.ok) {
+                releaseAnonymousNumber(p.anonymousNumber);
+                notice("compose-notice", "请填写投票问题和 2–8 个不重复选项。", "error");
+                return;
+              }
+              p.poll = created.value;
+            }
             posts.unshift(p);
             if (!save(keys.posts, posts)) {
               posts.shift();
@@ -2402,6 +2639,7 @@
       }
       // This is a demonstration-only moderation panel; real authorization must be enforced by the server.
       function showModerator(view = "reports") {
+        liveThreadId = null;
         const pending = reports.filter((r) => r.status === "pending"),
           all = reports,
           hiddenCount = posts.filter((p) => p.hidden).length,
@@ -2530,6 +2768,15 @@
         el.className = `notice show ${type}`;
       }
       migrateAnonymousNumbers();
+      // A live room updates from another tab on the same origin; the prototype has no network channel.
+      window.addEventListener("storage", (event) => {
+        if (event.key !== keys.posts || !liveThreadId) return;
+        const target = liveThreadId;
+        const active = document.activeElement?.id;
+        posts = loadList(keys.posts, isValidPost, copySeedPosts, limits.posts);
+        migrateAnonymousNumbers();
+        showDetail(target, active ? `#${CSS.escape(active)}` : "#back");
+      });
       document
         .querySelector("#moderator-entry")
         .addEventListener("click", () => {
