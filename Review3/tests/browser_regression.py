@@ -602,6 +602,45 @@ class PrototypeRegression(unittest.TestCase):
         question_row = self.ui('.manager-table tbody tr').filter(has_text='问答互助')
         expect(question_row.locator('td').nth(2)).to_have_text('3')
 
+    def test_41_visible_buttons_and_post_links_have_accessible_names(self):
+        def assert_named_controls():
+            missing = self.page.evaluate("""() => [...document.querySelectorAll('button,[role="link"]')]
+                .filter(el => el.getClientRects().length &&
+                  !(el.getAttribute('aria-label') || el.innerText || '').trim())
+                .map(el => el.outerHTML.slice(0, 160))""")
+            self.assertEqual(missing, [])
+
+        assert_named_controls()
+        self.ui('#moderator-entry').click()
+        assert_named_controls()
+        self.ui('[data-mod-view="content"]').click()
+        assert_named_controls()
+        self.ui('[data-mod-view="categories"]').click()
+        assert_named_controls()
+
+    def test_42_forms_keep_associated_labels_and_live_validation_feedback(self):
+        def assert_form_fields_labeled():
+            missing = self.page.evaluate("""() => [...document.querySelectorAll('input,textarea,select')]
+                .filter(el => el.getClientRects().length &&
+                  !(el.labels?.length || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby')))
+                .map(el => el.outerHTML.slice(0, 160))""")
+            self.assertEqual(missing, [])
+
+        self.ui('#new-post').click()
+        assert_form_fields_labeled()
+        self.ui('#compose-form button[type="submit"]').click()
+        expect(self.ui('#compose-notice')).to_have_attribute('role', 'status')
+        expect(self.ui('#compose-notice')).to_contain_text('请填写标题和正文')
+        self.ui('#cancel').click()
+        self.ui('[data-open="p1"]').click()
+        self.ui('#reply-button').click()
+        assert_form_fields_labeled()
+        self.ui('#reply-form button[type="submit"]').click()
+        expect(self.ui('#reply-notice')).to_have_attribute('role', 'status')
+        self.ui('#back').click()
+        self.ui('[data-report="p1"]').click()
+        assert_form_fields_labeled()
+
 
 if __name__ == '__main__':
     unittest.main()
