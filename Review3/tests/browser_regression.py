@@ -930,6 +930,43 @@ class PrototypeRegression(unittest.TestCase):
         self.ui('#back').click()
         expect(self.ui(f'[data-post="{post_id}"] .post-byline')).to_contain_text('已编辑')
 
+    def test_59_moderator_pin_feature_delete_and_restore(self):
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="content"]').click()
+        self.ui('[data-content-pin="p1"]').click()
+        expect(self.ui('[data-content-pin="p1"]')).to_have_text('取消置顶')
+        self.ui('[data-content-feature="p1"]').click()
+        expect(self.ui('[data-content-feature="p1"]')).to_have_text('取消精华')
+        self.ui('[data-content-delete="p1"]').click()
+        expect(self.ui('[data-content-delete="p1"]')).to_have_text('恢复')
+        self.ui('#mod-back').click()
+        expect(self.ui('[data-post="p1"]')).to_have_count(0)
+        # Restore the deleted post and confirm it comes back; it stays pinned + featured.
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="content"]').click()
+        self.ui('[data-content-delete="p1"]').click()
+        self.ui('#mod-back').click()
+        expect(self.ui('[data-post="p1"]')).to_have_count(1)
+        expect(self.ui('[data-post="p1"] .post-flag.pin')).to_have_text('置顶')
+        expect(self.ui('[data-post="p1"] .post-flag.feature')).to_have_text('精华')
+        # A pinned post is shown before newer unpinned posts.
+        self.assertEqual(self.ui('[data-post]').first.get_attribute('data-post'), 'p1')
+
+    def test_60_refresh_reads_storage_and_rate_limits_rapid_clicks(self):
+        first_id = self.ui('[data-post]').first.get_attribute('data-post')
+        self.page.evaluate("""(id) => {
+            const key = 'campus-bbs-prototype-posts';
+            const posts = JSON.parse(localStorage.getItem(key));
+            posts.find((p) => p.id === id).title = '外部写入的新标题';
+            localStorage.setItem(key, JSON.stringify(posts));
+        }""", first_id)
+        self.ui('#refresh-feed').click()
+        expect(self.ui(f'[data-post="{first_id}"] h3')).to_contain_text('外部写入的新标题')
+        # The refresh button enters a cooldown and re-enables after a few seconds.
+        expect(self.ui('#refresh-feed')).to_be_disabled()
+        expect(self.ui('#refresh-feed')).to_contain_text('请稍候')
+        expect(self.ui('#refresh-feed')).to_be_enabled(timeout=5000)
+
 
 if __name__ == '__main__':
     unittest.main()

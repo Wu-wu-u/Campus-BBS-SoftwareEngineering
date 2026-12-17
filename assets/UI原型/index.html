@@ -811,6 +811,27 @@
         color: #8a939e;
         font-size: 12px;
       }
+      .post-flag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.7;
+        vertical-align: baseline;
+      }
+      .post-flag.pin {
+        background: #fff3d6;
+        color: #8a6100;
+      }
+      .post-flag.feature {
+        background: #e6f2ff;
+        color: #1f5fa8;
+      }
+      .row-actions button {
+        margin: 2px 4px 2px 0;
+      }
       .page-title {
         margin: 0;
         color: #22252a;
@@ -1250,6 +1271,13 @@
         }
         .feed-heading {
           margin: 0 0 9px;
+          flex-wrap: wrap;
+        }
+        .sort-group {
+          margin-left: 0;
+        }
+        .sort-label {
+          display: none;
         }
         .page-title {
           font-size: 19px;
@@ -1648,6 +1676,8 @@
         searchTimer = 0,
         clickTimer = 0,
         longTimer = 0,
+        refreshTimer = 0,
+        refreshLockUntil = 0,
         gesture = null,
         suppressClick = false,
         liveThreadId = null;
@@ -1816,6 +1846,9 @@
           Array.isArray(p.replies) &&
           p.replies.every(isValidReply) &&
           (p.hidden === undefined || typeof p.hidden === "boolean") &&
+          (p.pinned === undefined || typeof p.pinned === "boolean") &&
+          (p.featured === undefined || typeof p.featured === "boolean") &&
+          (p.deleted === undefined || typeof p.deleted === "boolean") &&
           (p.createdAt === undefined ||
             (Number.isFinite(p.createdAt) && p.createdAt >= 0))
         );
@@ -2041,6 +2074,7 @@
         const list = source.filter(
           (p) =>
             !p.hidden &&
+            !p.deleted &&
             (filter === "全部" ||
               filter === "十大讨论榜" ||
               (filter === "我的收藏"
@@ -2056,12 +2090,14 @@
               ].some((value) => value.toLocaleLowerCase().includes(term))),
         );
         if (filter !== "十大讨论榜") {
-          list.sort((a, b) => sort === "最热"
-            ? (effectiveReplies(b) - effectiveReplies(a)) ||
-              (b.createdAt - a.createdAt) ||
-              b.id.localeCompare(a.id, "en", { numeric: true })
-            : (b.createdAt - a.createdAt) ||
-              b.id.localeCompare(a.id, "en", { numeric: true }));
+          list.sort((a, b) =>
+            (Number(!!b.pinned) - Number(!!a.pinned)) ||
+            (sort === "最热"
+              ? (effectiveReplies(b) - effectiveReplies(a)) ||
+                (b.createdAt - a.createdAt) ||
+                b.id.localeCompare(a.id, "en", { numeric: true })
+              : (b.createdAt - a.createdAt) ||
+                b.id.localeCompare(a.id, "en", { numeric: true })));
         }
         return list;
       }
@@ -2076,7 +2112,7 @@
       }
       function topTenPosts(now = Date.now()) {
         const windowMs = 7 * 24 * 60 * 60 * 1000;
-        const ranked = posts.filter((post) => !post.hidden && Number.isFinite(post.createdAt) &&
+        const ranked = posts.filter((post) => !post.hidden && !post.deleted && Number.isFinite(post.createdAt) &&
           post.createdAt <= now && now - post.createdAt <= windowMs)
           .sort((a, b) =>
             (b.replies.filter((reply) => !reply.deleted).length - a.replies.filter((reply) => !reply.deleted).length) ||
@@ -2101,7 +2137,7 @@
             <button class="nav-item" type="button" id="points-entry">我的积分</button>
           </nav>
           <section class="feed-column">
-            <div class="feed-heading"><h1 class="page-title">${heading}</h1><div class="sort-group" role="group" aria-label="帖子排序"><span class="sort-label">排序</span>${["最新","最热"].map((option) => `<button class="tab" type="button" data-sort="${option}" aria-pressed="${sort === option}">${option}</button>`).join("")}</div><button class="primary" id="new-post" type="button" ${isMuted() ? "disabled" : ""}>发帖</button></div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}
+            <div class="feed-heading"><h1 class="page-title">${heading}</h1><button class="quiet" id="refresh-feed" type="button" title="重新读取本机数据（可用于跨标签页同步）">刷新</button><div class="sort-group" role="group" aria-label="帖子排序"><span class="sort-label">排序</span>${["最新","最热"].map((option) => `<button class="tab" type="button" data-sort="${option}" aria-pressed="${sort === option}">${option}</button>`).join("")}</div><button class="primary" id="new-post" type="button" ${isMuted() ? "disabled" : ""}>发帖</button></div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}
             <div class="feed-panel">
               <div class="search-row"><div class="search-wrap"><label for="search">搜索</label><input id="search" class="search" type="search" maxlength="${limits.searchChars}" value="${safe(query)}" placeholder="输入关键词" aria-label="搜索帖子" aria-describedby="search-hint"><span class="sr-only" id="search-hint">最多 ${limits.searchChars} 个字符，停止输入后自动检索</span></div><button class="quiet" id="clear-search" type="button" ${query ? "" : "disabled"}>清除</button></div>
               <nav class="tabs" aria-label="讨论分类">${categories.map((category) => `<button class="tab" type="button" aria-pressed="${filter === category}" data-filter="${safe(category)}">${safe(category)}</button>`).join("")}</nav>
@@ -2165,6 +2201,35 @@
             document.querySelector("[data-sort='" + CSS.escape(sort) + "']")?.focus();
           }),
         );
+        const refreshButton = app.querySelector("#refresh-feed");
+        const updateRefreshButton = () => {
+          clearTimeout(refreshTimer);
+          if (!refreshButton || !document.contains(refreshButton)) return;
+          const remain = refreshLockUntil - Date.now();
+          if (remain > 0) {
+            refreshButton.disabled = true;
+            refreshButton.textContent = `请稍候 ${Math.ceil(remain / 1000)} 秒`;
+            refreshTimer = setTimeout(updateRefreshButton, 500);
+          } else {
+            refreshButton.disabled = false;
+            refreshButton.textContent = "刷新";
+          }
+        };
+        refreshButton?.addEventListener("click", () => {
+          if (Date.now() < refreshLockUntil) {
+            toastMessage("刷新过于频繁，请稍候再试。");
+            return;
+          }
+          refreshLockUntil = Date.now() + 3000;
+          // Re-read local data and re-render in place; never reload the page in a loop.
+          posts = loadList(keys.posts, isValidPost, copySeedPosts, limits.posts);
+          favorites = loadList(keys.favorites, (v) => typeof v === "string" && v.length <= 100, () => [], limits.posts);
+          reports = loadList(keys.reports, isValidReport, () => [], limits.reports);
+          migrateAnonymousNumbers();
+          showHome("#refresh-feed");
+          toastMessage("已刷新");
+        });
+        updateRefreshButton();
         document
           .querySelector("#new-post")
           .addEventListener("click", () => { if (requireWritable()) showCompose(); });
@@ -2226,9 +2291,10 @@
         const favored = favorites.includes(p.id);
         const author = p.anonymous ? anonymousLabel(p) : p.author;
         const terms = searchTerms();
+        const flags = `${p.pinned ? '<span class="post-flag pin">置顶</span>' : ""}${p.featured ? '<span class="post-flag feature">精华</span>' : ""}`;
         return `<article class="post" data-post="${safe(p.id)}">
           <div class="post-head"><div class="post-main" tabindex="0" role="link" aria-label="打开帖子：${safe(p.title)}">
-            <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${highlightText(p.board, terms)}</span>${p.updatedAt ? '<span class="edited-tag"> · 已编辑</span>' : ""}</div>
+            <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${highlightText(p.board, terms)}</span>${p.updatedAt ? '<span class="edited-tag"> · 已编辑</span>' : ""}${flags}</div>
             <h3>${highlightText(p.title, terms)}</h3><p>${highlightText(p.body, terms)}</p>
           </div></div>
           <div class="post-actions">
@@ -2371,7 +2437,7 @@
       }
       function showDetail(id, focus = "#back") {
         const p = posts.find((x) => x.id === id);
-        if (!p || p.hidden) return showHome();
+        if (!p || p.hidden || p.deleted) return showHome();
         liveThreadId = ["movie", "sports"].includes(p.kind) ? id : null;
         let quotedReply = null;
         const ownPost = p.accountId === currentAccount;
@@ -2387,7 +2453,7 @@
           returnFocus = id;
           returnView = "home";
         }
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span>${p.updatedAt ? " · 已编辑" : ""}</div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}${kindMarkup}<div class="body">${safe(p.body)}</div>${editPostMarkup}${reactionMarkup}${pollMarkup}${giftMarkup}<div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${isMuted() ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map((reply, index) => renderReply(reply, index)).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">讨论楼不设单帖回复数量或速度上限。演示账号持续高频或重复提交时暂缓写入；真实系统需服务端按账号、来源和接口防刷。</p><form id="reply-form" hidden><p class="hint" id="reply-quote-context">默认引用主楼</p><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span>${p.updatedAt ? " · 已编辑" : ""}${p.pinned ? ' <span class="post-flag pin">置顶</span>' : ""}${p.featured ? ' <span class="post-flag feature">精华</span>' : ""}</div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}${kindMarkup}<div class="body">${safe(p.body)}</div>${editPostMarkup}${reactionMarkup}${pollMarkup}${giftMarkup}<div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${isMuted() ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map((reply, index) => renderReply(reply, index)).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">讨论楼不设单帖回复数量或速度上限。演示账号持续高频或重复提交时暂缓写入；真实系统需服务端按账号、来源和接口防刷。</p><form id="reply-form" hidden><p class="hint" id="reply-quote-context">默认引用主楼</p><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
         app.querySelector("#item-status")?.addEventListener("click", () => {
           if (!requireWritable()) return;
           if (p.accountId !== currentAccount) return;
@@ -2917,10 +2983,11 @@
           hiddenCount = posts.filter((p) => p.hidden).length,
           contentRows = posts.length
             ? posts
-                .map(
-                  (p) =>
-                    `<tr><td><strong>${safe(p.title)}</strong><br><span class="hint">${safe(p.anonymous ? anonymousLabel(p) : p.author)}</span></td><td>${safe(p.board)}</td><td>${p.hidden ? "已隐藏" : "公开"}</td><td><button class="quiet" type="button" data-content-toggle="${safe(p.id)}">${p.hidden ? "恢复" : "隐藏"}</button></td></tr>`,
-                )
+                .map((p) => {
+                  const status = p.deleted ? "已删除" : p.hidden ? "已隐藏" : "公开";
+                  const flags = `${p.pinned ? '<span class="post-flag pin">置顶</span>' : ""}${p.featured ? '<span class="post-flag feature">精华</span>' : ""}`;
+                  return `<tr><td><strong>${safe(p.title)}</strong><br><span class="hint">${safe(p.anonymous ? anonymousLabel(p) : p.author)}</span> ${flags}</td><td>${safe(p.board)}</td><td>${status}</td><td class="row-actions"><button class="quiet" type="button" data-content-toggle="${safe(p.id)}">${p.hidden ? "恢复" : "隐藏"}</button><button class="quiet" type="button" data-content-pin="${safe(p.id)}">${p.pinned ? "取消置顶" : "置顶"}</button><button class="quiet" type="button" data-content-feature="${safe(p.id)}">${p.featured ? "取消精华" : "加精"}</button><button class="quiet" type="button" data-content-delete="${safe(p.id)}">${p.deleted ? "恢复" : "删除"}</button></td></tr>`;
+                })
                 .join("")
             : '<tr><td colspan="4">暂无帖子。</td></tr>',
           categoryRows = categories
@@ -2936,7 +3003,7 @@
         }).join("");
         const viewContent =
           view === "content"
-            ? `<h2>帖子列表</h2><p class="role-note">${posts.length} 条内容 · ${hiddenCount} 条已隐藏</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>帖子</th><th>分类</th><th>状态</th><th>操作</th></tr></thead><tbody>${contentRows}</tbody></table></div>`
+            ? `<h2>帖子列表</h2><p class="role-note">${posts.length} 条内容 · ${hiddenCount} 条已隐藏 · ${posts.filter((p) => p.deleted).length} 条已删除。置顶帖排在信息流最前；精华帖带「精华」标记。</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>帖子</th><th>分类</th><th>状态</th><th>操作</th></tr></thead><tbody>${contentRows}</tbody></table></div>`
             : view === "accounts"
               ? `<h2>账号管理</h2><p class="role-note">仅对两个演示账号生效；禁言后保留阅读与举报。真实账号、封禁期限、申诉和权限审计必须由服务端实现。</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>账号</th><th>状态</th><th>操作</th></tr></thead><tbody>${accountRows}</tbody></table></div><p id="account-admin-notice" role="status"></p><h2>最近操作记录</h2>${accountControls.history.slice(-8).reverse().map((item) => `<p class="hint">${safe(accountNames[item.accountId])} · ${item.action === "muted" ? "禁言" : "恢复"} · ${safe(item.reason)}</p>`).join("") || '<p class="hint">暂无记录。</p>'}`
             : view === "categories"
@@ -2981,6 +3048,22 @@
         bindVisibility("data-content-toggle", "content");
         bindVisibility("data-report-hide", "reports", true);
         bindVisibility("data-report-restore", "reports", false);
+        const bindFlag = (attribute, field, onLabel, offLabel) => {
+          document.querySelectorAll(`[${attribute}]`).forEach((button) => {
+            button.addEventListener("click", () => {
+              const id = button.getAttribute(attribute);
+              const post = posts.find((item) => item.id === id);
+              if (!post) return;
+              if (field === "deleted") setPostDeleted(post, !post.deleted);
+              else setPostFlag(post, field, !post[field] ? onLabel : offLabel);
+              showModerator("content");
+              document.querySelector(`[${attribute}="${CSS.escape(id)}"]`)?.focus();
+            });
+          });
+        };
+        bindFlag("data-content-pin", "pinned", "已置顶", "已取消置顶");
+        bindFlag("data-content-feature", "featured", "已加精", "已取消精华");
+        bindFlag("data-content-delete", "deleted", "已删除", "已恢复");
         const changeAccountState = (id, muted, reason) => {
           if (!Object.hasOwn(accountNames, id)) return;
           const before = accountControls.accounts[id];
@@ -3039,6 +3122,42 @@
         }
         toastMessage(hidden ? "帖子已隐藏" : "帖子已恢复显示");
       }
+      // Moderator pin / feature toggles, with rollback when the save fails.
+      function setPostFlag(post, field, message) {
+        const before = post[field];
+        post[field] = !before;
+        if (!save(keys.posts, posts)) {
+          post[field] = before;
+          toastMessage("存储失败，操作未保存。");
+          return;
+        }
+        toastMessage(message);
+      }
+      // Moderator soft-delete: also hides the post and resolves pending reports.
+      function setPostDeleted(post, deleted) {
+        const beforeDeleted = post.deleted;
+        const beforeHidden = post.hidden;
+        const previousStatus = deleted ? "pending" : "actioned";
+        const affected = reports.filter(
+          (report) => report.postId === post.id && report.status === previousStatus,
+        );
+        post.deleted = deleted;
+        post.hidden = deleted;
+        affected.forEach((report) => {
+          report.status = deleted ? "actioned" : "restored";
+        });
+        const result = affected.length
+          ? saveModerationState(posts, reports)
+          : { ok: save(keys.posts, posts), rollbackVerified: true };
+        if (!result.ok) {
+          post.deleted = beforeDeleted;
+          post.hidden = beforeHidden;
+          affected.forEach((report) => { report.status = previousStatus; });
+          toastMessage(moderationFailureMessage(result));
+          return;
+        }
+        toastMessage(deleted ? "帖子已删除" : "帖子已恢复");
+      }
       function moderationFailureMessage(result) {
         if (result.reason === "count" || result.reason === "size")
           return "演示数据超过本机存储上限，管理操作已取消。";
@@ -3076,13 +3195,18 @@
       }
       migrateAnonymousNumbers();
       // A live room updates from another tab on the same origin; the prototype has no network channel.
+      let liveRefreshTimer = 0;
       window.addEventListener("storage", (event) => {
         if (event.key !== keys.posts || !liveThreadId) return;
-        const target = liveThreadId;
-        const active = document.activeElement?.id;
-        posts = loadList(keys.posts, isValidPost, copySeedPosts, limits.posts);
-        migrateAnonymousNumbers();
-        showDetail(target, active ? `#${CSS.escape(active)}` : "#back");
+        clearTimeout(liveRefreshTimer);
+        liveRefreshTimer = setTimeout(() => {
+          if (!liveThreadId) return;
+          const target = liveThreadId;
+          const active = document.activeElement?.id;
+          posts = loadList(keys.posts, isValidPost, copySeedPosts, limits.posts);
+          migrateAnonymousNumbers();
+          showDetail(target, active ? `#${CSS.escape(active)}` : "#back");
+        }, 120);
       });
       document
         .querySelector("#moderator-entry")
