@@ -1050,6 +1050,7 @@ class PrototypeRegression(unittest.TestCase):
         self.ui('#audit-result-filter').select_option('failed')
         expect(self.ui('#audit-event-list')).to_contain_text('failed')
         self.assertNotIn('success', self.ui('#audit-event-list').inner_text())
+        expect(self.ui('#audit-filter-status')).to_contain_text('显示 1 条记录')
 
 
 if __name__ == '__main__':
