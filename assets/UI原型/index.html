@@ -575,6 +575,7 @@
           transition-duration: 0.01ms !important;
         }
       }
+
     </style>
     <style>
       .layout > section,
@@ -1231,6 +1232,12 @@
           transition: none;
         }
       }
+      @media (max-width: 680px), (pointer: coarse) {
+        button, #new-post, #moderator-entry, .top button, .post-actions button,
+        button.primary, button.quiet, .icon-button, .tab, .crumb, .top-link { min-height: 44px; }
+        input, select, textarea { font-size: 16px; }
+        .post-actions { flex-wrap: wrap; gap: 4px; }
+      }
     </style>
   </head>
   <body>
@@ -1365,6 +1372,9 @@
         社团活动: "社团招新、活动预告与校园兴趣小组",
         通知公告: "校园公共信息；重要事项请以学校官方通知为准",
       };
+      // Keep unfinished text in memory for navigation, without persisting private drafts.
+      let composeDraft = null;
+      const replyDrafts = new Map();
       function copySeedPosts() {
         return seed.map((p) => ({
           ...p,
@@ -1724,6 +1734,13 @@
           menu = el.querySelector("[data-quick-menu]"),
           menuButton = el.querySelector(`[data-actions="${CSS.escape(id)}"]`);
         const open = () => showDetail(id);
+        menu.addEventListener("keydown", (event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          menu.hidden = true;
+          menuButton.setAttribute("aria-expanded", "false");
+          menuButton.focus();
+        });
         const revealMenu = () => {
           menu.hidden = false;
           menuButton.setAttribute("aria-expanded", "true");
@@ -1914,9 +1931,23 @@
               );
               return;
             }
+            replyDrafts.delete(id);
             showDetail(id, "#reply-button");
             toastMessage("回复已保存在当前浏览器");
           });
+        const replyBody = app.querySelector("#reply-body");
+        const replyAnonymous = app.querySelector("#reply-anonymous");
+        const draft = replyDrafts.get(id);
+        if (draft) {
+          app.querySelector("#reply-form").hidden = false;
+          replyBody.value = draft.body;
+          replyAnonymous.checked = draft.anonymous;
+        }
+        const rememberReply = () => replyDrafts.set(id, {
+          body: replyBody.value, anonymous: replyAnonymous.checked,
+        });
+        replyBody.addEventListener("input", rememberReply);
+        replyAnonymous.addEventListener("change", rememberReply);
         document.querySelector(focus)?.focus();
       }
       function renderReply(r) {
@@ -1947,6 +1978,24 @@
         };
         boardSelect.addEventListener("change", syncBoardHint);
         syncBoardHint();
+        const composeForm = app.querySelector("#compose-form");
+        if (composeDraft) {
+          boardSelect.value = composeDraft.board;
+          app.querySelector("#post-title").value = composeDraft.title;
+          app.querySelector("#post-body").value = composeDraft.body;
+          app.querySelector("#anonymous").checked = composeDraft.anonymous;
+          syncBoardHint();
+        }
+        const rememberCompose = () => {
+          composeDraft = {
+            board: boardSelect.value,
+            title: app.querySelector("#post-title").value,
+            body: app.querySelector("#post-body").value,
+            anonymous: app.querySelector("#anonymous").checked,
+          };
+        };
+        composeForm.addEventListener("input", rememberCompose);
+        composeForm.addEventListener("change", rememberCompose);
         document
           .querySelector("#back")
           .addEventListener("click", returnToComposeTrigger);
@@ -2013,6 +2062,7 @@
               );
               return;
             }
+            composeDraft = null;
             showDetail(p.id);
           });
         document.querySelector("#post-title").focus();
