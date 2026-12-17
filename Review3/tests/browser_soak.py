@@ -62,6 +62,8 @@ def main():
             url = f'http://127.0.0.1:{server.server_port}/' + quote('assets/UI原型/index.html')
             measured('initial_load', lambda: page.goto(url, wait_until='load'))
             page.locator('[data-open="p1"]').wait_for()
+            initial_posts = page.locator('[data-post]').count()
+            result['initial_feed_posts'] = initial_posts
             print(f'Started {args.seconds}s soak on Chromium {browser.version}', flush=True)
             start = time.perf_counter()
             while time.perf_counter() - start < args.seconds:
@@ -80,7 +82,7 @@ def main():
                     page.locator('#search').fill('图书馆')
                     page.wait_for_function("document.querySelectorAll('[data-post]').length === 1")
                     page.locator('#search').fill('')
-                    page.wait_for_function("document.querySelectorAll('[data-post]').length === 14")
+                    page.wait_for_function("count => document.querySelectorAll('[data-post]').length === count", arg=initial_posts)
                 measured('search_and_clear', search)
                 def manager():
                     page.locator('#moderator-entry').click()
@@ -101,7 +103,7 @@ def main():
             result['final_feed_posts'] = page.locator('[data-post]').count()
             result['state_target_met'] = (
                 cycles > 0 and not errors and
-                result['final_storage_posts'] == result['final_feed_posts'] == 14 and
+                result['final_storage_posts'] == result['final_feed_posts'] == initial_posts and
                 result['final_favorites'] == 0
             )
             context.close()

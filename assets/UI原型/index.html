@@ -657,7 +657,12 @@
       }
       .account-picker { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
       .account-picker select { min-height: 36px; padding: 3px 6px; border: 1px solid #cbd5df; border-radius: 4px; background: #fff; color: #202124; font: inherit; }
-      @media (max-width: 680px) { .account-picker { font-size: 0; } .account-picker select { font-size: 12px; max-width: 92px; } }
+      .poll-box { border-top: 1px solid #dce2ea; margin: 14px 0; padding: 16px 0 8px; }
+      .poll-box h2 { margin: 0 0 8px; font-size: 18px; }
+      .poll-box button { margin: 5px 6px 5px 0; }
+      .detail > .reply-actions { margin: 12px 0; gap: 8px; }
+      #gift-form { border-top: 1px solid #dce2ea; margin: 16px 0; padding-top: 14px; }
+      @media (max-width: 680px) { .account-picker { font-size: 0; } .account-picker select { font-size: 12px; max-width: 92px; min-height: 44px; } }
       .top-link {
         padding: 6px 11px;
         border-radius: 4px;
@@ -843,6 +848,15 @@
         color: #757c86;
         font-size: 12px;
       }
+      .rank-lane-title {
+        margin: 0;
+        padding: 16px 16px 7px;
+        border-top: 1px solid #dfe4ea;
+        color: #283b53;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .rank-rule { padding: 0 14px 12px; color: #69727f; font-size: 12px; line-height: 1.5; }
       .post {
         padding: 15px 16px 12px;
         border-top-color: #e8eaed;
@@ -1437,6 +1451,18 @@
             }
           ]
         },
+        { id: "p15", board: "科技前沿", title: "校园 AI 工具分享：怎样核对生成内容",
+          body: "分享使用场景，也欢迎讨论引用来源、隐私和人工复核的方法。", author: "技术社同学", anonymous: false,
+          replies: [{ author: "课程搭子", body: "我会先核对原始资料和计算结果。" }] },
+        { id: "p16", board: "科技前沿", title: "开源硬件交流：传感器入门选型",
+          body: "想做一个不采集个人信息的室内环境小实验，大家有入门建议吗？", author: "实验室新手", anonymous: false,
+          replies: [] },
+        { id: "p17", board: "文学艺术", title: "读书角：最近读到的短篇小说",
+          body: "欢迎推荐适合半小时读书会讨论的短篇，并说说喜欢的段落主题。", author: "读书小组", anonymous: false,
+          replies: [{ author: "书友", body: "可以比较不同叙述视角。" }] },
+        { id: "p18", board: "文学艺术", title: "校园诗歌与摄影联动征集",
+          body: "用一张校园照片和几行原创文字记录本周的季节变化。", author: "文艺社", anonymous: false,
+          replies: [] },
       ];
       const keys = {
         posts: "campus-bbs-prototype-posts",
@@ -1444,6 +1470,7 @@
         reports: "campus-bbs-prototype-reports",
         account: "campus-bbs-prototype-account",
         points: "campus-bbs-prototype-points",
+        accountControls: "campus-bbs-prototype-account-controls",
       };
       const accountNames = { "student-a": "同学 A", "student-b": "同学 B" };
       function loadAccount() {
@@ -1456,7 +1483,8 @@
       let currentAccount = loadAccount();
       document.querySelector("#account-switch").value = currentAccount;
       function initialPoints() {
-        return CampusCulture.createPointState({ "student-a": 20, "student-b": 20 }).value;
+        return CampusCulture.createPointState({ "student-a": 20, "student-b": 20 },
+          ["library-books", "campus-events"]).value;
       }
       function loadPoints() {
         try {
@@ -1465,11 +1493,19 @@
           const value = JSON.parse(raw);
           if (!value || !value.balances || !Array.isArray(value.ledger) ||
               value.ledger.length > 1000 || !value.receipts ||
+              typeof value.receipts !== "object" || Array.isArray(value.receipts) ||
+              value.ledger.some((entry) => !entry || typeof entry !== "object" ||
+                !Object.hasOwn(accountNames, entry.accountId) ||
+                !Number.isSafeInteger(entry.delta)) ||
               !Number.isSafeInteger(value.balances["student-a"]) ||
               !Number.isSafeInteger(value.balances["student-b"]) ||
               value.balances["student-a"] < 0 || value.balances["student-b"] < 0)
             return initialPoints();
-          return value;
+          const goals = { "library-books": 0, "campus-events": 0, ...(value.goals || {}) };
+          if (!Number.isSafeInteger(goals["library-books"]) || goals["library-books"] < 0 ||
+              !Number.isSafeInteger(goals["campus-events"]) || goals["campus-events"] < 0)
+            return initialPoints();
+          return { ...value, goals };
         } catch { return initialPoints(); }
       }
       // These client-side limits protect this demo from accidental flooding; they are not server security controls.
@@ -1479,16 +1515,56 @@
         postChars: 3000,
         replyChars: 1000,
         posts: 500,
-        repliesPerPost: 100,
         reports: 1000,
         windowMs: 10 * 60 * 1000,
         postsPerWindow: 5,
-        repliesPerPostWindow: 5,
+        repliesPerAccountWindow: 12,
+        replyAccountWindowMs: 60 * 1000,
         reportsPerWindow: 3,
         storageChars: 2_000_000,
         searchDebounceMs: 220,
       };
       let pointState = loadPoints();
+      function emptyAccountControls() {
+        return { accounts: {
+          "student-a": { muted: false, reason: "" },
+          "student-b": { muted: false, reason: "" },
+        }, history: [] };
+      }
+      function loadAccountControls() {
+        try {
+          const raw = localStorage.getItem(keys.accountControls);
+          if (raw === null || raw.length > 50_000) return emptyAccountControls();
+          const value = JSON.parse(raw);
+          if (!value || !value.accounts || !Array.isArray(value.history) || value.history.length > 100 ||
+              Object.keys(value.accounts).sort().join("|") !== Object.keys(accountNames).sort().join("|") ||
+              Object.values(value.accounts).some((item) => !item || typeof item.muted !== "boolean" ||
+                typeof item.reason !== "string" || item.reason.length > 100) ||
+              value.history.some((item) => !item || !Object.hasOwn(accountNames, item.accountId) ||
+                !["muted", "restored"].includes(item.action) || typeof item.reason !== "string" ||
+                item.reason.length > 100 || !Number.isFinite(item.at))) return emptyAccountControls();
+          return value;
+        } catch { return emptyAccountControls(); }
+      }
+      let accountControls = loadAccountControls();
+      function isMuted() { return accountControls.accounts[currentAccount].muted; }
+      function muteMessage() { return `此演示账号已禁言：${accountControls.accounts[currentAccount].reason}。仍可阅读和举报，需向管理者申诉。`; }
+      function requireWritable(noticeId) {
+        if (!isMuted()) return true;
+        if (noticeId && document.getElementById(noticeId))
+          document.getElementById(noticeId).textContent = muteMessage();
+        else toastMessage(muteMessage());
+        return false;
+      }
+      function saveAccountControls(next) {
+        try {
+          const raw = JSON.stringify(next);
+          if (raw.length > 50_000 || next.history.length > 100) return false;
+          localStorage.setItem(keys.accountControls, raw);
+          accountControls = next;
+          return true;
+        } catch { return false; }
+      }
       function updateBalance() {
         document.querySelector("#point-balance").textContent =
           `本地演示 · 积分 ${pointState.balances[currentAccount]}`;
@@ -1502,6 +1578,8 @@
         "二手闲置",
         "社团活动",
         "通知公告",
+        "科技前沿",
+        "文学艺术",
       ];
       const app = document.querySelector("#app"),
         toast = document.querySelector("#toast");
@@ -1544,6 +1622,8 @@
         二手闲置: "闲置物品交流；交易请在线下核验并注意人身安全",
         社团活动: "社团招新、活动预告与校园兴趣小组",
         通知公告: "校园公共信息；重要事项请以学校官方通知为准",
+        科技前沿: "新技术、科学实践与负责任的工具使用",
+        文学艺术: "阅读、写作、影像与校园文化创作",
       };
       // Keep unfinished text in memory for navigation, without persisting private drafts.
       let composeDraft = null;
@@ -1696,7 +1776,6 @@
             typeof p.poll.votes === "object" && !Array.isArray(p.poll.votes) &&
             Object.keys(p.poll.votes).length <= 1000)) &&
           Array.isArray(p.replies) &&
-          p.replies.length <= limits.repliesPerPost &&
           p.replies.every(isValidReply) &&
           (p.hidden === undefined || typeof p.hidden === "boolean") &&
           (p.createdAt === undefined ||
@@ -1774,6 +1853,39 @@
           return true;
         } catch { return false; }
       }
+      // Two localStorage keys require a checked rollback; the real service must use one database transaction.
+      function saveContentAndPoints(nextPosts, nextPoints) {
+        const prepared = serializeBoundedList(keys.posts, nextPosts);
+        let rawPoints;
+        try { rawPoints = JSON.stringify(nextPoints); } catch { return { ok: false, rollbackVerified: true }; }
+        if (!prepared.ok || rawPoints.length > limits.storageChars || nextPoints.ledger.length > 1000)
+          return { ok: false, rollbackVerified: true };
+        let beforePosts, beforePoints;
+        try {
+          beforePosts = localStorage.getItem(keys.posts);
+          beforePoints = localStorage.getItem(keys.points);
+        } catch { return { ok: false, rollbackVerified: true }; }
+        try {
+          localStorage.setItem(keys.posts, prepared.serialized);
+          localStorage.setItem(keys.points, rawPoints);
+        } catch {
+          let restored = true;
+          try {
+            if (beforePosts === null) localStorage.removeItem(keys.posts);
+            else localStorage.setItem(keys.posts, beforePosts);
+            restored = localStorage.getItem(keys.posts) === beforePosts && restored;
+          } catch { restored = false; }
+          try {
+            if (beforePoints === null) localStorage.removeItem(keys.points);
+            else localStorage.setItem(keys.points, beforePoints);
+            restored = localStorage.getItem(keys.points) === beforePoints && restored;
+          } catch { restored = false; }
+          return { ok: false, rollbackVerified: restored };
+        }
+        pointState = nextPoints;
+        updateBalance();
+        return { ok: true, rollbackVerified: true };
+      }
       // localStorage has no transaction API; preserve prior values and restore the first write if the second fails.
       function saveModerationState(nextPosts, nextReports) {
         // Preflight both values so a size/count rejection never leaves one key updated and the other stale.
@@ -1842,7 +1954,7 @@
           toast.hidden = true;
         }, 2600);
       }
-      function rateLimitWait(records, limit) {
+      function rateLimitWait(records, limit, windowMs = limits.windowMs) {
         const now = Date.now();
         const timestamps = records
           .map((record) => record.createdAt)
@@ -1850,11 +1962,11 @@
             (time) =>
               Number.isFinite(time) &&
               time <= now &&
-              now - time < limits.windowMs,
+              now - time < windowMs,
           )
           .sort((a, b) => a - b);
         if (timestamps.length < limit) return 0;
-        return timestamps[timestamps.length - limit] + limits.windowMs - now;
+        return timestamps[timestamps.length - limit] + windowMs - now;
       }
       function waitMessage(waitMs) {
         const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
@@ -1881,15 +1993,30 @@
               ].some((value) => value.toLocaleLowerCase().includes(term))),
         );
       }
-      // UC09: a rolling seven-day window, then valid reply count, publish time and ID descending.
+      // A balanced seven-day chart: reserve domain slots, then fill any vacancy by the same exact ranking.
+      const rankLanes = [
+        { name: "科技与学术", quota: 3, boards: ["科技前沿", "课程交流", "问答互助"] },
+        { name: "校园生活", quota: 4, boards: ["校园生活", "失物招领", "二手闲置", "通知公告"] },
+        { name: "文学与社群", quota: 3, boards: ["文学艺术", "社团活动"] },
+      ];
+      function rankLane(post) {
+        return rankLanes.find((lane) => lane.boards.includes(post.board));
+      }
       function topTenPosts(now = Date.now()) {
         const windowMs = 7 * 24 * 60 * 60 * 1000;
-        return posts.filter((post) => !post.hidden && Number.isFinite(post.createdAt) &&
-          post.createdAt <= now && now - post.createdAt < windowMs)
+        const ranked = posts.filter((post) => !post.hidden && Number.isFinite(post.createdAt) &&
+          post.createdAt <= now && now - post.createdAt <= windowMs)
           .sort((a, b) =>
             (b.replies.filter((reply) => !reply.deleted).length - a.replies.filter((reply) => !reply.deleted).length) ||
-            (b.createdAt - a.createdAt) || b.id.localeCompare(a.id))
-          .slice(0, 10);
+            (b.createdAt - a.createdAt) || b.id.localeCompare(a.id, "en", { numeric: true }));
+        const chosen = [];
+        const ids = new Set();
+        rankLanes.forEach((lane) => ranked.filter((post) => lane.boards.includes(post.board))
+          .slice(0, lane.quota).forEach((post) => { chosen.push(post); ids.add(post.id); }));
+        ranked.forEach((post) => {
+          if (chosen.length < 10 && !ids.has(post.id)) { chosen.push(post); ids.add(post.id); }
+        });
+        return chosen;
       }
       function showHome(focusSelector = "") {
         liveThreadId = null;
@@ -1899,9 +2026,10 @@
             <button class="nav-item" type="button" data-filter="全部" aria-current="${filter === "全部" ? "page" : "false"}">讨论广场</button>
             <button class="nav-item" type="button" data-filter="十大讨论榜" aria-current="${filter === "十大讨论榜" ? "page" : "false"}">十大讨论榜</button>
             <button class="nav-item" type="button" data-filter="我的收藏" aria-current="${filter === "我的收藏" ? "page" : "false"}">我的收藏 <span class="nav-count">${favorites.length}</span></button>
+            <button class="nav-item" type="button" id="points-entry">我的积分</button>
           </nav>
           <section class="feed-column">
-            <div class="feed-heading"><h1 class="page-title">${heading}</h1><button class="primary" id="new-post" type="button">发帖</button></div>
+            <div class="feed-heading"><h1 class="page-title">${heading}</h1><button class="primary" id="new-post" type="button" ${isMuted() ? "disabled" : ""}>发帖</button></div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}
             <div class="feed-panel">
               <div class="search-row"><div class="search-wrap"><label for="search">搜索</label><input id="search" class="search" type="search" maxlength="${limits.searchChars}" value="${safe(query)}" placeholder="输入关键词" aria-label="搜索帖子" aria-describedby="search-hint"><span class="sr-only" id="search-hint">最多 ${limits.searchChars} 个字符，停止输入后自动检索</span></div><button class="quiet" id="clear-search" type="button" ${query ? "" : "disabled"}>清除</button></div>
               <nav class="tabs" aria-label="讨论分类">${categories.map((category) => `<button class="tab" type="button" aria-pressed="${filter === category}" data-filter="${safe(category)}">${safe(category)}</button>`).join("")}</nav>
@@ -1957,7 +2085,8 @@
         );
         document
           .querySelector("#new-post")
-          .addEventListener("click", () => showCompose());
+          .addEventListener("click", () => { if (requireWritable()) showCompose(); });
+        app.querySelector("#points-entry").addEventListener("click", showPoints);
         app.querySelector("#sample-add").addEventListener("click", () => {
           const knownIds = new Set(posts.map((post) => post.id));
           const missing = copySeedPosts().filter((post) => !knownIds.has(post.id));
@@ -1992,8 +2121,13 @@
           ? "没有找到相关帖子。"
           : filter === "我的收藏" ? "没有可显示的收藏帖子。" : "这里还没有讨论。";
         const results = app.querySelector("#feed-results");
+        const rankContent = rankLanes.map((lane) => {
+          const group = visible.filter((post) => rankLane(post) === lane);
+          return group.length ? `<section class="rank-lane" aria-label="${lane.name}"><h2 class="rank-lane-title">${lane.name} · ${group.length}</h2>${group.map(renderPost).join("")}</section>` : "";
+        }).join("");
         results.innerHTML = `<div class="feed-count" role="status">${visible.length} 条讨论</div>
-          ${visible.length ? visible.map(renderPost).join("") : `<div class="empty">${emptyMessage}</div>`}`;
+          ${filter === "十大讨论榜" ? '<p class="rank-rule">近 7×24 小时：科技与学术 3 席、校园生活 4 席、文学与社群 3 席；空位按全榜补齐。同领域按有效回复数、发布时间、帖子编号依次排序。</p>' : ""}
+          ${visible.length ? (filter === "十大讨论榜" ? rankContent : visible.map(renderPost).join("")) : `<div class="empty">${emptyMessage}</div>`}`;
         app.querySelector("#clear-search").disabled = !query;
         results.querySelectorAll("[data-post]").forEach(bindPostGestures);
       }
@@ -2147,23 +2281,23 @@
         const p = posts.find((x) => x.id === id);
         if (!p || p.hidden) return showHome();
         liveThreadId = ["movie", "sports"].includes(p.kind) ? id : null;
-        const threadFull = p.replies.length >= limits.repliesPerPost;
         let quotedReply = null;
         const ownPost = p.accountId === currentAccount;
         const kindLabels = { item: "物品收出", tutorial: "校园教程", movie: "观影评论楼", sports: "观赛评论楼" };
-        const kindMarkup = p.kind && p.kind !== "discussion" ? `<p class="hint">${kindLabels[p.kind]}${p.kind === "item" ? ` · ${safe(p.itemIntent)} · ${p.itemStatus === "closed" ? "已完成" : "进行中"}` : ""}${["movie", "sports"].includes(p.kind) ? " · 本机多标签页同步演示" : ""}</p>${ownPost && p.kind === "item" ? `<button class="quiet" id="item-status" type="button">${p.itemStatus === "closed" ? "恢复进行中" : "标记已完成"}</button>` : ""}` : "";
-        const editPostMarkup = ownPost ? `<button class="quiet" id="edit-post-button" type="button">编辑主楼</button><form id="edit-post-form" hidden><div class="field"><label for="edit-post-title">标题</label><input id="edit-post-title" maxlength="${limits.titleChars}" value="${safe(p.title)}"></div><div class="field"><label for="edit-post-body">正文</label><textarea id="edit-post-body" maxlength="${limits.postChars}">${safe(p.body)}</textarea></div><div id="edit-post-notice" class="notice" role="status"></div><button class="primary" type="submit">保存修改</button></form>` : "";
+        const kindMarkup = p.kind && p.kind !== "discussion" ? `<p class="hint">${kindLabels[p.kind]}${p.kind === "item" ? ` · ${safe(p.itemIntent)} · ${p.itemStatus === "closed" ? "已完成" : "进行中"}` : ""}${["movie", "sports"].includes(p.kind) ? " · 本机多标签页同步演示" : ""}</p>${ownPost && p.kind === "item" ? `<button class="quiet" id="item-status" type="button" ${isMuted() ? "disabled" : ""}>${p.itemStatus === "closed" ? "恢复进行中" : "标记已完成"}</button>` : ""}` : "";
+        const editPostMarkup = ownPost ? `<button class="quiet" id="edit-post-button" type="button" ${isMuted() ? "disabled" : ""}>编辑主楼</button><form id="edit-post-form" hidden><div class="field"><label for="edit-post-title">标题</label><input id="edit-post-title" maxlength="${limits.titleChars}" value="${safe(p.title)}"></div><div class="field"><label for="edit-post-body">正文</label><textarea id="edit-post-body" maxlength="${limits.postChars}">${safe(p.body)}</textarea></div><div id="edit-post-notice" class="notice" role="status"></div><button class="primary" type="submit">保存修改</button></form>` : "";
         const reactionCounts = CampusCulture.reactionCounts(p.reactions || {}).value;
-        const reactionMarkup = `<div class="reply-actions"><button class="quiet" type="button" data-react="up" aria-pressed="${p.reactions?.[currentAccount] === "up"}">赞 ${reactionCounts.up}</button><button class="quiet" type="button" data-react="down" aria-pressed="${p.reactions?.[currentAccount] === "down"}">踩 ${reactionCounts.down}</button></div>`;
+        const reactionMarkup = `<div class="reply-actions"><button class="quiet" type="button" data-react="up" aria-pressed="${p.reactions?.[currentAccount] === "up"}" ${isMuted() ? "disabled" : ""}>赞 ${reactionCounts.up}</button><button class="quiet" type="button" data-react="down" aria-pressed="${p.reactions?.[currentAccount] === "down"}" ${isMuted() ? "disabled" : ""}>踩 ${reactionCounts.down}</button></div>`;
         const pollResult = p.poll ? CampusCulture.pollResults(p.poll) : null;
-        const pollMarkup = p.poll && pollResult?.ok ? `<section class="rail-section"><h2>${safe(p.poll.question)}</h2><p class="hint">演示投票 · 每账号一票，截止前可改选</p>${p.poll.options.map((option) => `<button class="quiet" type="button" data-vote="${safe(option.id)}" aria-pressed="${p.poll.votes[currentAccount] === option.id}" ${Date.now() >= p.poll.closesAt ? "disabled" : ""}>${safe(option.name)} · ${pollResult.value.counts[option.id]}</button>`).join(" ")}<p class="hint">有效票数 ${pollResult.value.total}</p></section>` : "";
-        const giftMarkup = p.accountId && !p.anonymous && p.accountId !== currentAccount ? `<form id="gift-form"><label for="gift-amount">赠送积分给 ${safe(accountNames[p.accountId])}</label> <input id="gift-amount" type="number" min="1" max="100" value="1" style="width:70px"> <button class="quiet" type="submit">赠送</button><div id="gift-notice" role="status"></div></form>` : "";
+        const pollMarkup = p.poll && pollResult?.ok ? `<section class="poll-box"><h2>${safe(p.poll.question)}</h2><p class="hint">演示投票 · 每账号一票，截止前可改选</p>${p.poll.options.map((option) => `<button class="quiet" type="button" data-vote="${safe(option.id)}" aria-pressed="${p.poll.votes[currentAccount] === option.id}" ${Date.now() >= p.poll.closesAt || isMuted() ? "disabled" : ""}>${safe(option.name)} · ${pollResult.value.counts[option.id]}</button>`).join(" ")}<p class="hint">有效票数 ${pollResult.value.total}</p></section>` : "";
+        const giftMarkup = p.accountId && !p.anonymous && p.accountId !== currentAccount ? `<form id="gift-form"><label for="gift-amount">赠送积分给 ${safe(accountNames[p.accountId])}</label> <input id="gift-amount" type="number" min="1" max="100" value="1" style="width:70px"> <button class="quiet" type="submit" ${isMuted() ? "disabled" : ""}>赠送</button><div id="gift-notice" role="status"></div></form>` : "";
         if (app.querySelector(`[data-post="${CSS.escape(id)}"]`)) {
           returnFocus = id;
           returnView = "home";
         }
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span></div>${kindMarkup}<div class="body">${safe(p.body)}</div>${editPostMarkup}${reactionMarkup}${pollMarkup}${giftMarkup}<div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${threadFull ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map((reply, index) => renderReply(reply, index)).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">单帖 ${limits.windowMs / 60000} 分钟内最多 ${limits.repliesPerPostWindow} 条回复；累计最多 ${limits.repliesPerPost} 条。</p><form id="reply-form" hidden><p class="hint" id="reply-quote-context">默认引用主楼</p><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span></div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}${kindMarkup}<div class="body">${safe(p.body)}</div>${editPostMarkup}${reactionMarkup}${pollMarkup}${giftMarkup}<div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${isMuted() ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map((reply, index) => renderReply(reply, index)).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">讨论楼不设单帖回复数量或速度上限。演示账号持续高频或重复提交时暂缓写入；真实系统需服务端按账号、来源和接口防刷。</p><form id="reply-form" hidden><p class="hint" id="reply-quote-context">默认引用主楼</p><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
         app.querySelector("#item-status")?.addEventListener("click", () => {
+          if (!requireWritable()) return;
           if (p.accountId !== currentAccount) return;
           const before = p.itemStatus;
           p.itemStatus = before === "closed" ? "open" : "closed";
@@ -2186,6 +2320,7 @@
           .addEventListener("click", () => showReportForm(id));
         app.querySelectorAll("[data-react]").forEach((button) =>
           button.addEventListener("click", () => {
+            if (!requireWritable()) return;
             const before = p.reactions;
             const result = CampusCulture.toggleReaction(before || {}, currentAccount, button.dataset.react);
             if (!result.ok) return;
@@ -2199,6 +2334,7 @@
           }));
         app.querySelectorAll("[data-vote]").forEach((button) =>
           button.addEventListener("click", () => {
+            if (!requireWritable()) return;
             const result = CampusCulture.castVote(p.poll, currentAccount, button.dataset.vote);
             if (!result.ok) {
               toastMessage(result.reason === "already-voted" ? "已投给该选项" : "投票已截止或选项无效");
@@ -2215,8 +2351,9 @@
           }));
         app.querySelector("#gift-form")?.addEventListener("submit", (event) => {
           event.preventDefault();
+          if (!requireWritable("gift-notice")) return;
           const amount = Number(app.querySelector("#gift-amount").value);
-          const recent = pointState.ledger.filter((entry) =>
+          const recent = pointState.ledger.filter((entry) => entry &&
             entry.accountId === currentAccount && entry.delta < 0 &&
             Number.isFinite(entry.at) && Date.now() - entry.at < 86_400_000).length;
           if (recent >= 3) {
@@ -2238,6 +2375,7 @@
         document
           .querySelector("#reply-button")
           .addEventListener("click", () => {
+            if (!requireWritable()) return;
             quotedReply = null;
             document.querySelector("#reply-quote-context").textContent = "默认引用主楼";
             const f = document.querySelector("#reply-form");
@@ -2246,6 +2384,7 @@
           });
         app.querySelectorAll("[data-quote-reply]").forEach((button) =>
           button.addEventListener("click", () => {
+            if (!requireWritable()) return;
             quotedReply = p.replies[Number(button.dataset.quoteReply)] || null;
             if (!quotedReply) return;
             document.querySelector("#reply-quote-context").textContent =
@@ -2255,11 +2394,13 @@
           }));
         const editPostButton = app.querySelector("#edit-post-button");
         editPostButton?.addEventListener("click", () => {
+          if (!requireWritable()) return;
           app.querySelector("#edit-post-form").hidden = false;
           app.querySelector("#edit-post-title").focus();
         });
         app.querySelector("#edit-post-form")?.addEventListener("submit", (event) => {
           event.preventDefault();
+          if (!requireWritable("edit-post-notice")) return;
           if (p.accountId !== currentAccount) return;
           const title = app.querySelector("#edit-post-title").value.trim();
           const body = app.querySelector("#edit-post-body").value.trim();
@@ -2283,11 +2424,13 @@
           if (!reply || reply.accountId !== currentAccount) return;
           const form = button.closest(".reply").querySelector("[data-edit-reply-form]");
           button.addEventListener("click", () => {
+            if (!requireWritable()) return;
             form.hidden = false;
             form.querySelector("textarea").focus();
           });
           form.addEventListener("submit", (event) => {
             event.preventDefault();
+            if (!requireWritable()) return;
             if (reply.accountId !== currentAccount) return;
             const body = form.querySelector("textarea").value.trim();
             if (!body || body.length > limits.replyChars) {
@@ -2309,25 +2452,24 @@
           .querySelector("#reply-form")
           .addEventListener("submit", (e) => {
             e.preventDefault();
+            if (!requireWritable("reply-notice")) return;
             const body = document.querySelector("#reply-body").value.trim();
             if (!body || body.length > limits.replyChars) {
               notice("reply-notice", "请填写有效的回复内容。", "error");
               return;
             }
-            if (p.replies.length >= limits.repliesPerPost) {
-              notice(
-                "reply-notice",
-                `这条讨论已达到 ${limits.repliesPerPost} 条回复上限。`,
-                "error",
-              );
-              return;
-            }
-            const replyWait = rateLimitWait(
-              p.replies,
-              limits.repliesPerPostWindow,
-            );
+            const myRecentReplies = posts.flatMap((post) => post.replies)
+              .filter((reply) => reply.accountId === currentAccount);
+            const replyWait = rateLimitWait(myRecentReplies,
+              limits.repliesPerAccountWindow, limits.replyAccountWindowMs);
             if (replyWait > 0) {
               notice("reply-notice", waitMessage(replyWait), "error");
+              return;
+            }
+            if (myRecentReplies.some((reply) => Number.isFinite(reply.createdAt) &&
+                Date.now() - reply.createdAt < limits.replyAccountWindowMs &&
+                reply.body.trim().toLocaleLowerCase() === body.toLocaleLowerCase())) {
+              notice("reply-notice", "短时间内已提交相同回复，请检查后再发表。", "error");
               return;
             }
             const replyAnonymous =
@@ -2347,13 +2489,19 @@
               body,
               createdAt: Date.now(),
             };
+            const reward = CampusCulture.awardPoints(pointState, {
+              accountId: currentAccount, reason: "reply", refId: reply.id,
+              requestId: `award-${reply.id}`, at: reply.createdAt,
+            });
             p.replies.push(reply);
-            if (!save(keys.posts, posts)) {
+            const persisted = reward.ok ? saveContentAndPoints(posts, reward.value) : { ok: false, rollbackVerified: true };
+            if (!persisted.ok) {
               p.replies.pop();
               releaseAnonymousNumber(reply.anonymousNumber);
               notice(
                 "reply-notice",
-                "浏览器存储不可用，回复没有保存。",
+                persisted.rollbackVerified ? "浏览器存储不可用，回复和积分没有保存。" :
+                  "存储回滚无法确认，请刷新检查回复与积分。",
                 "error",
               );
               return;
@@ -2378,10 +2526,11 @@
         document.querySelector(focus)?.focus();
       }
       function renderReply(r, index) {
-        const edit = r.accountId === currentAccount ? `<button class="quiet" type="button" data-edit-reply="${index}">编辑回复</button><form data-edit-reply-form hidden><label>修改回复<textarea maxlength="${limits.replyChars}">${safe(r.body)}</textarea></label><span role="status"></span><button class="primary" type="submit">保存回复</button></form>` : "";
-        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong> · ${index + 1} 楼${r.updatedAt ? " · 已编辑" : ""}</div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p><button class="quiet" type="button" data-quote-reply="${index}">引用此楼</button>${edit}</div>`;
+        const edit = r.accountId === currentAccount ? `<button class="quiet" type="button" data-edit-reply="${index}" ${isMuted() ? "disabled" : ""}>编辑回复</button><form data-edit-reply-form hidden><label>修改回复<textarea maxlength="${limits.replyChars}">${safe(r.body)}</textarea></label><span role="status"></span><button class="primary" type="submit">保存回复</button></form>` : "";
+        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong> · ${index + 1} 楼${r.updatedAt ? " · 已编辑" : ""}</div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p><button class="quiet" type="button" data-quote-reply="${index}" ${isMuted() ? "disabled" : ""}>引用此楼</button>${edit}</div>`;
       }
       function showCompose() {
+        if (!requireWritable()) return;
         liveThreadId = null;
         returnView = "home";
         returnFocus = "new-post";
@@ -2462,6 +2611,7 @@
           .querySelector("#compose-form")
           .addEventListener("submit", (e) => {
             e.preventDefault();
+            if (!requireWritable("compose-notice")) return;
             const title = document.querySelector("#post-title").value.trim(),
               body = document.querySelector("#post-body").value.trim(),
               board = document.querySelector("#board").value;
@@ -2528,12 +2678,18 @@
               p.poll = created.value;
             }
             posts.unshift(p);
-            if (!save(keys.posts, posts)) {
+            const reward = CampusCulture.awardPoints(pointState, {
+              accountId: currentAccount, reason: "post", refId: p.id,
+              requestId: `award-${p.id}`, at: p.createdAt,
+            });
+            const persisted = reward.ok ? saveContentAndPoints(posts, reward.value) : { ok: false, rollbackVerified: true };
+            if (!persisted.ok) {
               posts.shift();
               releaseAnonymousNumber(p.anonymousNumber);
               notice(
                 "compose-notice",
-                "浏览器存储不可用，帖子没有保存。",
+                persisted.rollbackVerified ? "浏览器存储不可用，帖子和积分没有保存。" :
+                  "存储回滚无法确认，请刷新检查帖子与积分。",
                 "error",
               );
               return;
@@ -2637,6 +2793,30 @@
             toastMessage("举报已加入本机演示队列");
           });
       }
+      function showPoints() {
+        liveThreadId = null;
+        const myEntries = pointState.ledger.filter((entry) => entry && entry.accountId === currentAccount).slice(-20).reverse();
+        const reasons = { post: "发布帖子", reply: "发布回复", "tutorial-accepted": "教程被认可",
+          "item-help-confirmed": "物品互助完成", "event-contribution": "活动贡献" };
+        const goals = [["library-books", "图书馆共读资料"], ["campus-events", "校园活动物料"]];
+        app.innerHTML = `<section class="screen"><button class="crumb" id="points-back" type="button">返回讨论广场</button><article class="card detail"><h1 class="title">我的积分</h1><p class="intro">${safe(accountNames[currentAccount])} · 当前 ${pointState.balances[currentAccount]} 分。本机演示账号可切换，不是真实身份认证。</p><p class="hint">发帖 +2、回复 +1；教程认可、物品互助和活动贡献有单独审核奖励。积分可赠送给公开作者，也可支持校园公益目标；不购买管理权限或搜索排名。当前原型合并演示余额，服务端设计将可冲销贡献分与可消费感谢积分分账。</p>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}<h2>校园公益目标</h2>${goals.map(([id, name]) => `<div class="reply-actions"><span>${safe(name)} · 已汇集 ${CampusCulture.goalProgress(pointState, id).value?.total ?? 0} 分</span><button class="quiet" type="button" data-support-goal="${id}" ${isMuted() ? "disabled" : ""}>支持 1 分</button></div>`).join("")}<div id="points-notice" role="status"></div><h2>最近收支</h2>${myEntries.length ? myEntries.map((entry) => `<p class="hint">${entry.delta > 0 ? "+" : ""}${entry.delta} · ${safe(reasons[entry.reason] || (entry.kind === "goal-support" ? "支持公益目标" : "积分赠送"))}</p>`).join("") : '<p class="hint">暂无积分流水。</p>'}</article></section>`;
+        app.querySelector("#points-back").addEventListener("click", () => showHome("#points-entry"));
+        app.querySelectorAll("[data-support-goal]").forEach((button) =>
+          button.addEventListener("click", () => {
+            if (!requireWritable("points-notice")) return;
+            const result = CampusCulture.supportGoal(pointState, {
+              accountId: currentAccount, goalId: button.dataset.supportGoal, amount: 1,
+              requestId: `goal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              at: Date.now(),
+            });
+            if (!result.ok || !savePoints(result.value)) {
+              app.querySelector("#points-notice").textContent = "积分不足或保存失败，支持未生效。";
+              return;
+            }
+            showPoints();
+            app.querySelector("#points-notice").textContent = "已支持 1 分，谢谢参与。";
+          }));
+      }
       // This is a demonstration-only moderation panel; real authorization must be enforced by the server.
       function showModerator(view = "reports") {
         liveThreadId = null;
@@ -2658,9 +2838,15 @@
                 `<tr><td><strong>${safe(category)}</strong></td><td>${safe(categoryGuides[category])}</td><td>${posts.filter((p) => p.board === category).length}</td></tr>`,
             )
             .join("");
+        const accountRows = Object.entries(accountNames).map(([id, name]) => {
+          const state = accountControls.accounts[id];
+          return `<tr><td><strong>${safe(name)}</strong></td><td>${state.muted ? "已禁言" : "正常"}${state.reason ? `<br><span class="hint">${safe(state.reason)}</span>` : ""}</td><td>${state.muted ? `<button class="quiet" type="button" data-account-restore="${id}">恢复发言</button>` : `<label>禁言原因 <input maxlength="100" data-account-reason="${id}" placeholder="如：重复骚扰"></label> <button class="quiet" type="button" data-account-mute="${id}">禁言</button>`}</td></tr>`;
+        }).join("");
         const viewContent =
           view === "content"
             ? `<h2>帖子列表</h2><p class="role-note">${posts.length} 条内容 · ${hiddenCount} 条已隐藏</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>帖子</th><th>分类</th><th>状态</th><th>操作</th></tr></thead><tbody>${contentRows}</tbody></table></div>`
+            : view === "accounts"
+              ? `<h2>账号管理</h2><p class="role-note">仅对两个演示账号生效；禁言后保留阅读与举报。真实账号、封禁期限、申诉和权限审计必须由服务端实现。</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>账号</th><th>状态</th><th>操作</th></tr></thead><tbody>${accountRows}</tbody></table></div><p id="account-admin-notice" role="status"></p><h2>最近操作记录</h2>${accountControls.history.slice(-8).reverse().map((item) => `<p class="hint">${safe(accountNames[item.accountId])} · ${item.action === "muted" ? "禁言" : "恢复"} · ${safe(item.reason)}</p>`).join("") || '<p class="hint">暂无记录。</p>'}`
             : view === "categories"
               ? `<h2>分类目录</h2><p class="role-note">分类用于帮助同学查找内容；涉及交易、失物与公告的提示应在发布时明确。</p><div style="overflow-x:auto"><table class="manager-table"><thead><tr><th>分类</th><th>发布范围与安全提示</th><th>帖子数</th></tr></thead><tbody>${categoryRows}</tbody></table></div>`
               : `<h2>待处理举报（${pending.length}）</h2>${pending.length ? pending.map(renderReport).join("") : '<div class="empty">当前没有待处理举报。使用者可在帖子菜单中提交演示举报。</div>'}<h2>处理记录（${all.length - pending.length}）</h2>${
@@ -2671,7 +2857,7 @@
                         .join("")
                     : '<p class="hint">暂无已处理记录。</p>'
                 }`;
-        app.innerHTML = `<section class="screen"><button class="crumb" id="mod-back" type="button">返回使用者首页</button><article class="card moderator"><h1 class="title">管理者工作台</h1><p class="role-note">管理者账号 · 演示角色</p><div class="mod-intro"><strong>本机原型说明</strong><br>此处只切换演示身份，没有登录或权限校验。真实 B/S 系统必须由服务端确认管理者身份、逐项授权并记录审计日志；使用者不能通过修改前端状态获得真实管理权限。</div><p class="mod-stats">待处理举报：${pending.length} · 帖子：${posts.length} · 已隐藏：${hiddenCount}</p><nav class="manager-tabs" aria-label="管理者功能"><button class="manager-tab" type="button" data-mod-view="reports" aria-pressed="${view === "reports"}">举报处理</button><button class="manager-tab" type="button" data-mod-view="content" aria-pressed="${view === "content"}">内容管理</button><button class="manager-tab" type="button" data-mod-view="categories" aria-pressed="${view === "categories"}">分类目录</button></nav>${viewContent}</article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="mod-back" type="button">返回使用者首页</button><article class="card moderator"><h1 class="title">管理者工作台</h1><p class="role-note">管理者账号 · 演示角色</p><div class="mod-intro"><strong>本机原型说明</strong><br>此处只切换演示身份，没有登录或权限校验。真实 B/S 系统必须由服务端确认管理者身份、逐项授权并记录审计日志；使用者不能通过修改前端状态获得真实管理权限。</div><p class="mod-stats">待处理举报：${pending.length} · 帖子：${posts.length} · 已隐藏：${hiddenCount}</p><nav class="manager-tabs" aria-label="管理者功能"><button class="manager-tab" type="button" data-mod-view="reports" aria-pressed="${view === "reports"}">举报处理</button><button class="manager-tab" type="button" data-mod-view="content" aria-pressed="${view === "content"}">内容管理</button><button class="manager-tab" type="button" data-mod-view="categories" aria-pressed="${view === "categories"}">分类目录</button><button class="manager-tab" type="button" data-mod-view="accounts" aria-pressed="${view === "accounts"}">账号管理</button></nav>${viewContent}</article></section>`;
         document
           .querySelector("#moderator-entry")
           .setAttribute("aria-current", "page");
@@ -2703,6 +2889,35 @@
         bindVisibility("data-content-toggle", "content");
         bindVisibility("data-report-hide", "reports", true);
         bindVisibility("data-report-restore", "reports", false);
+        const changeAccountState = (id, muted, reason) => {
+          if (!Object.hasOwn(accountNames, id)) return;
+          const before = accountControls.accounts[id];
+          if (before.muted === muted) return;
+          if (muted && (!reason || reason.length > 100)) {
+            app.querySelector("#account-admin-notice").textContent = "请填写 1–100 字禁言原因。";
+            return;
+          }
+          const next = { accounts: { ...accountControls.accounts,
+            [id]: { muted, reason: muted ? reason : "" } },
+            history: [...accountControls.history.slice(-99), {
+              accountId: id, action: muted ? "muted" : "restored",
+              reason: muted ? reason : "管理者恢复", at: Date.now(),
+            }] };
+          if (!saveAccountControls(next)) {
+            app.querySelector("#account-admin-notice").textContent = "本机存储失败，账号状态和记录均未更改。";
+            return;
+          }
+          showModerator("accounts");
+          app.querySelector("#account-admin-notice").textContent = muted ? "账号已禁言。" : "账号已恢复。";
+        };
+        app.querySelectorAll("[data-account-mute]").forEach((button) =>
+          button.addEventListener("click", () => {
+            const id = button.dataset.accountMute;
+            const reason = app.querySelector(`[data-account-reason="${CSS.escape(id)}"]`).value.trim();
+            changeAccountState(id, true, reason);
+          }));
+        app.querySelectorAll("[data-account-restore]").forEach((button) =>
+          button.addEventListener("click", () => changeAccountState(button.dataset.accountRestore, false, "管理者恢复")));
         document.querySelectorAll("[data-report-dismiss]").forEach((button) => {
           button.addEventListener("click", () => {
             updateReport(button.dataset.reportDismiss, "dismissed");

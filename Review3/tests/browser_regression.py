@@ -57,7 +57,7 @@ class PrototypeRegression(unittest.TestCase):
         self.page_errors = []
         self.page.on('pageerror', lambda error: self.page_errors.append(str(error)))
         self.page.goto(self.url)
-        expect(self.page.locator('[data-post]')).to_have_count(14)
+        expect(self.page.locator('[data-post]')).to_have_count(18)
 
     def tearDown(self):
         self.assertEqual(self.page_errors, [], 'Unhandled browser errors')
@@ -185,22 +185,25 @@ class PrototypeRegression(unittest.TestCase):
         expect(self.ui('#post-title')).to_have_value('超出发帖频率')
         self.assertEqual(self.read(POSTS), posts)
 
-    def test_07_reply_window_and_total_limits(self):
+    def test_07_large_thread_stays_open_but_account_flood_is_limited(self):
         posts = self.read(POSTS)
         now = self.page.evaluate('Date.now()')
-        posts[0]['replies'] = [{'author': '测试', 'body': str(i), 'createdAt': now} for i in range(5)]
-        self.write(POSTS, posts)
-        self.page.reload()
-        self.open_details()
-        self.reply('第六条不应保存')
-        expect(self.ui('#reply-notice')).to_contain_text('操作较频繁')
-        self.assertEqual(len(self.read(POSTS)[0]['replies']), 5)
         posts[0]['replies'] = [{'author': '测试', 'body': str(i)} for i in range(100)]
         self.write(POSTS, posts)
         self.page.reload()
         self.open_details()
-        expect(self.ui('#reply-button')).to_be_disabled()
-        expect(self.ui('.reply')).to_have_count(100)
+        expect(self.ui('#reply-button')).to_be_enabled()
+        self.reply('第一百零一条仍能保存')
+        self.assertEqual(len(self.read(POSTS)[0]['replies']), 101)
+        posts = self.read(POSTS)
+        posts[1]['replies'] = [{'author': '同学 A', 'accountId': 'student-a',
+                                'body': f'跨楼回复{i}', 'createdAt': now} for i in range(12)]
+        self.write(POSTS, posts)
+        self.page.reload()
+        self.open_details()
+        self.reply('跨楼高频应暂缓')
+        expect(self.ui('#reply-notice')).to_contain_text('操作较频繁')
+        self.assertEqual(len(self.read(POSTS)[0]['replies']), 101)
 
     def test_08_search_category_empty_clear_and_focus(self):
         self.ui('#search').fill('图书馆')
@@ -284,7 +287,7 @@ class PrototypeRegression(unittest.TestCase):
     def test_14_damaged_storage_recovers_without_empty_list_regression(self):
         self.write(POSTS, [None])
         self.page.reload()
-        expect(self.ui('[data-post]')).to_have_count(14)
+        expect(self.ui('[data-post]')).to_have_count(18)
         self.write(POSTS, [])
         self.page.reload()
         expect(self.ui('[data-post]')).to_have_count(0)
@@ -324,7 +327,7 @@ class PrototypeRegression(unittest.TestCase):
         }""")
         self.page.clock.fast_forward(500)
         self.assertTrue(original.evaluate('node => node.isConnected'))
-        expect(self.ui('[data-post]')).to_have_count(14)
+        expect(self.ui('[data-post]')).to_have_count(18)
         search.dispatch_event('compositionend', {'data': '图书馆'})
         self.page.clock.fast_forward(500)
         expect(self.ui('[data-post]')).to_have_count(1)
@@ -491,7 +494,7 @@ class PrototypeRegression(unittest.TestCase):
 
     def test_30_each_board_has_two_scenarios(self):
         posts = self.read(POSTS)
-        self.assertEqual(len({post['id'] for post in posts}), 14)
+        self.assertEqual(len({post['id'] for post in posts}), 18)
         for board in {post['board'] for post in posts}:
             self.ui(f'button[data-filter="{board}"]').click()
             expect(self.ui('[data-post]')).to_have_count(2)
@@ -502,13 +505,13 @@ class PrototypeRegression(unittest.TestCase):
         self.write(POSTS, original[:3] + [custom])
         self.page.reload()
         self.ui('#sample-add').click()
-        expect(self.ui('[data-post]')).to_have_count(15)
+        expect(self.ui('[data-post]')).to_have_count(19)
         self.assertIn(custom, self.read(POSTS))
         saved = self.read(POSTS)
         self.ui('#sample-add').click()
         self.assertEqual(self.read(POSTS), saved)
         self.page.reload()
-        expect(self.ui('[data-post]')).to_have_count(15)
+        expect(self.ui('[data-post]')).to_have_count(19)
 
     def test_32_sample_write_failure_can_retry(self):
         original = self.read(POSTS)[:3]
@@ -520,7 +523,7 @@ class PrototypeRegression(unittest.TestCase):
         self.assertEqual(self.read(POSTS), original)
         expect(self.ui('[data-post]')).to_have_count(3)
         self.ui('#sample-add').click()
-        expect(self.ui('[data-post]')).to_have_count(14)
+        expect(self.ui('[data-post]')).to_have_count(18)
 
     def test_33_user_markup_is_literal_text(self):
         title = '<b id="sample-markup">标题</b>'
@@ -541,7 +544,7 @@ class PrototypeRegression(unittest.TestCase):
 
     def test_35_whitespace_query_matches_all_samples(self):
         self.ui('#search').fill('   ')
-        expect(self.ui('[data-post]')).to_have_count(14)
+        expect(self.ui('[data-post]')).to_have_count(18)
         self.ui('#clear-search').click()
         expect(self.ui('#search')).to_have_value('')
 
@@ -550,8 +553,8 @@ class PrototypeRegression(unittest.TestCase):
         self.page.reload()
         expect(self.ui('[data-post]')).to_have_count(0)
         self.ui('#sample-add').click()
-        expect(self.ui('[data-post]')).to_have_count(14)
-        self.assertEqual(len(self.read(POSTS)), 14)
+        expect(self.ui('[data-post]')).to_have_count(18)
+        self.assertEqual(len(self.read(POSTS)), 18)
 
     def test_37_pointer_cancel_does_not_trigger_a_gesture_action(self):
         post = self.ui('[data-post="p1"] .post-main')
@@ -592,8 +595,8 @@ class PrototypeRegression(unittest.TestCase):
         self.ui('#moderator-entry').click()
         self.ui('[data-mod-view="categories"]').click()
         rows = self.ui('.manager-table tbody tr')
-        expect(rows).to_have_count(7)
-        self.assertEqual([row.locator('td').nth(2).inner_text() for row in rows.all()], ['2'] * 7)
+        expect(rows).to_have_count(9)
+        self.assertEqual([row.locator('td').nth(2).inner_text() for row in rows.all()], ['2'] * 9)
         self.ui('#mod-back').click()
         self.compose('场景数量回归', '计数应跟随所选分类。', '问答互助')
         self.ui('#compose-form button[type="submit"]').click()
@@ -747,16 +750,17 @@ class PrototypeRegression(unittest.TestCase):
         post_id = self.read(POSTS)[0]['id']
         self.ui('#account-switch').select_option('student-b')
         self.ui(f'[data-open="{post_id}"]').click()
+        original_points = self.read('campus-bbs-prototype-points')
         self.fail_write('campus-bbs-prototype-points')
         self.ui('#gift-amount').fill('5')
         self.ui('#gift-form button[type="submit"]').click()
         expect(self.ui('#gift-notice')).to_contain_text('未保存')
-        self.assertIsNone(self.read('campus-bbs-prototype-points'))
+        self.assertEqual(self.read('campus-bbs-prototype-points'), original_points)
         self.ui('#gift-form button[type="submit"]').click()
         points = self.read('campus-bbs-prototype-points')
-        self.assertEqual(points['balances'], {'student-a':25, 'student-b':15})
-        self.assertEqual(sum(item['delta'] for item in points['ledger']), 0)
-        self.assertEqual(len(points['ledger']), 2)
+        self.assertEqual(points['balances'], {'student-a':27, 'student-b':15})
+        self.assertEqual(sum(item['delta'] for item in points['ledger']), 2)
+        self.assertEqual(len(points['ledger']), 3)
         expect(self.ui('#point-balance')).to_contain_text('15')
         self.page.reload()
         self.ui(f'[data-open="{post_id}"]').click()
@@ -800,6 +804,86 @@ class PrototypeRegression(unittest.TestCase):
         second.locator('#reply-body').fill('同浏览器另一标签页的现场评论')
         second.locator('#reply-form button[type="submit"]').click()
         expect(self.ui('.reply').last).to_contain_text('另一标签页的现场评论')
+
+    def test_52_publish_reply_awards_and_goal_support_have_receipts(self):
+        self.compose('积分流水案例', '一次发帖、一次回复')
+        self.ui('#compose-form button[type="submit"]').click()
+        self.reply('回复应增加一分')
+        self.ui('#back').click()
+        self.ui('#points-entry').click()
+        expect(self.ui('.detail')).to_contain_text('当前 23 分')
+        self.ui('[data-support-goal="library-books"]').click()
+        expect(self.ui('.detail')).to_contain_text('已汇集 1 分')
+        expect(self.ui('.detail')).to_contain_text('当前 22 分')
+        points = self.read('campus-bbs-prototype-points')
+        self.assertEqual(len(points['ledger']), 3)
+        self.assertEqual(len(points['receipts']), 3)
+        self.page.reload()
+        self.ui('#points-entry').click()
+        expect(self.ui('.detail')).to_contain_text('当前 22 分')
+
+    def test_53_manager_mute_blocks_writes_but_preserves_read_and_appeal(self):
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="accounts"]').click()
+        self.ui('[data-account-reason="student-a"]').fill('重复骚扰')
+        self.ui('[data-account-mute="student-a"]').click()
+        expect(self.ui('[data-account-restore="student-a"]')).to_be_visible()
+        self.assertEqual(self.read('campus-bbs-prototype-account-controls')['history'][0]['reason'], '重复骚扰')
+        self.ui('#mod-back').click()
+        expect(self.ui('#new-post')).to_be_disabled()
+        expect(self.ui('.role-note')).to_contain_text('重复骚扰')
+        self.page.reload()
+        expect(self.ui('#new-post')).to_be_disabled()
+        self.ui('#new-post').evaluate('(button) => {button.disabled = false; button.click()}')
+        expect(self.ui('#compose-form')).to_have_count(0)
+        self.ui('[data-open="p1"]').click()
+        expect(self.ui('[data-react="up"]')).to_be_disabled()
+        expect(self.ui('#reply-button')).to_be_disabled()
+        expect(self.ui('#detail-report')).to_be_enabled()
+        self.ui('#detail-report').click()
+        expect(self.ui('#report-form')).to_be_visible()
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="accounts"]').click()
+        self.ui('[data-account-restore="student-a"]').click()
+        self.ui('#mod-back').click()
+        expect(self.ui('#new-post')).to_be_enabled()
+        self.assertEqual([item['action'] for item in self.read('campus-bbs-prototype-account-controls')['history']],
+                         ['muted', 'restored'])
+
+    def test_54_account_status_write_failure_and_corrupt_data_recover(self):
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="accounts"]').click()
+        self.ui('[data-account-reason="student-a"]').fill('原因')
+        self.fail_write('campus-bbs-prototype-account-controls')
+        self.ui('[data-account-mute="student-a"]').click()
+        expect(self.ui('#account-admin-notice')).to_contain_text('均未更改')
+        expect(self.ui('[data-account-mute="student-a"]')).to_be_visible()
+        self.assertIsNone(self.page.evaluate("localStorage.getItem('campus-bbs-prototype-account-controls')"))
+        self.page.evaluate("localStorage.setItem('campus-bbs-prototype-account-controls', '{broken')")
+        self.page.reload()
+        expect(self.ui('#new-post')).to_be_enabled()
+        self.ui('#moderator-entry').click()
+        self.ui('[data-mod-view="accounts"]').click()
+        expect(self.ui('[data-account-mute="student-a"]')).to_be_visible()
+
+    def test_55_top_ten_reserves_technology_life_and_literature_slots(self):
+        template = self.read(POSTS)[0]
+        now = self.page.evaluate('Date.now()')
+        ranked = []
+        for board, prefix, count in [('科技前沿', 'tech', 5), ('校园生活', 'life', 6),
+                                     ('文学艺术', 'literature', 5)]:
+            for index in range(count):
+                ranked.append({**template, 'id': f'{prefix}-{index}', 'board': board,
+                               'title': f'{board}讨论{index}', 'createdAt': now - 10_000,
+                               'replies': [{'author': '测试', 'body': '有效回复'}] * (count - index)})
+        self.write(POSTS, ranked)
+        self.page.reload()
+        self.ui('button[data-filter="十大讨论榜"]').click()
+        self.assertEqual(self.ui('[data-post]').evaluate_all('(items) => items.map(item => item.dataset.post)'),
+                         ['tech-0','tech-1','tech-2','life-0','life-1','life-2','life-3',
+                          'literature-0','literature-1','literature-2'])
+        self.assertEqual(self.ui('.rank-lane-title').all_inner_texts(),
+                         ['科技与学术 · 3', '校园生活 · 4', '文学与社群 · 3'])
 
 
 if __name__ == '__main__':

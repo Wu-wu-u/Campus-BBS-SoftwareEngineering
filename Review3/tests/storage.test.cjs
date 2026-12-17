@@ -42,10 +42,11 @@ function fixture(initial = {}, behavior = {}) {
 
 const postsKey = 'campus-bbs-prototype-posts';
 const reportsKey = 'campus-bbs-prototype-reports';
+const pointsKey = 'campus-bbs-prototype-points';
 
 test('D-001: legal JSON containing a null record restores valid independent samples', () => {
   const f = fixture({ [postsKey]: '[null]' });
-  assert.equal(f.run('posts.length'), 14);
+  assert.equal(f.run('posts.length'), 18);
   assert.equal(f.run('posts.every(isValidPost)'), true);
   assert.equal(f.run('posts[0] !== seed[0] && posts[0].replies[0] !== seed[0].replies[0]'), true);
 });
@@ -56,7 +57,7 @@ test('an intentionally empty list remains empty', () => {
 
 test('invalid JSON and blocked reads recover to usable samples', () => {
   assert.equal(fixture({ [postsKey]: '{' }).run('posts.every(isValidPost)'), true);
-  assert.equal(fixture({}, { read: () => true }).run('posts.length'), 14);
+  assert.equal(fixture({}, { read: () => true }).run('posts.length'), 18);
 });
 
 test('invalid nested replies, board names, and timestamps are rejected', () => {
@@ -77,7 +78,7 @@ test('text boundaries accept the limit and reject one extra character', () => {
 });
 
 test('oversized raw storage recovers before parsing', () => {
-  assert.equal(fixture({ [postsKey]: ' '.repeat(2_000_001) }).run('posts.length'), 14);
+  assert.equal(fixture({ [postsKey]: ' '.repeat(2_000_001) }).run('posts.length'), 18);
 });
 
 test('count and serialization size checks perform zero writes on failure', () => {
@@ -96,7 +97,7 @@ test('moderation preflight rejects either oversized list without partial writes'
 test('successful moderation persists both values', () => {
   const f = fixture();
   assert.equal(f.run('saveModerationState(copySeedPosts(), []).ok'), true);
-  assert.equal(JSON.parse(f.values.get(postsKey)).length, 14);
+  assert.equal(JSON.parse(f.values.get(postsKey)).length, 18);
   assert.deepEqual(JSON.parse(f.values.get(reportsKey)), []);
 });
 
@@ -151,9 +152,9 @@ test('unavailable, throwing, and repeating random sources still produce distinct
   }
 });
 
-test('expanded samples cover all seven boards and meet the record contract', () => {
+test('expanded samples cover all nine boards and meet the record contract', () => {
   const f = fixture();
-  assert.equal(f.run('posts.length'), 14);
+  assert.equal(f.run('posts.length'), 18);
   assert.equal(f.run('validBoards.every(board => posts.filter(p => p.board === board).length === 2)'), true);
   assert.equal(f.run('posts.every(isValidPost)'), true);
 });
@@ -162,8 +163,8 @@ test('duplicate stored post ids fall back before ambiguous DOM actions can rende
   const f = fixture();
   const post = JSON.parse(f.run('JSON.stringify(seed[0])'));
   const duplicate = fixture({ [postsKey]: JSON.stringify([post, post]) });
-  assert.equal(duplicate.run('posts.length'), 14);
-  assert.equal(duplicate.run('new Set(posts.map(p => p.id)).size'), 14);
+  assert.equal(duplicate.run('posts.length'), 18);
+  assert.equal(duplicate.run('new Set(posts.map(p => p.id)).size'), 18);
 });
 
 test('empty and oversized record identifiers are rejected', () => {
@@ -185,4 +186,13 @@ test('one demo account shares its anonymous number within a day and separates da
   assert.equal(f.run('anonymousNumberFor("student-a",day)'), f.run('first'));
   assert.notEqual(f.run('anonymousNumberFor("student-b",day)'), f.run('first'));
   assert.notEqual(f.run('anonymousNumberFor("student-a","2026-12-18")'), f.run('first'));
+});
+
+test('a failed second write restores post and point state together', () => {
+  const f = fixture({ [postsKey]: '[]' }, { write: (key) => key === pointsKey });
+  f.run('globalThis.coupled = saveContentAndPoints(copySeedPosts(), initialPoints())');
+  assert.equal(f.run('coupled.ok'), false);
+  assert.equal(f.run('coupled.rollbackVerified'), true);
+  assert.equal(f.values.get(postsKey), '[]');
+  assert.equal(f.values.has(pointsKey), false);
 });
