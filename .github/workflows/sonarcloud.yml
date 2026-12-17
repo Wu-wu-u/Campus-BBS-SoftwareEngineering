@@ -1,0 +1,47 @@
+# SonarQube Cloud (website) scan.
+#
+# Requires these repository secrets before this job can pass:
+#   SONAR_TOKEN       — project analysis token from sonarcloud.io
+#   SONAR_ORGANIZATION — the SonarQube Cloud organization key
+#   SONAR_PROJECT_KEY  — the project key (e.g. Wu-wu-u_Campus-BBS-SoftwareEngineering)
+#
+# Until the team authorizes this GitHub repo in SonarQube Cloud and adds the
+# secrets, this job fails with "must define sonar.projectKey" — that is the
+# expected signal that the website project has not been connected yet, not a
+# code defect. See Review3/sonarqube-analysis.md for the current Community
+# Build result and the exact pending setup steps.
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [main, review3, review2-system-design]
+    paths:
+      - 'assets/UI原型/**'
+      - 'Review3/sonar-project.properties'
+      - '.github/workflows/sonarcloud.yml'
+  pull_request:
+    paths:
+      - 'assets/UI原型/**'
+      - 'Review3/sonar-project.properties'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonarcloud:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >
+            -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+            -Dsonar.sources=assets/UI原型
+            -Dsonar.inclusions=**/*.html,**/*.js
