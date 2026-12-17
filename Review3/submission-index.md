@@ -1,30 +1,28 @@
 # Review 3 提交材料索引
 
-## 当前材料
+## 可交付材料
 
-| 材料 | 用途 |
+| 材料 | 内容与当前边界 |
 |---|---|
-| [原型源码](../assets/UI原型/index.html) | 可交互校园讨论区原型；使用者与管理者均为本地演示状态 |
-| [演示指南](demo-guide.md) | 本地启动、建议演示顺序、数据重置和能力边界 |
-| [工程设计](engineering-design.md) | 角色流程、功能规则、管理状态转换、写入失败和 B/S 接入边界 |
-| [场景样例目录](scenario-catalog.md) | 14 条校园样例、七类场景与新增验证说明 |
-| [需求追溯](requirements-traceability.md) | 临时原型需求—场景—测试映射；正式编号仍待团队确认 |
-| [测试计划与用例](test-plan-and-cases.md) | 复现步骤、用例编号和执行方式 |
-| [测试总结](test-summary.md) | 按独立轮次记录结果、环境、边界和未执行项 |
-| [浏览器验收](browser-regression.md) | 42 项可复跑用例，含场景样例、失败恢复、可访问性、触控和键盘 |
-| [性能与连续操作冒烟](performance-stability.md) | 当前 14 条样例版十分钟/791 轮结果、交互 p95、源码哈希及测试边界 |
-| [可复现数据层测试](tests/README.md) | Node.js 无额外依赖的 20 项单元/回归与执行说明；GitHub Actions 已配置 |
-| [缺陷记录](defect-log.md) | 缺陷严重度、复现、修复提交与回归结果 |
-| [SonarQube 分析记录](sonarqube-analysis.md) | 本机历史扫描数据与当前 SonarQube Cloud 网站待执行状态分开记录 |
-| [AI 使用说明](ai-usage.md) | AI 参与环节、人工核验和对话材料整理方式 |
-| [AI 对话摘要](ai-conversation-notes.md) | 关键决策摘要；不是原始逐字记录 |
-| [Review 3 演示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 20 页工程汇报，含使用者与管理者原型截图、人体工程学、草稿恢复、设计测试巧思及最新回归结果 |
+| [交互原型](../assets/UI原型/index.html) | 本地使用者与管理者演示；账号切换不构成真实认证 |
+| [演示指南](demo-guide.md) | 启动、主要路径、重置和本地状态说明 |
+| [原型展示截图](showcase-evidence.md) | 可复现的最终界面截图与对应真实交互脚本 |
+| [工程设计](engineering-design.md) | 功能规则、匿名、交互、失败恢复、服务端接入界限 |
+| [积分与数据库设计](points-and-database.md) / [SQL 草案](schema.sql) | 双类积分、事务、关系约束与迁移检查；尚未运行 PostgreSQL |
+| [Review 1/2 承诺与 Lab 核对](rubric-and-commitment-audit.md) | 逐项评估已演示、未实现及变更需求 |
+| [需求追溯](requirements-traceability.md) / [场景目录](scenario-catalog.md) | 原型行为与用例、14 条基础样例及扩展演示 |
+| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node 和 Playwright 用例；已验证基线三浏览器各 52/52、Node 30/30 |
+| [测试计划](test-plan-and-cases.md) / [测试总结](test-summary.md) / [缺陷记录](defect-log.md) | 判定标准、不同代码轮次的结果及修复证据 |
+| [性能与稳定性](performance-stability.md) | 早前代码版本的单浏览器连续操作；非新增功能的性能证明 |
+| [SonarQube 记录](sonarqube-analysis.md) | 本机历史扫描与未执行的 Cloud 网站扫描分开记录 |
+| [AI 使用说明](ai-usage.md) / [对话摘要](ai-conversation-notes.md) | AI 范围和核验；摘要不替代原始历史 |
+| [AI 对话历史提交说明](ai-transcript-submission.md) | 原始导出、阅读索引及脱敏口径；目前仍待平台导出 |
+| [Review 3 展示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 最终成果展示，交付前逐页核对截图与最新测试数据 |
 
-## 提交前团队确认
+## 提交前核对
 
-- 将临时原型需求编号映射到团队批准的需求编号。
-- 确认适用的安全评分组别。
-- 按用户要求，后续使用 SonarQube Cloud 网站。历史本机扫描已归档，最新人体工程学改版的网站扫描仍待浏览器连接恢复与项目访问。
-- 数据层 20/20、三浏览器 42/42 与十分钟连续操作证据已归档。若助教另有长稳时长或性能门槛，按指定条件复跑。
-- 确认课程是否要 AI 使用说明、整理摘要或完整原始对话导出；按 [AI 使用说明](ai-usage.md) 分开整理。
-- 按课程要求打包并由团队在 Review 前发送给助教归档。
+- Lab 原型、测试各项及 PPT 第 5、9、11、13 页的映射见[逐项审计](rubric-and-commitment-audit.md)。Lab 的 Group 2/3 分值合计存在 105/100 的模板矛盾，记录原样，不自定权重。
+- 真实登录、封禁、审计追溯、HTTP API、数据库事务与 Review 1/2 并发指标尚无运行证据。SQL 是设计草案，不能作为可运行系统提交。
+- 后续功能变化后，应以同一源码重跑相应浏览器和 Node 测试、更新截图及 SonarQube Cloud；历史扫描不能代表新代码。Cloud 项目和认证尚无可用结果。
+- 课程 PPT 第 13 页要求**完整 Git 仓库和历史、Markdown 文档、AI 使用说明及 AI 对话历史数据**。当前有说明和摘要，原始聊天记录尚需从平台导出并独立归档；不能把摘要写成原件。
+- Review 3 材料须按课程 PPT 第 5 页要求提前发送助教留档；本仓库尚无已发送证据。

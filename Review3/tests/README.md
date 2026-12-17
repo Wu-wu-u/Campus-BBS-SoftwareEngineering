@@ -3,12 +3,12 @@
 在仓库根目录使用 Node.js 24 或更新版本执行：
 
 ```powershell
-node --test Review3/tests/storage.test.cjs
+node --test Review3/tests/storage.test.cjs Review3/tests/culture.test.cjs
 ```
 
-无第三方依赖；20 项测试直接读取原型 HTML 中实际的内联脚本，在 Node.js 的隔离上下文中加载数据层。DOM 只提供初始化占位，localStorage 使用可注入读写故障的内存实现。源码中数据层边界消失时，测试会明确失败，防止空跑。
+无第三方依赖；最新共 30 项通过，其中存储层 22 项直接读取 HTML 内联脚本，互动模块 8 项加载原型实际使用的 culture.js。DOM 只提供初始化占位，localStorage 使用可注入读写故障的内存实现。源码中边界消失时测试会明确失败，防止空跑。
 
-覆盖损坏记录回退、合法空状态、读取异常、嵌套结构与字段长度边界、超大存储、零写入预检、双键写入失败与回滚不确定性、文本转义，以及匿名编号碰撞修复与迁移幂等性。
+覆盖损坏记录回退、合法空状态、读取异常、结构与大小边界、零写入预检、双键失败回滚、文本转义、匿名编号迁移和同日共号、内容与积分双键失败恢复；互动模块覆盖投票改票、互斥赞踩、赠分守恒与幂等、固定奖励去重及社区目标私密进度。
 
 这是数据层单元/回归证据；真实浏览器存储配额、DOM 事件、布局和手势仍需浏览器测试。当前不报告源码覆盖率；测试桩无法证明真实服务端安全或跨标签页事务。
 
@@ -22,7 +22,7 @@ python -m playwright install chromium
 python Review3/tests/browser_regression.py -v
 ```
 
-脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。42 项浏览器测试及 Node.js 检查均已接入同一 GitHub Actions 工作流。新增用例检查指针取消与滚动误触、举报驳回写入失败、分类帖子计数、可访问名称和表单标签/反馈。默认使用 Playwright 自带的 Chromium。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
+脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。当前脚本有 55 项浏览器用例；新增 53–55 需在三浏览器完整复跑后才能写最终结果。默认使用 Playwright 自带的 Chromium；代码变更后需确认 GitHub Actions 的实际远端结果，不将本地成功视为 CI 成功。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
 
 ```powershell
 $env:REVIEW3_BROWSER = 'edge'
@@ -40,4 +40,4 @@ Remove-Item Env:REVIEW3_BROWSER
 python Review3/tests/browser_soak.py --seconds 600 --output "$env:TEMP/review3-soak-600.json"
 ```
 
-脚本逐项等候操作后的界面状态，并检查五类操作都完成相同数量的采样，结束时页面帖子数和持久化帖子数均为 14，收藏为 0。最终状态、未捕获异常或计时目标任一未满足时，命令返回非零。结果 JSON 包含源码哈希及各项实测数据。
+脚本逐项等候操作后的界面状态，并检查五类操作都完成相同数量的采样。历史报告对应 14 条样例；新版默认 18 条，脚本的最终计数需同步更新并复跑，不能沿用旧报告。最终状态、未捕获异常或计时目标任一未满足时，命令返回非零。结果 JSON 包含源码哈希及各项实测数据。

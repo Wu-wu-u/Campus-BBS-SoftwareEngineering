@@ -1,6 +1,6 @@
 # SonarQube 静态分析记录
 
-后续检测按用户要求使用 SonarQube Cloud 网站，扫描配置默认地址为 `https://sonarcloud.io`，组织和项目键可由 `SONAR_ORGANIZATION`、`SONAR_PROJECT_KEY` 提供。本机 Sonar 服务已停止。当前没有 Cloud 项目授权或扫描结果；下方全部是此前本机扫描的历史证据，不能作为当前网站检测结果。
+后续检测按用户要求使用 [SonarQube Cloud 网站](https://sonarcloud.io)。当前扫描配置以该网站为目标，必须从已授权项目提供 `SONAR_TOKEN`、`SONAR_ORGANIZATION`、`SONAR_PROJECT_KEY`；缺少任一项时脚本明确停止，不产生扫描结论。本机 Sonar 服务已停止。当前没有 Cloud 项目授权或扫描结果；下方全部是此前本机扫描的历史证据，不能作为当前网站检测结果。
 
 ## 实际执行结果
 
@@ -34,14 +34,15 @@
 
 ## 复跑
 
-扫描配置：[sonar-project.properties](sonar-project.properties)。在仓库根目录执行：
+扫描配置：[sonar-project.properties](sonar-project.properties)。当前配置覆盖原型 HTML 与独立 `culture.js`，不会扫描图片和导出文件；旧本机结果只覆盖当时的 `index.html`。先在网站授权此 GitHub 仓库并取得实际组织键、项目键及项目分析令牌。在仓库根目录的终端会话中设置三个环境变量后执行：
 
 ```powershell
-# 在环境中设置 SONAR_TOKEN；不要把值写进脚本或提交到仓库。
+# 在当前终端环境中设置 SONAR_TOKEN、SONAR_ORGANIZATION、SONAR_PROJECT_KEY。
+# 不要把真实值写进脚本、截图、提交或共享的命令历史。
 powershell -File Review3/run-sonar.ps1
 ```
 
-脚本固定 `@sonar/scan@5.1.0`，逐项传入配置参数。新版 NPM 扫描器不读取旧的 `project.settings` 参数，因此已移除原文档中不适用的调用方式。可通过 `SONAR_HOST_URL` 环境变量覆盖服务器地址。扫描会等待 Quality Gate，失败时返回非零结果。
+脚本固定 `@sonar/scan@5.1.0`，逐项传入配置参数。新版 NPM 扫描器不读取旧的 `project.settings` 参数，因此已移除原文档中不适用的调用方式。Cloud 结果应记录公开项目 URL、扫描对应提交 SHA、分析范围、Quality Gate 明确条件及问题清单；修复后在相同网站复扫。网站未返回结果前不以历史本机门禁代替。
 
 本次本地工具、服务器数据库、原始日志及加密凭据均位于仓库外 `.workenv/sonar`；服务仅绑定 `127.0.0.1`。扫描使用临时项目令牌，执行结束后已撤销。原始日志含机器路径，因此提交的是去除机器身份信息的结构化证据。SonarQube Cloud 是另一种部署选择；本报告实际结果来自上述本机实例。
 
