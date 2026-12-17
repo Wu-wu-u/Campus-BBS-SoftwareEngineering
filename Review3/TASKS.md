@@ -22,5 +22,6 @@
 | T-18 | 界面徽章（置顶 / 精华）与响应式头部 | 完成 | T-17 | index.html CSS |
 | T-19 | 演示控制台（业务旅程入口 / 状态说明 / 干净数据恢复） | 已实现；Chromium 用例 61 通过 | T-01…T-18 | index.html + browser_regression.py |
 | T-20 | 帖子与回复时间显示（本地化文本 + machine-readable time） | 已实现；Chromium 用例 62 通过 | T-01 | index.html + browser_regression.py |
+| T-21 | 无管理员权限的质量工具试跑（Semgrep / ESLint / CodeQL / Qodana / Snyk） | Semgrep/ESLint 已通过；其余阻塞已记录 | T-10 | quality-results + screenshots/quality |
 
 状态取值：完成 / 部分（注明阻塞）/ 待办。

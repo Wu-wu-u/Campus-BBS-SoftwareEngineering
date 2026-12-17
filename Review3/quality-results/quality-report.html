@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Campus BBS · 质量工具试跑</title>
+<style>
+body{font-family:"Microsoft YaHei",sans-serif;background:#f5f7fb;color:#203040;margin:0;padding:40px}
+main{max-width:980px;margin:auto;background:#fff;border:1px solid #dce3ec;border-radius:18px;padding:34px;box-shadow:0 8px 30px #183b5d12}
+h1{margin:0 0 8px;color:#183b5d}.sub{color:#64748b;margin-bottom:28px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:15px;border-bottom:1px solid #e8edf3}th{background:#eef4f9;color:#183b5d}
+.ok{color:#16734a;font-weight:700}.partial{color:#9a6200;font-weight:700}.blocked{color:#a13b3b;font-weight:700}
+.note{margin-top:26px;padding:16px 18px;background:#f0f6fa;border-left:4px solid #397a9b;line-height:1.7}
+</style>
+<main>
+<h1>Campus BBS · 本地质量工具试跑</h1>
+<div class="sub">review3 · 2026-12-18 · 结果截图</div>
+<table><thead><tr><th>工具</th><th>状态</th><th>实测结果</th></tr></thead><tbody>
+<tr><td>Semgrep OSS 1.189.0</td><td class="ok">通过</td><td>47 个 Git 跟踪文件 · 91 条规则 · 0 findings</td></tr>
+<tr><td>ESLint</td><td class="ok">通过</td><td>culture.js · 0 errors · 0 warnings</td></tr>
+<tr><td>CodeQL CLI</td><td class="blocked">未完成</td><td>Windows CLI 下载长时间无响应</td></tr>
+<tr><td>本地 SonarQube Community</td><td class="partial">历史证据</td><td>已有历史 PASS；本机当前未发现可直接运行服务</td></tr>
+<tr><td>Qodana</td><td class="blocked">未完成</td><td>无 Docker；npm CLI 包不可用</td></tr>
+<tr><td>Snyk</td><td class="blocked">未完成</td><td>npx 下载长时间无响应，未产生扫描结果</td></tr>
+</tbody></table>
+<div class="note"><strong>可复跑结论：</strong>当前无需仓库管理员即可稳定复跑的是 Semgrep OSS + ESLint。两者补充代码安全和 JavaScript 质量证据，但不冒充 SonarQube Quality Gate。</div>
+</main>
+</html>

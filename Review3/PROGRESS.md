@@ -11,6 +11,7 @@
 - 演示：新增“演示控制台”入口，提供普通学生 / 举报治理 / 账号治理 / 异常恢复四条可点击旅程、当前状态说明与一键恢复干净本机演示数据；明确 localStorage 仅为原型持久化替代。
 - 时间显示：帖子和回复均展示本地化时间，并使用机器可读的 `<time datetime>`；旧种子回复在生成时补齐演示时间。
 - 回归：新增浏览器用例 61–62，覆盖演示控制台导航、恢复数据和帖子/回复时间；数据层 30/30 通过，Chromium 62/62 通过。
+- 质量工具试跑：Semgrep OSS 1.189.0 扫描 47 个 Git 跟踪文件 / 91 条规则 / 0 findings；ESLint 对 `culture.js` 为 0 errors / 0 warnings。CodeQL 因 Windows CLI 下载无响应未完成；Qodana 缺 Docker；Snyk CLI 下载未完成。原始 JSON、汇总报告和截图见 `quality-results/` 与 `screenshots/quality/`。
 - 远端：提交 `13ada2e` 已推送并与 `origin/review3` 对齐；GitHub Actions Prototype checks 通过，SonarQube Cloud 失败于缺少 `sonar.projectKey` / `sonar.organization`，需团队补充仓库变量后重跑。
 
 ## 阻塞
