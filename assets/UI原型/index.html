@@ -781,6 +781,36 @@
         gap: 12px;
         margin: 2px 0 12px;
       }
+      .sort-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .sort-label {
+        color: #69717c;
+        font-size: 12px;
+      }
+      .load-more {
+        display: block;
+        width: calc(100% - 28px);
+        margin: 12px 14px 16px;
+        padding: 10px 14px;
+        min-height: 44px;
+        border: 1px dashed var(--line);
+        border-radius: 4px;
+        background: #f7f9fc;
+        color: #2f5fa8;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .load-more:hover {
+        border-color: #315fa8;
+      }
+      .edited-tag {
+        color: #8a939e;
+        font-size: 12px;
+      }
       .page-title {
         margin: 0;
         color: #22252a;
@@ -1609,6 +1639,8 @@
         );
       let filter = "全部",
         query = "",
+        sort = "最新",
+        feedLimit = 20,
         usedAnonymousNumbers = new Set(),
         returnFocus = "",
         returnView = "home",
@@ -2000,10 +2032,13 @@
         const minutes = Math.max(1, Math.ceil(waitMs / 60_000));
         return `操作较频繁，请约 ${minutes} 分钟后再试。`;
       }
+      function effectiveReplies(post) {
+        return post.replies.filter((reply) => !reply.deleted).length;
+      }
       function visiblePosts() {
         const terms = searchTerms();
         const source = filter === "十大讨论榜" ? topTenPosts() : posts;
-        return source.filter(
+        const list = source.filter(
           (p) =>
             !p.hidden &&
             (filter === "全部" ||
@@ -2020,6 +2055,15 @@
                   [reply.body, reply.anonymous ? anonymousLabel(reply) : reply.author]),
               ].some((value) => value.toLocaleLowerCase().includes(term))),
         );
+        if (filter !== "十大讨论榜") {
+          list.sort((a, b) => sort === "最热"
+            ? (effectiveReplies(b) - effectiveReplies(a)) ||
+              (b.createdAt - a.createdAt) ||
+              b.id.localeCompare(a.id, "en", { numeric: true })
+            : (b.createdAt - a.createdAt) ||
+              b.id.localeCompare(a.id, "en", { numeric: true }));
+        }
+        return list;
       }
       // A balanced seven-day chart: reserve domain slots, then fill any vacancy by the same exact ranking.
       const rankLanes = [
@@ -2057,7 +2101,7 @@
             <button class="nav-item" type="button" id="points-entry">我的积分</button>
           </nav>
           <section class="feed-column">
-            <div class="feed-heading"><h1 class="page-title">${heading}</h1><button class="primary" id="new-post" type="button" ${isMuted() ? "disabled" : ""}>发帖</button></div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}
+            <div class="feed-heading"><h1 class="page-title">${heading}</h1><div class="sort-group" role="group" aria-label="帖子排序"><span class="sort-label">排序</span>${["最新","最热"].map((option) => `<button class="tab" type="button" data-sort="${option}" aria-pressed="${sort === option}">${option}</button>`).join("")}</div><button class="primary" id="new-post" type="button" ${isMuted() ? "disabled" : ""}>发帖</button></div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}
             <div class="feed-panel">
               <div class="search-row"><div class="search-wrap"><label for="search">搜索</label><input id="search" class="search" type="search" maxlength="${limits.searchChars}" value="${safe(query)}" placeholder="输入关键词" aria-label="搜索帖子" aria-describedby="search-hint"><span class="sr-only" id="search-hint">最多 ${limits.searchChars} 个字符，停止输入后自动检索</span></div><button class="quiet" id="clear-search" type="button" ${query ? "" : "disabled"}>清除</button></div>
               <nav class="tabs" aria-label="讨论分类">${categories.map((category) => `<button class="tab" type="button" aria-pressed="${filter === category}" data-filter="${safe(category)}">${safe(category)}</button>`).join("")}</nav>
@@ -2077,6 +2121,7 @@
         let composing = false;
         function scheduleSearch() {
           query = search.value.slice(0, limits.searchChars);
+          feedLimit = 20;
           clearTimeout(searchTimer);
           searchTimer = setTimeout(() => {
             if (!document.contains(search)) return;
@@ -2105,10 +2150,19 @@
         document.querySelectorAll("[data-filter]").forEach((button) =>
           button.addEventListener("click", () => {
             filter = button.dataset.filter;
+            feedLimit = 20;
             showHome("[data-filter='" + CSS.escape(filter) + "']");
             document
               .querySelector("[data-filter='" + CSS.escape(filter) + "']")
               ?.focus();
+          }),
+        );
+        document.querySelectorAll("[data-sort]").forEach((button) =>
+          button.addEventListener("click", () => {
+            sort = button.dataset.sort;
+            feedLimit = 20;
+            showHome("[data-sort='" + CSS.escape(sort) + "']");
+            document.querySelector("[data-sort='" + CSS.escape(sort) + "']")?.focus();
           }),
         );
         document
@@ -2145,19 +2199,28 @@
       }
       function renderFeedResults() {
         const visible = visiblePosts();
+        const isRank = filter === "十大讨论榜";
         const emptyMessage = query.trim()
           ? "没有找到相关帖子。"
           : filter === "我的收藏" ? "没有可显示的收藏帖子。" : "这里还没有讨论。";
         const results = app.querySelector("#feed-results");
+        const shown = isRank ? visible : visible.slice(0, feedLimit);
+        const remaining = isRank ? 0 : Math.max(0, visible.length - shown.length);
         const rankContent = rankLanes.map((lane) => {
           const group = visible.filter((post) => rankLane(post) === lane);
           return group.length ? `<section class="rank-lane" aria-label="${lane.name}"><h2 class="rank-lane-title">${lane.name} · ${group.length}</h2>${group.map(renderPost).join("")}</section>` : "";
         }).join("");
         results.innerHTML = `<div class="feed-count" role="status">${visible.length} 条讨论</div>
-          ${filter === "十大讨论榜" ? '<p class="rank-rule">近 7×24 小时：科技与学术 3 席、校园生活 4 席、文学与社群 3 席；空位按全榜补齐。同领域按有效回复数、发布时间、帖子编号依次排序。</p>' : ""}
-          ${visible.length ? (filter === "十大讨论榜" ? rankContent : visible.map(renderPost).join("")) : `<div class="empty">${emptyMessage}</div>`}`;
+          ${isRank ? '<p class="rank-rule">近 7×24 小时：科技与学术 3 席、校园生活 4 席、文学与社群 3 席；空位按全榜补齐。同领域按有效回复数、发布时间、帖子编号依次排序。</p>' : ""}
+          ${visible.length ? (isRank ? rankContent : shown.map(renderPost).join("")) : `<div class="empty">${emptyMessage}</div>`}
+          ${remaining > 0 ? `<button class="quiet load-more" id="load-more" type="button">加载更多（还有 ${remaining} 条）</button>` : ""}`;
         app.querySelector("#clear-search").disabled = !query;
         results.querySelectorAll("[data-post]").forEach(bindPostGestures);
+        results.querySelector("#load-more")?.addEventListener("click", () => {
+          feedLimit += 20;
+          renderFeedResults();
+          document.querySelector("#load-more")?.focus();
+        });
       }
       function renderPost(p) {
         const favored = favorites.includes(p.id);
@@ -2165,7 +2228,7 @@
         const terms = searchTerms();
         return `<article class="post" data-post="${safe(p.id)}">
           <div class="post-head"><div class="post-main" tabindex="0" role="link" aria-label="打开帖子：${safe(p.title)}">
-            <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${highlightText(p.board, terms)}</span></div>
+            <div class="post-byline"><span class="post-author">${safe(author)}</span><span aria-hidden="true">·</span><span class="post-category">${highlightText(p.board, terms)}</span>${p.updatedAt ? '<span class="edited-tag"> · 已编辑</span>' : ""}</div>
             <h3>${highlightText(p.title, terms)}</h3><p>${highlightText(p.body, terms)}</p>
           </div></div>
           <div class="post-actions">
@@ -2324,7 +2387,7 @@
           returnFocus = id;
           returnView = "home";
         }
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span></div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}${kindMarkup}<div class="body">${safe(p.body)}</div>${editPostMarkup}${reactionMarkup}${pollMarkup}${giftMarkup}<div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${isMuted() ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map((reply, index) => renderReply(reply, index)).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">讨论楼不设单帖回复数量或速度上限。演示账号持续高频或重复提交时暂缓写入；真实系统需服务端按账号、来源和接口防刷。</p><form id="reply-form" hidden><p class="hint" id="reply-quote-context">默认引用主楼</p><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span>${p.updatedAt ? " · 已编辑" : ""}</div>${isMuted() ? `<p class="role-note" role="status">${safe(muteMessage())}</p>` : ""}${kindMarkup}<div class="body">${safe(p.body)}</div>${editPostMarkup}${reactionMarkup}${pollMarkup}${giftMarkup}<div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${isMuted() ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map((reply, index) => renderReply(reply, index)).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">讨论楼不设单帖回复数量或速度上限。演示账号持续高频或重复提交时暂缓写入；真实系统需服务端按账号、来源和接口防刷。</p><form id="reply-form" hidden><p class="hint" id="reply-quote-context">默认引用主楼</p><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
         app.querySelector("#item-status")?.addEventListener("click", () => {
           if (!requireWritable()) return;
           if (p.accountId !== currentAccount) return;

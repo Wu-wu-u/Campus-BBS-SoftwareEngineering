@@ -436,7 +436,10 @@ class PrototypeRegression(unittest.TestCase):
                  for index in range(500)]
         self.write(POSTS, posts)
         self.page.reload()
-        expect(self.ui('[data-post]')).to_have_count(500)
+        expect(self.ui('[data-post]')).to_have_count(20)
+        expect(self.ui('#load-more')).to_be_visible()
+        self.ui('#load-more').click()
+        expect(self.ui('[data-post]')).to_have_count(40)
         self.ui('#search').fill('容量样例 499')
         expect(self.ui('[data-post]')).to_have_count(1)
         self.ui('#new-post').click()
@@ -893,6 +896,39 @@ class PrototypeRegression(unittest.TestCase):
         # Clearing the query removes the temporary highlight wrappers.
         self.ui('#search').fill('')
         expect(self.ui('mark')).to_have_count(0)
+
+    def test_57_sort_orders_feed_by_reply_count_and_recency(self):
+        template = self.read(POSTS)[0]
+        now = self.page.evaluate('Date.now()')
+        posts = [
+            {**template, 'id': 'sort-a', 'title': '最新但零回复', 'createdAt': now - 1_000, 'replies': []},
+            {**template, 'id': 'sort-b', 'title': '较早但多回复', 'createdAt': now - 20_000,
+             'replies': [{'author': '测试', 'body': '有效回复'}] * 3},
+            {**template, 'id': 'sort-c', 'title': '中间时间', 'createdAt': now - 10_000, 'replies': []},
+        ]
+        self.write(POSTS, posts)
+        self.page.reload()
+        ids = self.ui('[data-post]').evaluate_all('(items) => items.map(i => i.dataset.post)')
+        self.assertEqual(ids, ['sort-a', 'sort-c', 'sort-b'])
+        self.ui('[data-sort="最热"]').click()
+        ids = self.ui('[data-post]').evaluate_all('(items) => items.map(i => i.dataset.post)')
+        self.assertEqual(ids, ['sort-b', 'sort-a', 'sort-c'])
+        self.ui('[data-sort="最新"]').click()
+        ids = self.ui('[data-post]').evaluate_all('(items) => items.map(i => i.dataset.post)')
+        self.assertEqual(ids, ['sort-a', 'sort-c', 'sort-b'])
+
+    def test_58_edited_post_shows_edited_marker_in_feed_and_detail(self):
+        self.compose('原始标题', '原始正文')
+        self.ui('#compose-form button[type="submit"]').click()
+        post_id = self.read(POSTS)[0]['id']
+        # Submitting the compose form already lands on the new post's detail page.
+        self.ui('#edit-post-button').click()
+        self.ui('#edit-post-title').fill('更新后的标题')
+        self.ui('#edit-post-body').fill('更新后的正文')
+        self.ui('#edit-post-form button[type="submit"]').click()
+        expect(self.ui('.detail .meta')).to_contain_text('已编辑')
+        self.ui('#back').click()
+        expect(self.ui(f'[data-post="{post_id}"] .post-byline')).to_contain_text('已编辑')
 
 
 if __name__ == '__main__':
