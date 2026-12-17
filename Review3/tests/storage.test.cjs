@@ -33,7 +33,8 @@ function fixture(initial = {}, behavior = {}) {
     },
     removeItem(key) { values.delete(key); },
   };
-  const context = vm.createContext({ crypto: behavior.crypto, localStorage: storage, document: { querySelector: () => ({}) } });
+  const context = vm.createContext({ crypto: behavior.crypto, localStorage: storage,
+    document: { querySelector: () => ({ addEventListener() {} }) } });
   vm.runInContext(source, context, { timeout: 1000 });
   return { values, writes, run: (code) => vm.runInContext(code, context, { timeout: 1000 }) };
 }
@@ -174,4 +175,13 @@ test('empty and oversized record identifiers are rejected', () => {
 test('duplicate report ids recover to an empty report queue', () => {
   const record = { id:'r1', postId:'p1', reason:'test', status:'pending' };
   assert.equal(fixture({ [reportsKey]: JSON.stringify([record, record]) }).run('reports.length'), 0);
+});
+
+test('one demo account shares its anonymous number within a day and separates days', () => {
+  const f = fixture();
+  f.run('posts=[]; usedAnonymousNumbers.clear(); globalThis.day="2026-12-17"');
+  f.run('globalThis.first=anonymousNumberFor("student-a",day); posts.push({...seed[0],accountId:"student-a",anonymous:true,anonymousDay:day,anonymousNumber:first})');
+  assert.equal(f.run('anonymousNumberFor("student-a",day)'), f.run('first'));
+  assert.notEqual(f.run('anonymousNumberFor("student-b",day)'), f.run('first'));
+  assert.notEqual(f.run('anonymousNumberFor("student-a","2026-12-18")'), f.run('first'));
 });

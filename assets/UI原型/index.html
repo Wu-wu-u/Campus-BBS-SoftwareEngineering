@@ -655,6 +655,9 @@
       .top-note {
         font-size: 12px;
       }
+      .account-picker { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; white-space: nowrap; }
+      .account-picker select { min-height: 36px; padding: 3px 6px; border: 1px solid #cbd5df; border-radius: 4px; background: #fff; color: #202124; font: inherit; }
+      @media (max-width: 680px) { .account-picker { font-size: 0; } .account-picker select { font-size: 12px; max-width: 92px; } }
       .top-link {
         padding: 6px 11px;
         border-radius: 4px;
@@ -1246,7 +1249,7 @@
       <div class="brand">校园社区</div>
       <div class="top-tools">
         <span class="top-note">本地演示</span
-        ><button class="top-link" id="moderator-entry" type="button">
+        ><label class="account-picker">账号 <select id="account-switch" aria-label="演示账号"><option value="student-a">同学 A</option><option value="student-b">同学 B</option></select></label><button class="top-link" id="moderator-entry" type="button">
           管理者账号
         </button>
       </div>
@@ -1438,7 +1441,18 @@
         posts: "campus-bbs-prototype-posts",
         favorites: "campus-bbs-prototype-favorites",
         reports: "campus-bbs-prototype-reports",
+        account: "campus-bbs-prototype-account",
       };
+      const accountNames = { "student-a": "同学 A", "student-b": "同学 B" };
+      function loadAccount() {
+        try {
+          const value = localStorage.getItem(keys.account);
+          if (Object.hasOwn(accountNames, value)) return value;
+        } catch { /* Browser storage may be unavailable. */ }
+        return "student-a";
+      }
+      let currentAccount = loadAccount();
+      document.querySelector("#account-switch").value = currentAccount;
       // These client-side limits protect this demo from accidental flooding; they are not server security controls.
       const limits = {
         searchChars: 80,
@@ -1508,9 +1522,18 @@
       // Keep unfinished text in memory for navigation, without persisting private drafts.
       let composeDraft = null;
       const replyDrafts = new Map();
+      document.querySelector("#account-switch").addEventListener("change", (event) => {
+        const next = event.target.value;
+        if (!Object.hasOwn(accountNames, next)) return;
+        currentAccount = next;
+        try { localStorage.setItem(keys.account, next); }
+        catch { toastMessage("账号切换仅在本页有效；浏览器存储不可用。"); }
+        showHome();
+      });
       function copySeedPosts() {
-        return seed.map((p) => ({
+        return seed.map((p, index) => ({
           ...p,
+          createdAt: Date.now() - (index + 1) * 60 * 60 * 1000,
           replies: p.replies.map((r) => ({ ...r })),
         }));
       }
@@ -1536,20 +1559,49 @@
       function anonymousLabel(record) {
         return `匿名 #${record.anonymousNumber}`;
       }
-      // Assign each anonymous post/reply its own stable public label; never reuse it as a person-wide ID.
+      function localDay(timestamp = Date.now()) {
+        const date = new Date(timestamp);
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+      }
+      function anonymousOwner(record, fallback) {
+        return Object.hasOwn(accountNames, record.accountId) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(record.anonymousDay || "")
+          ? `${record.accountId}|${record.anonymousDay}` : fallback;
+      }
+      function anonymousNumberFor(accountId, day) {
+        const existing = posts.flatMap((post) => [post, ...post.replies]).find(
+          (record) => record.anonymous && record.accountId === accountId &&
+            record.anonymousDay === day && validAnonymousNumber(record.anonymousNumber),
+        );
+        return existing ? existing.anonymousNumber : newAnonymousNumber();
+      }
+      function releaseAnonymousNumber(number) {
+        if (!posts.some((post) => [post, ...post.replies].some(
+          (record) => record.anonymous && record.anonymousNumber === number,
+        ))) usedAnonymousNumbers.delete(number);
+      }
+      // A demo account shares one display label on a local calendar day; legacy samples have no known owner.
       function migrateAnonymousNumbers() {
         let changed = false;
         usedAnonymousNumbers.clear();
+        const ownerNumbers = new Map();
+        const numberOwners = new Map();
+        let legacyIndex = 0;
         for (const post of posts) {
           for (const record of [post, ...post.replies]) {
             if (!record.anonymous) continue;
-            if (
-              !validAnonymousNumber(record.anonymousNumber) ||
-              usedAnonymousNumbers.has(record.anonymousNumber)
-            ) {
+            const owner = anonymousOwner(record, `legacy-${legacyIndex++}`);
+            if (ownerNumbers.has(owner)) {
+              if (record.anonymousNumber !== ownerNumbers.get(owner)) changed = true;
+              record.anonymousNumber = ownerNumbers.get(owner);
+            } else if (!validAnonymousNumber(record.anonymousNumber) ||
+              numberOwners.has(record.anonymousNumber)) {
               record.anonymousNumber = newAnonymousNumber();
               changed = true;
-            } else usedAnonymousNumbers.add(record.anonymousNumber);
+            }
+            ownerNumbers.set(owner, record.anonymousNumber);
+            numberOwners.set(record.anonymousNumber, owner);
+            usedAnonymousNumbers.add(record.anonymousNumber);
           }
         }
         if (changed) save(keys.posts, posts);
@@ -1566,6 +1618,8 @@
           (r.anonymous === undefined || typeof r.anonymous === "boolean") &&
           (r.anonymousNumber === undefined ||
             validAnonymousNumber(r.anonymousNumber)) &&
+          (r.accountId === undefined || Object.hasOwn(accountNames, r.accountId)) &&
+          (r.anonymousDay === undefined || /^\d{4}-\d{2}-\d{2}$/.test(r.anonymousDay)) &&
           (r.quote === undefined ||
             (typeof r.quote === "string" && r.quote.length <= 300)) &&
           (r.createdAt === undefined ||
@@ -1593,6 +1647,8 @@
           typeof p.anonymous === "boolean" &&
           (p.anonymousNumber === undefined ||
             validAnonymousNumber(p.anonymousNumber)) &&
+          (p.accountId === undefined || Object.hasOwn(accountNames, p.accountId)) &&
+          (p.anonymousDay === undefined || /^\d{4}-\d{2}-\d{2}$/.test(p.anonymousDay)) &&
           Array.isArray(p.replies) &&
           p.replies.length <= limits.repliesPerPost &&
           p.replies.every(isValidReply) &&
@@ -1749,28 +1805,42 @@
         return `操作较频繁，请约 ${minutes} 分钟后再试。`;
       }
       function visiblePosts() {
-        const needle = query.trim().toLocaleLowerCase();
-        return posts.filter(
+        const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+        const source = filter === "十大讨论榜" ? topTenPosts() : posts;
+        return source.filter(
           (p) =>
             !p.hidden &&
             (filter === "全部" ||
+              filter === "十大讨论榜" ||
               (filter === "我的收藏"
                 ? favorites.includes(p.id)
                 : p.board === filter)) &&
-            (!needle ||
-              [
+            terms.every((term) => [
                 p.title,
                 p.body,
                 p.board,
                 p.anonymous ? anonymousLabel(p) : p.author,
-              ].some((v) => v.toLocaleLowerCase().includes(needle))),
+                ...p.replies.filter((reply) => !reply.deleted).flatMap((reply) =>
+                  [reply.body, reply.anonymous ? anonymousLabel(reply) : reply.author]),
+              ].some((value) => value.toLocaleLowerCase().includes(term))),
         );
+      }
+      // UC09: a rolling seven-day window, then valid reply count, publish time and ID descending.
+      function topTenPosts(now = Date.now()) {
+        const windowMs = 7 * 24 * 60 * 60 * 1000;
+        return posts.filter((post) => !post.hidden && Number.isFinite(post.createdAt) &&
+          post.createdAt <= now && now - post.createdAt < windowMs)
+          .sort((a, b) =>
+            (b.replies.filter((reply) => !reply.deleted).length - a.replies.filter((reply) => !reply.deleted).length) ||
+            (b.createdAt - a.createdAt) || b.id.localeCompare(a.id))
+          .slice(0, 10);
       }
       function showHome(focusSelector = "") {
         const heading = filter === "全部" ? "讨论广场" : safe(filter);
         app.innerHTML = `<div class="layout">
           <nav class="left-nav" aria-label="社区导航">
             <button class="nav-item" type="button" data-filter="全部" aria-current="${filter === "全部" ? "page" : "false"}">讨论广场</button>
+            <button class="nav-item" type="button" data-filter="十大讨论榜" aria-current="${filter === "十大讨论榜" ? "page" : "false"}">十大讨论榜</button>
             <button class="nav-item" type="button" data-filter="我的收藏" aria-current="${filter === "我的收藏" ? "page" : "false"}">我的收藏 <span class="nav-count">${favorites.length}</span></button>
           </nav>
           <section class="feed-column">
@@ -1783,7 +1853,7 @@
           </section>
           <aside class="right-rail" aria-label="社区信息">
             <section class="rail-section"><h2>社区公约</h2><ul><li>尊重不同观点，友善交流。</li><li>不要公开他人的联系方式或身份信息。</li><li>遇到问题可提交举报。</li></ul></section>
-            <section class="rail-section"><h2>演示说明</h2><button class="quiet" type="button" id="sample-add">补充校园示例</button><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名编号按每条内容生成，不用于关联同一个人；它只改变页面显示，不提供真实匿名保护。请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
+            <section class="rail-section"><h2>演示说明</h2><button class="quiet" type="button" id="sample-add">补充校园示例</button><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名编号按演示账号与本地自然日分配，同一账号当天的匿名帖与匿名回复同号；它会关联当天内容，不提供真实匿名保护。请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
           </aside>
         </div><p class="foot">演示内容为样例，不代表真实校园信息。</p>`;
         document
@@ -2024,7 +2094,7 @@
           returnFocus = id;
           returnView = "home";
         }
-        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span></div><div class="body">${safe(p.body)}</div><div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${threadFull ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map(renderReply).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">单帖 ${limits.windowMs / 60000} 分钟内最多 ${limits.repliesPerPostWindow} 条回复；累计最多 ${limits.repliesPerPost} 条。</p><form id="reply-form" hidden><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">显示为单条回复的随机编号；不代表真实匿名保护。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回讨论广场</button><article class="card detail"><span class="tag">${safe(p.board)}</span><h1 class="title">${safe(p.title)}</h1><div class="meta"><span>${p.anonymous ? safe(anonymousLabel(p)) : safe(p.author)}</span></div><div class="body">${safe(p.body)}</div><div class="toolbar" style="padding:10px 0"><strong>回复（${p.replies.length}）</strong><div class="reply-actions"><button class="icon-button" id="detail-favorite" aria-pressed="${favorites.includes(id)}" type="button">${favorites.includes(id) ? "已收藏" : "收藏"}</button><button class="quiet" id="reply-button" type="button" ${threadFull ? "disabled" : ""}>回复</button><button class="icon-button report" id="detail-report" type="button">举报</button></div></div>${p.replies.length ? p.replies.map(renderReply).join("") : '<div class="empty">还没有回复。</div>'}<p class="hint">单帖 ${limits.windowMs / 60000} 分钟内最多 ${limits.repliesPerPostWindow} 条回复；累计最多 ${limits.repliesPerPost} 条。</p><form id="reply-form" hidden><div class="field"><label for="reply-body">回复内容</label><textarea id="reply-body" maxlength="${limits.replyChars}" required aria-describedby="reply-hint" placeholder="输入回复"></textarea><span class="hint" id="reply-hint">最多 ${limits.replyChars} 字。请勿填写联系方式等个人敏感信息。</span></div><label class="check"><input type="checkbox" id="reply-anonymous"><span><strong>匿名显示</strong><br><span class="hint">同一演示账号同一天的匿名帖和回复共用编号；这会关联当天内容。</span></span></label><div id="reply-notice" class="notice" role="status"></div><button class="primary" type="submit">提交回复</button></form></article></section>`;
         document.querySelector("#back").addEventListener("click", () => {
           showHome();
           app
@@ -2073,11 +2143,14 @@
             }
             const replyAnonymous =
               document.querySelector("#reply-anonymous").checked;
+            const replyDay = localDay();
             const reply = {
-              author: "本地访客",
+              author: accountNames[currentAccount],
+              accountId: currentAccount,
               anonymous: replyAnonymous,
+              anonymousDay: replyAnonymous ? replyDay : undefined,
               anonymousNumber: replyAnonymous
-                ? newAnonymousNumber()
+                ? anonymousNumberFor(currentAccount, replyDay)
                 : undefined,
               quote: p.body.slice(0, 90),
               body,
@@ -2086,7 +2159,7 @@
             p.replies.push(reply);
             if (!save(keys.posts, posts)) {
               p.replies.pop();
-              usedAnonymousNumbers.delete(reply.anonymousNumber);
+              releaseAnonymousNumber(reply.anonymousNumber);
               notice(
                 "reply-notice",
                 "浏览器存储不可用，回复没有保存。",
@@ -2124,7 +2197,7 @@
           .map((c) => `<option>${safe(c)}</option>`)
           .join(
             "",
-          )}</select></div><div class="field"><label for="post-title">标题</label><input id="post-title" aria-describedby="title-hint" maxlength="80" required placeholder="用一句话说清楚主题"><span class="hint" id="title-hint">1–80 字</span></div><div class="field"><label for="post-body">正文</label><textarea id="post-body" aria-describedby="body-hint" maxlength="3000" required placeholder="补充背景，让大家更容易理解"></textarea><span class="hint" id="body-hint">1–3000 字</span></div><label class="check"><input type="checkbox" id="anonymous"><span><strong>匿名发布</strong><br><span class="hint">显示为本条内容独立的“匿名 #随机编号”；不代表真实匿名保护。</span></span></label><div id="compose-notice" class="notice" role="status"></div><button class="primary" type="submit">发布帖子</button> <button class="quiet" type="button" id="cancel">取消</button></form></section>`;
+          )}</select></div><div class="field"><label for="post-title">标题</label><input id="post-title" aria-describedby="title-hint" maxlength="80" required placeholder="用一句话说清楚主题"><span class="hint" id="title-hint">1–80 字</span></div><div class="field"><label for="post-body">正文</label><textarea id="post-body" aria-describedby="body-hint" maxlength="3000" required placeholder="补充背景，让大家更容易理解"></textarea><span class="hint" id="body-hint">1–3000 字</span></div><label class="check"><input type="checkbox" id="anonymous"><span><strong>匿名发布</strong><br><span class="hint">同一演示账号同一天的匿名内容共用“匿名 #编号”；这会关联当天内容，不代表真实匿名保护。</span></span></label><div id="compose-notice" class="notice" role="status"></div><button class="primary" type="submit">发布帖子</button> <button class="quiet" type="button" id="cancel">取消</button></form></section>`;
         const returnToComposeTrigger = () => {
           showHome();
           document.querySelector("#new-post")?.focus();
@@ -2203,21 +2276,24 @@
               return;
             }
             const isAnonymous = document.querySelector("#anonymous").checked;
+            const postDay = localDay();
             const p = {
               id: `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
               board,
               title,
               body,
-              author: "本地访客",
+              author: accountNames[currentAccount],
+              accountId: currentAccount,
               anonymous: isAnonymous,
-              anonymousNumber: isAnonymous ? newAnonymousNumber() : undefined,
+              anonymousDay: isAnonymous ? postDay : undefined,
+              anonymousNumber: isAnonymous ? anonymousNumberFor(currentAccount, postDay) : undefined,
               replies: [],
               createdAt: Date.now(),
             };
             posts.unshift(p);
             if (!save(keys.posts, posts)) {
               posts.shift();
-              usedAnonymousNumbers.delete(p.anonymousNumber);
+              releaseAnonymousNumber(p.anonymousNumber);
               notice(
                 "compose-notice",
                 "浏览器存储不可用，帖子没有保存。",

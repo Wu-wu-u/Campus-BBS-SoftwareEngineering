@@ -120,7 +120,7 @@ class PrototypeRegression(unittest.TestCase):
         expect(self.ui('.reply q')).to_have_text('小组需要一间周末排练室。')
         reply_label = self.ui('.reply strong').inner_text()
         self.assertRegex(reply_label, ANONYMOUS)
-        self.assertNotEqual(reply_label, label)
+        self.assertEqual(reply_label, label)
         post = self.read(POSTS)[0]
         self.page.reload()
         self.ui('button[data-filter="社团活动"]').click()
@@ -640,6 +640,52 @@ class PrototypeRegression(unittest.TestCase):
         self.ui('#back').click()
         self.ui('[data-report="p1"]').click()
         assert_form_fields_labeled()
+
+    def test_43_anonymous_label_follows_account_and_local_day(self):
+        self.compose('A 的匿名帖子', '当天同一账号应同号', anonymous=True)
+        self.ui('#compose-form button[type="submit"]').click()
+        first_id = self.read(POSTS)[0]['id']
+        first = self.read(POSTS)[0]['anonymousNumber']
+        self.reply('A 的匿名回复', anonymous=True)
+        self.assertEqual(self.read(POSTS)[0]['replies'][-1]['anonymousNumber'], first)
+        self.ui('#account-switch').select_option('student-b')
+        self.compose('B 的匿名帖子', '不同账号应分开', anonymous=True)
+        self.ui('#compose-form button[type="submit"]').click()
+        second = self.read(POSTS)[0]['anonymousNumber']
+        self.assertNotEqual(second, first)
+        self.ui('#account-switch').select_option('student-a')
+        self.page.reload()
+        expect(self.ui('#account-switch')).to_have_value('student-a')
+        self.ui(f'[data-open="{first_id}"]').click()
+        expect(self.ui('.detail .meta').first).to_contain_text(f'匿名 #{first}')
+        expect(self.ui('.reply').last).to_contain_text(f'匿名 #{first}')
+
+    def test_44_top_ten_uses_seven_day_window_and_ordered_tiebreakers(self):
+        original = self.read(POSTS)[0]
+        now = self.page.evaluate('Date.now()')
+        posts = [{**original, 'id':f'rank-{index:02d}', 'title':f'榜单 {index:02d}',
+                  'createdAt':now - 86_400_000, 'replies':[], 'hidden':False}
+                 for index in range(12)]
+        posts[1]['replies'] = [{'author':'测试', 'body':'有效回复'}] * 2
+        posts.extend([
+            {**posts[0], 'id':'rank-hidden', 'hidden':True, 'replies':posts[1]['replies'] * 2},
+            {**posts[0], 'id':'rank-old', 'createdAt':now - 7 * 86_400_000 - 1,
+             'replies':posts[1]['replies'] * 2},
+            {**posts[0], 'id':'rank-future', 'createdAt':now + 1_000_000,
+             'replies':posts[1]['replies'] * 2},
+        ])
+        self.write(POSTS, posts)
+        self.page.reload()
+        self.ui('button[data-filter="十大讨论榜"]').click()
+        ids = self.ui('[data-post]').evaluate_all('(items) => items.map(item => item.dataset.post)')
+        self.assertEqual(ids, ['rank-01'] + [f'rank-{index:02d}' for index in range(11, 2, -1)])
+
+    def test_45_search_matches_multiple_terms_and_reply_text(self):
+        self.ui('#search').fill('图书馆 九点')
+        expect(self.ui('[data-post]')).to_have_count(1)
+        expect(self.ui('[data-post="p1"]')).to_be_visible()
+        self.ui('#search').fill('图书馆 不存在的词')
+        expect(self.ui('[data-post]')).to_have_count(0)
 
 
 if __name__ == '__main__':
