@@ -17,6 +17,12 @@ try {
     if ($env:SONAR_HOST_URL) {
         $taskArguments += '-Dsonar.host.url=' + $env:SONAR_HOST_URL
     }
+    if ($env:SONAR_ORGANIZATION) {
+        $taskArguments += '-Dsonar.organization=' + $env:SONAR_ORGANIZATION
+    }
+    if ($env:SONAR_PROJECT_KEY) {
+        $taskArguments += '-Dsonar.projectKey=' + $env:SONAR_PROJECT_KEY
+    }
     if ($ScannerCommand -eq 'npx.cmd') {
         & $ScannerCommand --yes --package '@sonar/scan@5.1.0' sonar-scanner-npm @taskArguments
     } else {

@@ -1,0 +1,60 @@
+{
+  "status": "passed",
+  "requested_seconds": 600,
+  "commit": "43d1315659ce79f13cb8689da9fa7995e46d7b0c",
+  "prototype_sha256": "3d9ebb8305edb4ec0e15f4f1419c81c61207f2c39b4b3853950f55bfb9604399",
+  "python": "3.12.4",
+  "os": "Windows-11-10.0.22631-SP0",
+  "targets": {
+    "transition_p95_ms": 2000,
+    "page_errors": 0
+  },
+  "target_status": "exploratory smoke targets, not an approved SLA",
+  "browser": "151.0.7922.34",
+  "elapsed_seconds": 600.325,
+  "cycles": 794,
+  "final_storage_posts": 3,
+  "final_favorites": 0,
+  "final_feed_posts": 3,
+  "state_target_met": true,
+  "page_errors": [],
+  "measurements": {
+    "initial_load": {
+      "count": 1,
+      "median_ms": 254.39,
+      "p95_ms": 254.39,
+      "max_ms": 254.39
+    },
+    "open_detail": {
+      "count": 794,
+      "median_ms": 32.61,
+      "p95_ms": 47.53,
+      "max_ms": 114.39
+    },
+    "favorite_pair": {
+      "count": 794,
+      "median_ms": 62.54,
+      "p95_ms": 73.43,
+      "max_ms": 102.06
+    },
+    "return_home": {
+      "count": 794,
+      "median_ms": 38.84,
+      "p95_ms": 41.9,
+      "max_ms": 125.47
+    },
+    "search_and_clear": {
+      "count": 794,
+      "median_ms": 473.7,
+      "p95_ms": 476.4,
+      "max_ms": 555.0
+    },
+    "manager_roundtrip": {
+      "count": 794,
+      "median_ms": 142.77,
+      "p95_ms": 164.1,
+      "max_ms": 258.27
+    }
+  },
+  "timing_target_met": true
+}

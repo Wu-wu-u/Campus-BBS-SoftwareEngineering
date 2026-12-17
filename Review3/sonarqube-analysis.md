@@ -1,5 +1,7 @@
 # SonarQube 静态分析记录
 
+后续检测按用户要求使用 SonarQube Cloud。扫描配置默认地址已改为网站，组织和项目键可由 `SONAR_ORGANIZATION`、`SONAR_PROJECT_KEY` 提供。本机 Sonar 服务已停止。下方保存此前本机扫描的历史证据。最新人体工程学改动的网站扫描尚未完成，当前卡在网页控制连接超时，未取得网站账号和项目访问。
+
 ## 实际执行结果
 
 工程改版提交 `2e0031e` 已另行复扫。Bugs、Vulnerabilities、Code Smells、Security Hotspots 均为 0，重复率 0.0%，非注释代码 2258 行。6 条质量门禁均通过。结构化报告的 `engineering_revision` 保存本轮实际结果，下表保留首扫和首次修复复扫的历史。
