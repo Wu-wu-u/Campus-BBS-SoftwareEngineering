@@ -12,7 +12,7 @@
 | [测试计划与用例](test-plan-and-cases.md) | 复现步骤、用例编号和执行方式 |
 | [测试总结](test-summary.md) | 按独立轮次记录结果、环境、边界和未执行项 |
 | [浏览器验收](browser-regression.md) | 40 项可复跑用例，含场景样例、失败恢复、草稿、触控和键盘 |
-| [性能与连续操作冒烟](performance-stability.md) | 可复跑的浏览器循环、交互 p95、源码哈希及测试边界 |
+| [性能与连续操作冒烟](performance-stability.md) | 当前 14 条样例版十分钟/791 轮结果、交互 p95、源码哈希及测试边界 |
 | [可复现数据层测试](tests/README.md) | Node.js 无额外依赖的 20 项单元/回归与执行说明；GitHub Actions 已配置 |
 | [缺陷记录](defect-log.md) | 缺陷严重度、复现、修复提交与回归结果 |
 | [SonarQube 分析记录](sonarqube-analysis.md) | 本机历史扫描数据与当前 SonarQube Cloud 网站待执行状态分开记录 |
