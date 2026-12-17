@@ -6,7 +6,7 @@
 node --test Review3/tests/storage.test.cjs
 ```
 
-无第三方依赖；16 项测试直接读取原型 HTML 中实际的内联脚本，在 Node.js 的隔离上下文中加载数据层。DOM 只提供初始化占位，localStorage 使用可注入读写故障的内存实现。源码中数据层边界消失时，测试会明确失败，防止空跑。
+无第三方依赖；20 项测试直接读取原型 HTML 中实际的内联脚本，在 Node.js 的隔离上下文中加载数据层。DOM 只提供初始化占位，localStorage 使用可注入读写故障的内存实现。源码中数据层边界消失时，测试会明确失败，防止空跑。
 
 覆盖损坏记录回退、合法空状态、读取异常、嵌套结构与字段长度边界、超大存储、零写入预检、双键写入失败与回滚不确定性、文本转义，以及匿名编号碰撞修复与迁移幂等性。
 
@@ -22,7 +22,7 @@ python -m playwright install chromium
 python Review3/tests/browser_regression.py -v
 ```
 
-脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。25 项浏览器测试及 Node.js 检查均已接入同一 GitHub Actions 工作流。默认使用 Playwright 自带的 Chromium。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
+脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。36 项浏览器测试及 Node.js 检查均已接入同一 GitHub Actions 工作流。默认使用 Playwright 自带的 Chromium。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
 
 ```powershell
 $env:REVIEW3_BROWSER = 'edge'
@@ -40,4 +40,4 @@ Remove-Item Env:REVIEW3_BROWSER
 python Review3/tests/browser_soak.py --seconds 600 --output "$env:TEMP/review3-soak-600.json"
 ```
 
-脚本逐项等候操作后的界面状态，并检查五类操作都完成相同数量的采样，结束时页面帖子数和持久化帖子数均为 3，收藏为 0。最终状态、未捕获异常或计时目标任一未满足时，命令返回非零。结果 JSON 包含源码哈希及各项实测数据。
+脚本逐项等候操作后的界面状态，并检查五类操作都完成相同数量的采样，结束时页面帖子数和持久化帖子数均为 14，收藏为 0。最终状态、未捕获异常或计时目标任一未满足时，命令返回非零。结果 JSON 包含源码哈希及各项实测数据。
