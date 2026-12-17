@@ -15,7 +15,7 @@
 
 ## 已完成 / 阻塞
 
-见 [PROGRESS.md](PROGRESS.md)。当前源码三浏览器回归均为 68/68；最近审计导出切片提交为 `bc7497b`，本地 SHA 与 `origin/review3` 一致，Prototype checks 已通过。
+见 [PROGRESS.md](PROGRESS.md)。当前源码三浏览器回归均为 68/68；最近功能提交为 `61b9b42`，最新远端提交为 `7657cf1`，本地 SHA 与 `origin/review3` 一致。
 
 ## 决策与规则
 
@@ -28,4 +28,4 @@
 - 演示控制台入口为顶部“演示控制台”；从管理者台返回后会同步顶部入口状态。恢复按钮会清除本机原型 key，随后由种子数据重新渲染。
 - 帖子与回复的 `createdAt` 已在信息流、详情和楼层显示；测试用例 62 验证 `<time datetime>`。
 - 质量工具试跑结果在 `quality-results/quality-report.md`：Semgrep、ESLint、CodeQL CLI + JavaScript Queries 均已实际通过，CodeQL 结果为 0 findings；Qodana 需要 Docker，Snyk 需要其 CLI/服务链路，截图为 `screenshots/quality/quality-tools-summary.png`。
-- 最近远端提交 `038c595`；最近一次代码提交 `bc7497b` 的 Prototype checks 已通过；SonarQube Cloud 当前失败是 `sonar.projectKey` / `sonar.organization` 为空，待团队配置后重跑，不要误判为原型回归失败。
+- 最近远端提交 `7657cf1`；最近一次代码提交 `61b9b42` 的本地三浏览器回归与静态扫描已通过。SonarQube Cloud 当前失败是 `sonar.projectKey` / `sonar.organization` 为空，待团队配置后重跑，不要误判为原型回归失败。
