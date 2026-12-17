@@ -9,17 +9,17 @@
 ## 测试验收
 
 - [x] Node 数据层 30/30。
-- [x] 浏览器回归 60/60 × Chromium / Edge / Firefox。
-- [x] 连续操作 36 轮、0 页面异常。
+- [x] 历史浏览器回归 60/60 × Chromium / Edge / Firefox；本轮新增演示控制台 Chromium 用例 61 单独通过，Edge / Firefox 尚未复跑本轮新增用例。
+- [ ] 连续操作历史记录 600.6 秒 / 791 轮、0 页面异常；该记录对应旧版源码，本轮新增功能尚未重新长稳。
 
 ## 质量验收
 
-- [x] 本机 SonarQube Community Build 对当前代码（`83c0d43`）扫描 PASS（Bugs / Vulnerabilities / Code Smells = 0，6 条质量门禁 OK）。
+- [ ] 本机 SonarQube Community Build 历史扫描 PASS（对应旧版本 `83c0d43`，不是当前代码的 Cloud 结果）。
 - [ ] SonarQube Cloud 网站扫描（待团队授权 / 个人仓库 fallback）。
 
 ## 交付物验收
 
-- [x] PPTX（15 页）、演示 GIF、需求追溯、缺陷记录、AI 使用说明与摘要。
+- [x] PPTX（16 页）、演示 GIF、Lab 检查点审计、需求追溯、缺陷记录、AI 使用说明与摘要。
 - [ ] AI 对话原始导出（待平台导出）。
 
 ## 证据索引

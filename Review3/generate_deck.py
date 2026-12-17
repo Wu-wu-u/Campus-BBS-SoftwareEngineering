@@ -129,7 +129,7 @@ cards = [
     ('9 个版块', '课程 / 生活 / 问答 / 失物 / 二手 / 社团 / 公告 / 科技 / 文学'),
     ('2 类角色', '普通使用者 + 管理者工作台，权限边界明确标注'),
     ('18 条场景', '七类基础场景 + 特色内容形态，覆盖真实校园需求'),
-    ('3 浏览器', 'Chromium / Edge / Firefox 回归全部通过'),
+    ('3 浏览器', '历史基线各 60；本轮 Chromium 61'),
 ]
 for i, (k, v) in enumerate(cards):
     x = 0.55 + i * 3.12
@@ -154,7 +154,7 @@ header(s, '系统架构', '五层结构：表现层 · 规则层 · 存储层 ·
 layer(1.35, '表现层', '单页 HTML：信息流 / 详情 / 发帖·回复 / 管理台 / 积分', NAVY)
 layer(2.48, '规则层', 'culture.js + 内联逻辑：投票·赞踩 · 积分账本 · 匿名编号 · 限流防刷', BLUE)
 layer(3.61, '存储层', 'localStorage + 结构校验 + 双写回滚：帖子/回复/收藏/举报/积分流水', RGBColor(0x2B, 0x6F, 0x6F))
-layer(4.74, '测试层', '可复跑：Node 数据层 30 · Playwright 三浏览器回归 55 · 连续操作', RGBColor(0x8A, 0x6D, 0x3B))
+layer(4.74, '测试层', '可复跑：Node 数据层 30 · 三浏览器历史基线各 60 · 本轮 Chromium 61', RGBColor(0x8A, 0x6D, 0x3B))
 layer(5.87, '计划服务端', 'Review 1/2 承诺（尚未运行）：PostgreSQL schema · HTTP API · RBAC · 审计', RGBColor(0x7A, 0x3E, 0x6E))
 for y in (2.33, 3.46, 4.59, 5.72):
     add_text(s, 6.35, y, 0.6, 0.3, [('▼', 14, True, MUTE)], align=PP_ALIGN.CENTER)
@@ -271,7 +271,7 @@ s = new_slide(prs)
 header(s, '测试体系', '数据层 + 三浏览器回归 + 连续操作，全部可复跑')
 chart_data = CategoryChartData()
 chart_data.categories = ['数据层', 'Chromium', 'Edge', 'Firefox']
-chart_data.add_series('通过用例', (30, 55, 55, 55))
+chart_data.add_series('通过用例', (30, 61, 60, 60))
 chart = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.7), Inches(1.6), Inches(5.6), Inches(4.4), chart_data).chart
 chart.has_legend = False
 plot = chart.plots[0]
@@ -280,7 +280,7 @@ plot.gap_width = 120
 series = plot.series[0]
 series.format.fill.solid()
 series.format.fill.fore_color.rgb = BLUE
-add_text(s, 0.7, 6.2, 5.6, 0.4, [('测试用例通过数（数据层 30，三浏览器各 55）', 13, False, MUTE)])
+add_text(s, 0.7, 6.2, 5.6, 0.4, [('数据层 30；历史三浏览器基线各 60；本轮 Chromium 61', 13, False, MUTE)])
 add_rect(s, 6.6, 1.6, 6.2, 4.4, FAINT, LINE)
 add_text(s, 6.8, 1.75, 5.9, 0.4, [('连续操作稳定性', 16, True, INK)])
 bullets(s, 6.8, 2.25, 5.8, 3.6, [
@@ -317,7 +317,7 @@ header(s, '工程优势', '相比一般课程原型，我们多做到了什么')
 rows = [
     ('证据可复现', '一般原型只看截图', '测试脚本入库，一条命令在三浏览器复跑'),
     ('失败可恢复', '存储坏了页面崩掉', '坏数据回退、双写失败回滚、状态一致'),
-    ('质量有门禁', '只讲"功能跑通了"', 'SonarQube 实扫、修复、复扫 PASSED'),
+    ('质量有门禁', '只讲"功能跑通了"', '本机历史扫描有证据；Cloud 待配置'),
     ('交互有边界', '只做正常路径', '空态、限频、误触、焦点、触控尺寸全覆盖'),
     ('交付可审计', '需求与实现脱节', '评分表逐项 + Review1/2 承诺映射清单'),
 ]
@@ -330,6 +330,26 @@ for k, a, b in rows:
     add_rect(s, 7.65, y, 5.15, 1.0, WHITE, LINE)
     add_text(s, 7.8, y + 0.28, 4.9, 0.5, [(b, 13, False, INK)])
     y += 1.12
+
+# ---------------------------------------------------------------- Lab 检查点闭环
+s = new_slide(prs)
+header(s, 'Lab 检查点闭环', '评分表共 15 项：原型系统 8 项，系统测试 7 项；状态按证据强度表述')
+checkpoint_rows = [
+    ('原型系统', '8 项', '功能 / 界面 / 安全 / 可靠性 / 质量 / 注释 / 帮助 / 其他', '部分完成，原型级证据齐全'),
+    ('系统测试', '7 项', '单元 / 功能 / 性能 / 稳定性 / 总结 / 缺陷 / 其他', '部分完成，服务端与正式并发仍缺'),
+    ('过程交付', '附加要求', 'Git 历史 / Markdown / PPT / AI 说明 / 原始对话', '原始 AI 对话、Cloud 配置和外部留档待补'),
+]
+y = 1.45
+for left, count, scope, status in checkpoint_rows:
+    add_rect(s, 0.65, y, 2.1, 1.25, FAINT, LINE)
+    add_text(s, 0.85, y + 0.2, 1.7, 0.35, [(left, 16, True, NAVY)])
+    add_text(s, 0.85, y + 0.62, 1.7, 0.3, [(count, 14, False, BLUE)])
+    add_rect(s, 2.95, y, 5.0, 1.25, WHITE, LINE)
+    add_text(s, 3.2, y + 0.22, 4.55, 0.8, [(scope, 13, False, INK)])
+    add_rect(s, 8.15, y, 4.5, 1.25, WHITE, LINE)
+    add_text(s, 8.4, y + 0.22, 4.05, 0.8, [(status, 13, False, MUTE)])
+    y += 1.45
+add_text(s, 0.65, 6.2, 12.0, 0.55, [('结论：已交付可复跑的本地原型闭环；不把前端演示、历史扫描或旧版长稳结果写成生产系统全部通过。', 15, True, RED)])
 
 # ---------------------------------------------------------------- 演示
 s = new_slide(prs)
