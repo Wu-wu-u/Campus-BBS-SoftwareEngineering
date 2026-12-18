@@ -176,6 +176,37 @@ function createPostgresRepository(pool) {
       return result.rows;
     },
 
+    async exportAccount(userId) {
+      const [user, posts, reports, appeals, blocks] = await Promise.all([
+        pool.query('SELECT id, username, campus_no, display_name, department, identity_type, account_status, status, restriction_reason, created_at FROM users WHERE id = $1', [userId]),
+        pool.query('SELECT id, board_id, title, body, visibility, created_at, updated_at FROM posts WHERE author_id = $1 ORDER BY created_at', [userId]),
+        pool.query('SELECT id, target_type, target_id, reason, severity, status, created_at, reviewed_at FROM reports WHERE reporter_id = $1 ORDER BY created_at', [userId]),
+        pool.query('SELECT id, reason, status, created_at, reviewed_at FROM account_appeals WHERE user_id = $1 ORDER BY created_at', [userId]),
+        pool.query('SELECT blocked_id, created_at FROM account_blocks WHERE blocker_id = $1 ORDER BY created_at', [userId]),
+      ]);
+      return { user: user.rows[0] || null, posts: posts.rows, reports: reports.rows, appeals: appeals.rows, blocks: blocks.rows };
+    },
+
+    async deleteAccount(userId) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query("UPDATE posts SET visibility = 'deleted', deleted_at = now() WHERE author_id = $1", [userId]);
+        await client.query("UPDATE replies SET visibility = 'deleted', deleted_at = now() WHERE author_id = $1", [userId]);
+        await client.query("UPDATE reports SET reporter_id = NULL WHERE reporter_id = $1", [userId]);
+        await client.query('DELETE FROM account_blocks WHERE blocker_id = $1 OR blocked_id = $1', [userId]);
+        await client.query("UPDATE users SET status = 'deleted', display_name = '已注销用户', campus_no = $1, restriction_reason = '用户主动注销' WHERE id = $2", [`deleted-${userId}`, userId]);
+        await client.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+        await client.query('COMMIT'); return { deleted: true };
+      } catch (error) { await client.query('ROLLBACK'); throw error; }
+      finally { client.release(); }
+    },
+
+    async saveMfaCredential(userId, secretCiphertext, enabledAt) {
+      await pool.query(`INSERT INTO mfa_credentials (user_id, secret_ciphertext, enabled_at) VALUES ($1, $2, $3)
+        ON CONFLICT (user_id) DO UPDATE SET secret_ciphertext = EXCLUDED.secret_ciphertext, enabled_at = EXCLUDED.enabled_at, last_used_step = NULL`, [userId, secretCiphertext, enabledAt]);
+    },
+
     async actionReport({ reportId, moderatorId, status, reason }) {
       const client = await pool.connect();
       try {
