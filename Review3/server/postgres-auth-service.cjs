@@ -1,9 +1,12 @@
 const http = require('node:http');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const { hashPassword, verifyPassword } = require('./auth-service.cjs');
 const { createPostgresRepository } = require('./postgres-repository.cjs');
 
 function json(res, status, value) { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(value)); }
+function staticFile(res, file, type) { try { res.writeHead(200, { 'content-type': type }); res.end(fs.readFileSync(file)); } catch { json(res, 404, { error: 'not found' }); } }
 function readBody(req) { return new Promise((resolve, reject) => { let raw = ''; req.on('data', chunk => { raw += chunk; if (raw.length > 32_000) reject(new Error('body too large')); }); req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { reject(new Error('invalid json')); } }); req.on('error', reject); }); }
 function cookie(req) { const item = (req.headers.cookie || '').split(';').map(value => value.trim()).find(value => value.startsWith('bbs_session=')); return item ? decodeURIComponent(item.slice('bbs_session='.length)) : null; }
 function digest(token) { return crypto.createHash('sha256').update(token, 'utf8').digest(); }
@@ -16,6 +19,8 @@ function createPostgresAuthServer(pool) {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, database: 'postgresql' });
+      if (req.method === 'GET' && url.pathname === '/') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'index.html'), 'text/html; charset=utf-8');
+      if (req.method === 'GET' && url.pathname === '/culture.js') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'culture.js'), 'text/javascript; charset=utf-8');
       if (req.method === 'POST' && url.pathname === '/api/auth/register') {
         const input = await readBody(req); const username = String(input.username || '').trim(); const password = String(input.password || '');
         if (!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(username) || password.length < 10 || password.length > 128) return json(res, 400, { error: '账号名或密码格式无效' });

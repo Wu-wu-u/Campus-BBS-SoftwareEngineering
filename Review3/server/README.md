@@ -95,7 +95,7 @@ $env:DATABASE_URL = "postgres://用户名:密码@127.0.0.1:5432/campus_bbs_revie
 node Review3/server/postgres-auth-service.cjs
 ```
 
-它监听 `127.0.0.1:8788`，与现有 JSON 原型服务的 `8787` 端口并存。
+它监听 `127.0.0.1:8788`，与现有 JSON 原型服务的 `8787` 端口并存；打开 `http://127.0.0.1:8788/?server=1` 可以直接进入带 PostgreSQL 认证的原型页面。
 
 内容治理 repository 还覆盖帖子、回复、举报去重、证据保存和版主处理事务；帖子、回复或私信被处理时写入隐藏状态，并同步写入 `moderation_actions`。
 
