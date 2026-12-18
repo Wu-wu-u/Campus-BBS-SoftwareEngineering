@@ -279,6 +279,22 @@ function createServer(state = createState()) {
         const user = sessionUser(state, req); if (!requireRole(user, 'moderator')) return json(res, 403, { error: '需要 moderator 角色' });
         return json(res, 200, { events: state.audit.slice(-100).reverse() });
       }
+      if (req.method === 'GET' && url.pathname === '/api/account/data') {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        const posts = state.posts.filter(item => item.authorId === user.id).map(item => ({ ...item, replies: (item.replies || []).filter(reply => reply.authorId === user.id) }));
+        return json(res, 200, { user: publicUser(user), posts, reports: state.reports.filter(item => item.reporterId === user.id), blocks: state.blocks.filter(item => item.blockerId === user.id), appeals: state.appeals.filter(item => item.userId === user.id) });
+      }
+      if (req.method === 'DELETE' && url.pathname === '/api/account') {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        const input = await body(req); if (!verifyPassword(String(input.currentPassword || ''), user.passwordHash)) return json(res, 400, { error: '当前密码错误' });
+        const deletedId = `deleted-${user.id}`;
+        state.posts.forEach(post => { if (post.authorId === user.id) { post.deleted = true; post.deletedAt = new Date().toISOString(); } post.replies?.forEach(reply => { if (reply.authorId === user.id) { reply.deleted = true; reply.deletedAt = new Date().toISOString(); } }); });
+        state.reports.forEach(report => { if (report.reporterId === user.id) report.reporterId = deletedId; });
+        state.blocks = state.blocks.filter(item => item.blockerId !== user.id && item.blockedId !== user.id);
+        user.status = 'deleted'; user.displayName = '已注销用户'; user.campusNo = deletedId; user.passwordHash = hashPassword(crypto.randomBytes(32).toString('base64url')); user.restrictionReason = '用户主动注销';
+        revokeUserSessions(state, user.id); audit(state, { actorId: deletedId, action: 'account.deleted', targetId: user.id, result: 'success' }); saveState(state);
+        res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { deleted: true });
+      }
       if (req.method === 'POST' && url.pathname.startsWith('/api/admin/appeals/')) {
         const user = sessionUser(state, req); if (!requireRole(user, 'moderator')) return json(res, 403, { error: '需要 moderator 角色' });
         const id = url.pathname.split('/').pop(); const appeal = state.appeals.find(item => item.id === id); if (!appeal) return json(res, 404, { error: '申诉不存在' });

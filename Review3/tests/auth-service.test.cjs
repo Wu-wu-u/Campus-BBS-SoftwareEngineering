@@ -149,3 +149,15 @@ test('reply reports support high-risk escalation and moderator hiding', async t 
   const visible = await request(ctx.base, '/api/content/posts', {}, a.cookie);
   assert.equal(visible.data.posts.length, 1); assert.equal(visible.data.posts[0].replies.length, 0);
 });
+
+test('account data export excludes password hash and deletion closes the account', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const post = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '待注销内容', content: '正文' } }, login.cookie);
+  const exported = await request(ctx.base, '/api/account/data', {}, login.cookie);
+  assert.equal(exported.response.status, 200); assert.equal(exported.data.posts[0].id, post.data.post.id); assert.equal(exported.data.user.passwordHash, undefined);
+  const deleted = await request(ctx.base, '/api/account', { method: 'DELETE', body: { currentPassword: 'StudentA!2026' } }, login.cookie);
+  assert.equal(deleted.response.status, 200); assert.equal(deleted.data.deleted, true);
+  const me = await request(ctx.base, '/api/auth/me', {}, login.cookie); assert.equal(me.response.status, 401);
+  const relogin = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } }); assert.equal(relogin.response.status, 401);
+});
