@@ -50,3 +50,12 @@ test('repository updates a PostgreSQL password credential', async () => {
   await repo.updatePassword('user-1', 'scrypt$salt$digest');
   assert.ok(calls.some(sql => sql.includes('UPDATE password_credentials') && sql.includes('updated_at')));
 });
+
+test('repository lists sessions without exposing token digests and revokes other sessions', async () => {
+  const calls = []; const pool = { async query(sql) { calls.push(sql); if (sql.includes('SELECT id, created_at')) return { rows: [{ id: 'session-1' }] }; return { rows: [], rowCount: 2 }; } };
+  const repo = createPostgresRepository(pool);
+  assert.deepEqual(await repo.listSessions('user-1'), [{ id: 'session-1' }]);
+  assert.equal(await repo.revokeOtherSessions('user-1', 'session-1'), 2);
+  assert.ok(calls.some(sql => sql.includes('id <> $2')));
+  assert.equal(calls.some(sql => sql.includes('token_digest') && sql.includes('SELECT')), false);
+});

@@ -14,3 +14,10 @@ test('PostgreSQL 服务保留密码修改接口和旧会话撤销路径', () => 
   assert.match(source, /repo\.updatePassword\(session\.user_id/);
   assert.match(source, /repo\.revokeSessions\(session\.user_id\)/);
 });
+
+test('PostgreSQL 服务提供会话查看和撤销其他会话入口', () => {
+  const fs = require('node:fs'); const source = fs.readFileSync(require('node:path').join(__dirname, '../server/postgres-auth-service.cjs'), 'utf8');
+  assert.match(source, /url\.pathname === '\/api\/account\/sessions'/);
+  assert.match(source, /url\.pathname === '\/api\/account\/sessions\/revoke-others'/);
+  assert.match(source, /repo\.revokeOtherSessions\(session\.user_id, session\.id\)/);
+});

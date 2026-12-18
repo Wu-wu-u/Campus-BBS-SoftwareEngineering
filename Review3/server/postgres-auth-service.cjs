@@ -72,6 +72,8 @@ function createPostgresAuthServer(pool) {
         const token = cookie(req); const session = token && await repo.findActiveSession(digest(token)); return session ? json(res, 200, { user: publicUser({ id: session.user_id, username: session.username, status: session.status, roles: session.roles }) }) : json(res, 401, { error: '未登录' });
       }
       const sessionToken = cookie(req); const session = sessionToken && await repo.findActiveSession(digest(sessionToken));
+      if (req.method === 'GET' && url.pathname === '/api/account/sessions') { if (!session) return json(res, 401, { error: '未登录' }); return json(res, 200, { sessions: await repo.listSessions(session.user_id) }); }
+      if (req.method === 'POST' && url.pathname === '/api/account/sessions/revoke-others') { if (!session) return json(res, 401, { error: '未登录' }); return json(res, 200, { revoked: await repo.revokeOtherSessions(session.user_id, session.id) }); }
       if (req.method === 'GET' && url.pathname === '/api/content/posts') return json(res, 200, { posts: await repo.listVisiblePosts() });
       if (req.method === 'POST' && url.pathname === '/api/content/posts') {
         if (!session) return json(res, 401, { error: '未登录' });
