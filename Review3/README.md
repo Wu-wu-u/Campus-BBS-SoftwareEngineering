@@ -8,7 +8,7 @@
 
 主要材料：
 
-- `Review3-原型与测试-最终成果-v13.pptx`：最终汇报稿
+- `Review3-原型与测试-最终成果-v14.pptx`：最终汇报稿
 - `lab-checkpoint-audit.md`：Lab 15 项检查点与证据
 - `test-summary.md`：测试结果汇总
 - `browser-regression.md`：浏览器回归记录
@@ -20,6 +20,7 @@
 - `database-design-final.md`：账号、登录会话、角色、内容、治理、审计和积分分账的最终数据库设计
 - `SOCIAL-SAFETY.md`：举报、隐私、骚扰、证据保全和管理员监督清单
 - `MEDIA-PRIVACY.md`：截图元数据检查、虚构数据规则和展示媒体来源标记
+- 仓库所有者权限说明：仓库内代码和工作流已经完成；只有 GitHub / SonarQube Cloud / 生产环境的组织级设置需要仓库所有者决定是否启用
 
 ## 本地运行
 

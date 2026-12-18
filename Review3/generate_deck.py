@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v13.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v14.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -612,13 +612,13 @@ bullets(s, 8.35, 1.7, 4.15, 4.9, [
 ])
 
 s = new_slide(prs)
-header(s, '已实现、未实现与管理员可选配置', '把原型能力、服务端能力和部署责任分开列清')
-for x, fill, title, color in [(0.55, RGBColor(0xE9, 0xF5, 0xEE), '已实现', RGBColor(0x1E, 0x7A, 0x4A)), (4.7, RGBColor(0xFF, 0xF5, 0xE6), '尚未接入', RGBColor(0xA4, 0x6B, 0x00)), (8.85, RGBColor(0xF0, 0xF2, 0xFA), '管理员可选', NAVY)]:
+header(s, '已实现、未实现与仓库所有者权限', '仓库内能力直接完成，只有仓库所有者权限才能改的项目单独列出')
+for x, fill, title, color in [(0.55, RGBColor(0xE9, 0xF5, 0xEE), '已实现', RGBColor(0x1E, 0x7A, 0x4A)), (4.7, RGBColor(0xFF, 0xF5, 0xE6), '尚未接入', RGBColor(0xA4, 0x6B, 0x00)), (8.85, RGBColor(0xF0, 0xF2, 0xFA), '仓库所有者权限', NAVY)]:
     add_rect(s, x, 1.3, 3.95, 5.85, fill, LINE)
     add_text(s, x+0.25, 1.55, 3.4, 0.35, [(title, 18, True, color)])
 bullets(s, 0.8, 2.0, 3.4, 4.7, ['搜索、分页、详情、发帖、回复、收藏、投票、积分', '举报、隐藏 / 恢复、账号限制 / 恢复、审计、申诉', '密码登录、会话、失败锁定、RBAC、密码修改、屏蔽', '异常恢复、窄屏、键盘、时间语义、截图来源标记'], 12)
 bullets(s, 4.95, 2.0, 3.4, 4.7, ['完整前后端论坛业务闭环仍有 localStorage 模式', '真实 PostgreSQL 事务、备份恢复和并发压测', '私信、通知和人工值班升级', '校园统一身份认证、密码找回、证据长期保全'], 12)
-bullets(s, 9.1, 2.0, 3.35, 4.7, ['SonarQube Cloud 项目键、组织名和 Token', 'PostgreSQL 部署与 schema.sql 迁移', '校园 SSO、TLS、密钥轮换和密码找回', '值班响应、举报升级、审计留存和备份', '真实设备、屏幕阅读器和并发压测'], 12)
+bullets(s, 9.1, 2.0, 3.35, 4.7, ['GitHub Actions Secret、环境保护和分支保护', 'SonarQube Cloud 项目授权与 Token', '生产 PostgreSQL、SSO、TLS 和环境变量', '生产值班、备份、告警和审计留存', '真实设备、屏幕阅读器和并发环境'], 12)
 
 # ---------------------------------------------------------------- 结尾前交付矩阵
 s = new_slide(prs)
