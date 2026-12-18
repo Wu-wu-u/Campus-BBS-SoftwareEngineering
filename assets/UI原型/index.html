@@ -1939,6 +1939,8 @@
           r.id.length <= 100 &&
           typeof r.postId === "string" &&
           r.postId.length <= 100 &&
+          (r.targetType === undefined || ["post", "reply"].includes(r.targetType)) &&
+          (r.targetId === undefined || (typeof r.targetId === "string" && r.targetId.length <= 100)) &&
           typeof r.reason === "string" &&
           r.reason.length <= 100 &&
           ["pending", "dismissed", "actioned", "restored"].includes(r.status) &&
@@ -2639,6 +2641,8 @@
             document.querySelector("#reply-form").hidden = false;
             document.querySelector("#reply-body").focus();
           }));
+        app.querySelectorAll("[data-report-reply]").forEach((button) =>
+          button.addEventListener("click", () => showReplyReportForm(p.id, button.dataset.reportReply)));
         const editPostButton = app.querySelector("#edit-post-button");
         editPostButton?.addEventListener("click", () => {
           if (!requireWritable()) return;
@@ -2776,9 +2780,10 @@
         document.querySelector(focus)?.focus();
       }
       function renderReply(r, index, fallbackTime) {
+        if (r.hidden || r.deleted) return "";
         const edit = r.accountId === currentAccount ? `<button class="quiet" type="button" data-edit-reply="${index}" ${isMuted() ? "disabled" : ""}>编辑回复</button><form data-edit-reply-form hidden><label>修改回复<textarea maxlength="${limits.replyChars}">${safe(r.body)}</textarea></label><span role="status"></span><button class="primary" type="submit">保存回复</button></form>` : "";
         const timestamp = Number.isFinite(r.createdAt) ? r.createdAt : fallbackTime;
-        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong> · ${index + 1} 楼 · <time datetime="${timeValue(timestamp)}">${displayTime(timestamp)}</time>${r.updatedAt ? " · 已编辑" : ""}</div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p><button class="quiet" type="button" data-quote-reply="${index}" ${isMuted() ? "disabled" : ""}>引用此楼</button>${edit}</div>`;
+        return `<div class="reply"><div class="meta"><strong>${r.anonymous ? safe(anonymousLabel(r)) : safe(r.author)}</strong> · ${index + 1} 楼 · <time datetime="${timeValue(timestamp)}">${displayTime(timestamp)}</time>${r.updatedAt ? " · 已编辑" : ""}</div>${r.quote ? `<q>${safe(r.quote)}</q>` : ""}<p>${safe(r.body)}</p><button class="quiet" type="button" data-quote-reply="${index}" ${isMuted() ? "disabled" : ""}>引用此楼</button> <button class="quiet report" type="button" data-report-reply="${safe(r.id || index)}">举报此楼</button>${edit}</div>`;
       }
       function showCompose() {
         if (!requireWritable()) return;
@@ -2950,6 +2955,26 @@
             showDetail(p.id);
           });
         document.querySelector("#post-title").focus();
+      }
+      function showReplyReportForm(postId, replyId) {
+        const post = posts.find((x) => x.id === postId);
+        const reply = post?.replies?.find((x, index) => String(x.id || index) === String(replyId));
+        if (!post || !reply) return;
+        const alreadyPending = reports.some((report) => report.postId === postId && report.targetType === "reply" && report.targetId === String(replyId) && report.status === "pending");
+        const reportWait = rateLimitWait(reports, limits.reportsPerWindow);
+        const reportBlocked = alreadyPending || reportWait > 0 || reports.length >= limits.reports;
+        const reportHint = alreadyPending ? "这条回复已有待处理的举报。" : reports.length >= limits.reports ? "本机演示举报记录已满，请重置演示数据后再试。" : reportWait > 0 ? waitMessage(reportWait) : "每 10 分钟最多 3 次；同一回复同时只保留一条待处理举报。";
+        returnView = "detail"; returnFocus = postId;
+        app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回帖子</button><form class="card composer" id="report-form"><h1 class="title">举报回复</h1><p class="intro">举报仅加入本机演示队列。请勿填写个人信息。</p><p><strong>${safe(reply.body)}</strong></p><div class="field"><label for="report-reason">举报原因</label><select id="report-reason"><option>开盒、人肉或隐私泄露</option><option>人身攻击或骚扰</option><option>威胁、诈骗或紧急安全</option><option>垃圾或重复内容</option><option>其他社区规范问题</option></select><span class="hint">${safe(reportHint)}</span></div><div id="report-notice" class="notice ${reportBlocked ? "show error" : ""}" role="status">${reportBlocked ? safe(reportHint) : ""}</div><button class="primary" type="submit" ${reportBlocked ? "disabled" : ""}>提交举报</button> <button class="quiet" id="cancel" type="button">取消</button></form></section>`;
+        const back = () => showDetail(postId);
+        app.querySelector("#back").addEventListener("click", back); app.querySelector("#cancel").addEventListener("click", back);
+        app.querySelector("#report-form").addEventListener("submit", (event) => {
+          event.preventDefault(); if (reportBlocked) return;
+          const report = { id: uniqueId("report"), postId, targetType: "reply", targetId: String(replyId), reason: app.querySelector("#report-reason").value, status: "pending", createdAt: Date.now() };
+          reports.unshift(report);
+          if (!save(keys.reports, reports)) { reports.shift(); notice("report-notice", "浏览器存储不可用，举报没有保存。", "error"); return; }
+          recordAudit("report.created", "reply", String(replyId), "success", report.reason); toastMessage("回复举报已加入本机演示队列"); showDetail(postId);
+        });
       }
       function showReportForm(id) {
         const p = posts.find((x) => x.id === id);
@@ -3266,6 +3291,17 @@
             document.querySelector('[data-mod-view="reports"]')?.focus();
           });
         });
+        document.querySelectorAll("[data-report-hide-reply]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const report = reports.find((item) => item.id === button.dataset.reportHideReply);
+            const post = report && posts.find((item) => item.id === report.postId);
+            const reply = post?.replies?.find((item, index) => String(item.id || index) === String(report.targetId));
+            if (!report || !reply) return;
+            reply.hidden = true; report.status = "actioned";
+            if (!save(keys.posts, posts) || !save(keys.reports, reports)) { reply.hidden = false; report.status = "pending"; toastMessage("存储失败，回复状态未更改。"); return; }
+            recordAudit("reply.hidden", "reply", String(report.targetId), "success", report.reason); toastMessage("回复已隐藏并处理举报"); showModerator();
+          });
+        });
       }
       // Both manager views commit the same visibility and report transition.
       function setPostHidden(post, hidden) {
@@ -3338,13 +3374,15 @@
       }
       function renderReport(r) {
         const p = posts.find((x) => x.id === r.postId);
+        const reply = r.targetType === "reply" ? p?.replies?.find((x, index) => String(x.id || index) === String(r.targetId)) : null;
         const statusLabel = {
           pending: "待处理",
           actioned: "已隐藏",
           restored: "已恢复",
           dismissed: "已驳回",
         }[r.status];
-        return `<section class="mod-item"><span class="badge">${statusLabel}</span><h3>${safe(p?.title || "帖子已不存在")}</h3><p>原因：${safe(r.reason)}</p>${p?.hidden ? '<p class="hint">该帖子当前在演示列表中隐藏。</p>' : ""}<div class="mod-controls">${r.status === "pending" ? `<button class="quiet" data-report-dismiss="${safe(r.id)}" type="button">驳回举报</button><button class="primary" data-report-hide="${safe(r.postId)}" data-report-action="${safe(r.id)}" type="button" ${p ? "" : "disabled"}>隐藏帖子并处理</button>` : p?.hidden ? `<button class="quiet" data-report-restore="${safe(p.id)}" type="button">恢复帖子</button>` : ""}</div></section>`;
+        const target = reply ? `回复：${safe(reply.body)}` : safe(p?.title || "帖子已不存在");
+        return `<section class="mod-item"><span class="badge">${statusLabel}</span><h3>${target}</h3><p>原因：${safe(r.reason)}${r.severity === "high" ? " · 高风险 · 已升级" : ""}</p>${p?.hidden ? '<p class="hint">该帖子当前在演示列表中隐藏。</p>' : ""}<div class="mod-controls">${r.status === "pending" ? `<button class="quiet" data-report-dismiss="${safe(r.id)}" type="button">驳回举报</button>${reply ? `<button class="primary" data-report-hide-reply="${safe(r.id)}" type="button" ${reply ? "" : "disabled"}>隐藏回复并处理</button>` : `<button class="primary" data-report-hide="${safe(r.postId)}" data-report-action="${safe(r.id)}" type="button" ${p ? "" : "disabled"}>隐藏帖子并处理</button>`}` : p?.hidden ? `<button class="quiet" data-report-restore="${safe(p.id)}" type="button">恢复帖子</button>` : ""}</div></section>`;
       }
       function updateReport(id, status) {
         const r = reports.find((x) => x.id === id);
