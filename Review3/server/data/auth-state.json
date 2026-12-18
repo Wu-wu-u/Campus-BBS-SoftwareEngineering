@@ -1,0 +1,47 @@
+{
+  "users": [
+    {
+      "id": "student-a",
+      "campusNo": "demo-a",
+      "displayName": "同学 A",
+      "passwordHash": "scrypt$1bce6e48525ad3c85da639c045978a2c$ef211c392ab7f8a6b4a53398e6d2b24ab16a67123a217943eed54f5b3af87f9a",
+      "roles": [
+        "student"
+      ],
+      "status": "active",
+      "failedAttempts": 0,
+      "lockedUntil": null,
+      "createdAt": "2026-12-18T10:50:31.361Z"
+    },
+    {
+      "id": "student-b",
+      "campusNo": "demo-b",
+      "displayName": "同学 B",
+      "passwordHash": "scrypt$8f425db01110f7633ae1aabc17895d1a$d860bcf4cb3a3c33912bed180293d6bd81eb62efcbb8b3818c2f82bb7241ea3b",
+      "roles": [
+        "student"
+      ],
+      "status": "active",
+      "failedAttempts": 0,
+      "lockedUntil": null,
+      "createdAt": "2026-12-18T10:50:31.361Z"
+    },
+    {
+      "id": "moderator-demo",
+      "campusNo": "demo-mod",
+      "displayName": "版主演示账号",
+      "passwordHash": "scrypt$34a1ccd7c7733ddd8bbbceaf7aab8f36$47f9ed5f8855570ba6b06cae16e719abbaa2ab6134881f5e29652a4d0ced6470",
+      "roles": [
+        "student",
+        "moderator"
+      ],
+      "status": "active",
+      "failedAttempts": 0,
+      "lockedUntil": null,
+      "createdAt": "2026-12-18T10:50:31.361Z"
+    }
+  ],
+  "appeals": [],
+  "audit": [],
+  "posts": []
+}

@@ -1327,7 +1327,7 @@
       <div class="brand">校园社区</div>
       <div class="top-tools">
         <span class="top-note" id="point-balance">本地演示</span
-        ><label class="account-picker">账号 <select id="account-switch" aria-label="演示账号"><option value="student-a">同学 A</option><option value="student-b">同学 B</option></select></label><button class="top-link" id="demo-entry" type="button">演示控制台</button><button class="top-link" id="moderator-entry" type="button">
+        ><label class="account-picker">账号 <select id="account-switch" aria-label="演示账号"><option value="student-a">同学 A</option><option value="student-b">同学 B</option></select></label><button class="top-link" id="server-logout" type="button" hidden>退出登录</button><button class="top-link" id="demo-entry" type="button">演示控制台</button><button class="top-link" id="moderator-entry" type="button">
           管理者账号
         </button>
       </div>
@@ -1538,6 +1538,27 @@
         audit: "campus-bbs-prototype-audit",
       };
       const accountNames = { "student-a": "同学 A", "student-b": "同学 B" };
+      const serverMode = typeof window !== "undefined" && typeof window.location?.search === "string" && /(?:^|[?&])server=1(?:&|$)/.test(window.location.search);
+      let serverUser = null;
+      async function serverRequest(path, options = {}) {
+        const response = await fetch(path, { credentials: "include", headers: { "content-type": "application/json", ...(options.headers || {}) }, ...options });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw Object.assign(new Error(data.error || "服务端请求失败"), { status: response.status, data });
+        return data;
+      }
+      function showServerLogin(message = "") {
+        app.innerHTML = `<section class="screen"><form class="card composer" id="server-login-form"><h1 class="title">校园 BBS 登录</h1><p class="intro">当前页面由本地账号服务提供会话、角色和账号状态。</p><div class="field"><label for="server-campus-no">校园账号</label><input id="server-campus-no" required autocomplete="username" placeholder="demo-a"></div><div class="field"><label for="server-password">密码</label><input id="server-password" type="password" required autocomplete="current-password"></div><div id="server-login-notice" class="notice ${message ? "show error" : ""}" role="alert">${safe(message)}</div><button class="primary" type="submit">登录</button><p class="hint">演示账号：demo-a / StudentA!2026；demo-b / StudentB!2026；demo-mod / Moderator!2026</p></form></section>`;
+        document.querySelector("#server-login-form").addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const notice = document.querySelector("#server-login-notice");
+          try {
+            const data = await serverRequest("/api/auth/login", { method: "POST", body: JSON.stringify({ campusNo: document.querySelector("#server-campus-no").value.trim(), password: document.querySelector("#server-password").value }) });
+            serverUser = data.user;
+            if (Object.hasOwn(accountNames, serverUser.id)) { currentAccount = serverUser.id; localStorage.setItem(keys.account, currentAccount); }
+            showHome();
+          } catch (error) { notice.textContent = error.message; notice.className = "notice show error"; }
+        });
+      }
       function loadAccount() {
         try {
           const value = localStorage.getItem(keys.account);
@@ -2204,6 +2225,10 @@
             <section class="rail-section"><h2>演示说明</h2><button class="quiet" type="button" id="sample-add">补充校园示例</button><p>发帖、回复、收藏和举报只保存在当前浏览器。</p><details class="help"><summary>身份与隐私</summary><p>“管理者账号”用于预览管理者工作台，不是登录或权限验证。真实系统必须由服务端确认身份和每项操作权限。</p><p>匿名编号按演示账号与本地自然日分配，同一账号当天的匿名帖与匿名回复同号；它会关联当天内容，不提供真实匿名保护。请勿填写真实个人信息。交易和失物信息避免公开联系方式、证件或精确住址。</p></details><details class="help"><summary>频率与快捷操作</summary><p>搜索最多 ${limits.searchChars} 个字符，停止输入后再检索；举报每 10 分钟最多 ${limits.reportsPerWindow} 次，同一帖子只能有一条待处理举报。</p><p>这些是本地演示限制，可被清除或绕过；多标签页数据可能互相覆盖，计数只看当前浏览器。真实 B/S 系统应在服务端按账号/来源限流并监控滥用。长按打开菜单，双击收藏，右滑收藏、左滑举报；每项手势都有按钮替代。</p></details></section>
           </aside>
         </div><p class="foot">演示内容为样例，不代表真实校园信息。</p>`;
+        document.querySelector("#server-logout").hidden = !serverMode;
+        document.querySelector("#account-switch").disabled = serverMode;
+        if (serverMode && serverUser) document.querySelector("#point-balance").textContent = `服务端：${serverUser.displayName}`;
+        else updateBalance();
         document
           .querySelector("#demo-entry")
           .setAttribute("aria-current", "false");
@@ -3373,7 +3398,15 @@
             showHome();
           else showModerator();
         });
-      showHome();
+      if (serverMode) {
+        serverRequest("/api/auth/me").then((data) => { serverUser = data.user; if (Object.hasOwn(accountNames, serverUser.id)) currentAccount = serverUser.id; showHome(); }).catch(() => showServerLogin());
+      } else showHome();
+      document.querySelector("#server-logout").addEventListener("click", async () => {
+        if (!serverMode) return;
+        await serverRequest("/api/auth/logout", { method: "POST" }).catch(() => {});
+        serverUser = null;
+        showServerLogin("已退出登录");
+      });
     </script>
   </body>
 </html>

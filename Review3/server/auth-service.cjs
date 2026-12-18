@@ -64,6 +64,11 @@ function json(res, status, payload) {
   res.end(JSON.stringify(payload));
 }
 
+function staticFile(res, file, type) {
+  try { res.writeHead(200, { 'content-type': type }); res.end(fs.readFileSync(file)); }
+  catch { json(res, 404, { error: 'not found' }); }
+}
+
 function body(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
@@ -102,6 +107,8 @@ function createServer(state = createState()) {
     const url = new URL(req.url, 'http://127.0.0.1');
     try {
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true });
+      if (req.method === 'GET' && url.pathname === '/') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'index.html'), 'text/html; charset=utf-8');
+      if (req.method === 'GET' && url.pathname === '/culture.js') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'culture.js'), 'text/javascript; charset=utf-8');
       if (req.method === 'POST' && url.pathname === '/api/auth/login') {
         const input = await body(req);
         const user = state.users.find(item => item.campusNo === input.campusNo);

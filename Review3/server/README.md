@@ -24,6 +24,8 @@ node Review3/server/auth-service.cjs
 
 默认监听 `http://127.0.0.1:8787`。
 
+服务启动后访问 `http://127.0.0.1:8787/?server=1`，单页前端会先显示登录页，再进入论坛；不带 `server=1` 的本地文件打开方式仍保留纯 localStorage 演示模式。服务端模式会把登录用户绑定到当前会话，不能通过前端账号下拉框改变服务端身份。
+
 状态文件可以通过 `BBS_STATE_FILE` 指定：
 
 ```text
