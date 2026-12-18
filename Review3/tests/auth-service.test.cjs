@@ -191,3 +191,15 @@ test('users can inspect and revoke all active sessions', async t => {
   const revoked = await request(ctx.base, '/api/account/sessions/revoke-all', { method: 'POST' }, first.cookie);
   assert.equal(revoked.response.status, 200); assert.equal((await request(ctx.base, '/api/auth/me', {}, second.cookie)).response.status, 401);
 });
+
+test('private messages respect blocks and create readable notifications', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const a = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const b = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-b', password: 'StudentB!2026' } });
+  const sent = await request(ctx.base, '/api/account/messages/student-b', { method: 'POST', body: { content: '请友善沟通' } }, a.cookie);
+  assert.equal(sent.response.status, 201);
+  const notices = await request(ctx.base, '/api/account/notifications', {}, b.cookie); assert.equal(notices.response.status, 200); assert.equal(notices.data.notifications.length, 1);
+  const read = await request(ctx.base, `/api/account/notifications/${notices.data.notifications[0].id}/read`, { method: 'POST' }, b.cookie); assert.equal(read.response.status, 200); assert.ok(read.data.notification.readAt);
+  const blocked = await request(ctx.base, '/api/account/blocks/student-b', { method: 'PUT' }, a.cookie); assert.equal(blocked.response.status, 200);
+  const denied = await request(ctx.base, '/api/account/messages/student-b', { method: 'POST', body: { content: '不应发送' } }, a.cookie); assert.equal(denied.response.status, 403);
+});

@@ -37,13 +37,15 @@ function createState(options = {}) {
     posts: [],
     reports: [],
     blocks: [],
+    messages: [],
+    notifications: [],
     persistPath: options.persistPath || null,
   };
 }
 
 function saveState(state) {
   if (!state.persistPath) return;
-  const snapshot = { users: state.users, appeals: state.appeals, audit: state.audit, posts: state.posts, reports: state.reports, blocks: state.blocks };
+  const snapshot = { users: state.users, appeals: state.appeals, audit: state.audit, posts: state.posts, reports: state.reports, blocks: state.blocks, messages: state.messages, notifications: state.notifications };
   fs.mkdirSync(path.dirname(state.persistPath), { recursive: true });
   const temp = `${state.persistPath}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(snapshot, null, 2), 'utf8');
@@ -56,7 +58,7 @@ function loadState(persistPath) {
     const saved = JSON.parse(fs.readFileSync(persistPath, 'utf8'));
     if (Array.isArray(saved.users) && Array.isArray(saved.appeals) && Array.isArray(saved.audit) && Array.isArray(saved.posts)) {
       state.users = saved.users; state.appeals = saved.appeals; state.audit = saved.audit; state.posts = saved.posts; state.reports = Array.isArray(saved.reports) ? saved.reports : [];
-      state.blocks = Array.isArray(saved.blocks) ? saved.blocks : [];
+      state.blocks = Array.isArray(saved.blocks) ? saved.blocks : []; state.messages = Array.isArray(saved.messages) ? saved.messages : []; state.notifications = Array.isArray(saved.notifications) ? saved.notifications : [];
     }
   } catch { saveState(state); }
   return state;
@@ -186,6 +188,34 @@ function createServer(state = createState()) {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
         revokeUserSessions(state, user.id); audit(state, { actorId: user.id, action: 'auth.sessions.revoked_all', targetId: user.id, result: 'success' }); saveState(state);
         res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { revoked: true });
+      }
+      const messageMatch = url.pathname.match(/^\/api\/account\/messages\/([^/]+)$/);
+      if (req.method === 'GET' && messageMatch) {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        const peerId = messageMatch[1]; if (!state.users.some(item => item.id === peerId)) return json(res, 404, { error: '账号不存在' });
+        const blocked = state.blocks.some(item => (item.blockerId === user.id && item.blockedId === peerId) || (item.blockerId === peerId && item.blockedId === user.id));
+        if (blocked) return json(res, 403, { error: '该会话已被屏蔽' });
+        return json(res, 200, { messages: state.messages.filter(item => (item.senderId === user.id && item.recipientId === peerId) || (item.senderId === peerId && item.recipientId === user.id)) });
+      }
+      if (req.method === 'POST' && messageMatch) {
+        const user = sessionUser(state, req); if (!canWrite(user)) return json(res, 403, { error: '账号当前不能发消息' });
+        const recipientId = messageMatch[1]; if (recipientId === user.id || !state.users.some(item => item.id === recipientId)) return json(res, 400, { error: '收件账号无效' });
+        if (state.blocks.some(item => (item.blockerId === user.id && item.blockedId === recipientId) || (item.blockerId === recipientId && item.blockedId === user.id))) return json(res, 403, { error: '该账号已屏蔽消息' });
+        if (rateLimited(res, allowRate(state, user.id, 'message', 20, 60 * 60_000))) return;
+        const input = await body(req); const content = String(input.content || '').trim(); if (content.length < 1 || content.length > 2000) return json(res, 400, { error: '消息长度不合法' });
+        const message = { id: crypto.randomUUID(), senderId: user.id, recipientId, content, createdAt: new Date().toISOString() }; state.messages.push(message);
+        state.notifications.push({ id: crypto.randomUUID(), userId: recipientId, type: 'message', messageId: message.id, readAt: null, createdAt: message.createdAt });
+        audit(state, { actorId: user.id, action: 'message.created', targetId: message.id, result: 'success' }); saveState(state); return json(res, 201, { message });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/account/notifications') {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        return json(res, 200, { notifications: state.notifications.filter(item => item.userId === user.id).slice(-100).reverse() });
+      }
+      const notificationMatch = url.pathname.match(/^\/api\/account\/notifications\/([^/]+)\/read$/);
+      if (req.method === 'POST' && notificationMatch) {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        const notification = state.notifications.find(item => item.id === notificationMatch[1] && item.userId === user.id); if (!notification) return json(res, 404, { error: '通知不存在' });
+        notification.readAt = new Date().toISOString(); saveState(state); return json(res, 200, { notification });
       }
       if (req.method === 'POST' && url.pathname === '/api/auth/password') {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
