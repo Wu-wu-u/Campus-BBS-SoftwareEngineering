@@ -3000,8 +3000,15 @@
         app.innerHTML = `<section class="screen"><button class="crumb" id="back" type="button">返回帖子</button><form class="card composer" id="report-form"><h1 class="title">举报回复</h1><p class="intro">举报仅加入本机演示队列。请勿填写个人信息。</p><p><strong>${safe(reply.body)}</strong></p><div class="field"><label for="report-reason">举报原因</label><select id="report-reason"><option>开盒、人肉或隐私泄露</option><option>人身攻击或骚扰</option><option>威胁、诈骗或紧急安全</option><option>垃圾或重复内容</option><option>其他社区规范问题</option></select><span class="hint">${safe(reportHint)}</span></div><div id="report-notice" class="notice ${reportBlocked ? "show error" : ""}" role="status">${reportBlocked ? safe(reportHint) : ""}</div><button class="primary" type="submit" ${reportBlocked ? "disabled" : ""}>提交举报</button> <button class="quiet" id="cancel" type="button">取消</button></form></section>`;
         const back = () => showDetail(postId);
         app.querySelector("#back").addEventListener("click", back); app.querySelector("#cancel").addEventListener("click", back);
-        app.querySelector("#report-form").addEventListener("submit", (event) => {
+        app.querySelector("#report-form").addEventListener("submit", async (event) => {
           event.preventDefault(); if (reportBlocked) return;
+          if (serverMode) {
+            try {
+              await serverRequest(`/api/content/posts/${encodeURIComponent(postId)}/replies/${encodeURIComponent(replyId)}/reports`, { method: "POST", body: JSON.stringify({ reason: app.querySelector("#report-reason").value, content: reply.body }) });
+              await loadServerFeed(); toastMessage("回复举报已写入 PostgreSQL"); showDetail(postId);
+            } catch (error) { notice("report-notice", error.message, "error"); }
+            return;
+          }
           const report = { id: uniqueId("report"), postId, targetType: "reply", targetId: String(replyId), reason: app.querySelector("#report-reason").value, status: "pending", createdAt: Date.now() };
           reports.unshift(report);
           if (!save(keys.reports, reports)) { reports.shift(); notice("report-notice", "浏览器存储不可用，举报没有保存。", "error"); return; }
@@ -3044,7 +3051,7 @@
           .addEventListener("click", returnFromReport);
         document
           .querySelector("#report-form")
-          .addEventListener("submit", (e) => {
+          .addEventListener("submit", async (e) => {
             e.preventDefault();
             reports = loadList(
               keys.reports,
@@ -3079,6 +3086,13 @@
               document.querySelector(
                 '#report-form button[type="submit"]',
               ).disabled = true;
+              return;
+            }
+            if (serverMode) {
+              try {
+                await serverRequest(`/api/content/posts/${encodeURIComponent(id)}/reports`, { method: "POST", body: JSON.stringify({ reason: document.querySelector("#report-reason").value, content: p.body }) });
+                await loadServerFeed(); toastMessage("帖子举报已写入 PostgreSQL"); showDetail(id);
+              } catch (error) { notice("report-notice", error.message, "error"); }
               return;
             }
             const report = {
