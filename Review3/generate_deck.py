@@ -83,10 +83,11 @@ def add_rect(slide, x, y, w, h, fill, line=None):
 def add_image_fit(slide, path, x, y, max_w, max_h):
     img = Image.open(path)
     w, h = img.size
-    ratio = min(max_w / w, max_h / h)
-    wpx, hpx = int(w * ratio), int(h * ratio)
-    slide.shapes.add_picture(str(path), Inches(x), Inches(y), width=Emu(int(wpx * 9525)), height=Emu(int(hpx * 9525)))
-    return wpx / 96, hpx / 96
+    win, hin = w / 96, h / 96
+    ratio = min(max_w / win, max_h / hin)
+    w_in, h_in = win * ratio, hin * ratio
+    slide.shapes.add_picture(str(path), Inches(x), Inches(y), width=Inches(w_in), height=Inches(h_in))
+    return w_in, h_in
 
 
 def header(slide, title, subtitle=None):
