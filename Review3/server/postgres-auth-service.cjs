@@ -7,7 +7,7 @@ function json(res, status, value) { res.writeHead(status, { 'content-type': 'app
 function readBody(req) { return new Promise((resolve, reject) => { let raw = ''; req.on('data', chunk => { raw += chunk; if (raw.length > 32_000) reject(new Error('body too large')); }); req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { reject(new Error('invalid json')); } }); req.on('error', reject); }); }
 function cookie(req) { const item = (req.headers.cookie || '').split(';').map(value => value.trim()).find(value => value.startsWith('bbs_session=')); return item ? decodeURIComponent(item.slice('bbs_session='.length)) : null; }
 function digest(token) { return crypto.createHash('sha256').update(token, 'utf8').digest(); }
-function publicUser(user) { return { id: user.id, username: user.username, displayName: user.display_name, department: user.department, identityType: user.identity_type, status: user.status }; }
+function publicUser(user) { return { id: user.id, username: user.username, displayName: user.display_name, department: user.department, identityType: user.identity_type, status: user.status, roles: user.roles || [] }; }
 
 function createPostgresAuthServer(pool) {
   const repo = createPostgresRepository(pool);
@@ -28,7 +28,22 @@ function createPostgresAuthServer(pool) {
         res.setHeader('set-cookie', `bbs_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`); return json(res, 200, { user: publicUser(user) });
       }
       if (req.method === 'GET' && url.pathname === '/api/auth/me') {
-        const token = cookie(req); const session = token && await repo.findActiveSession(digest(token)); return session ? json(res, 200, { user: { id: session.user_id, username: session.username, status: session.status } }) : json(res, 401, { error: '未登录' });
+        const token = cookie(req); const session = token && await repo.findActiveSession(digest(token)); return session ? json(res, 200, { user: publicUser({ id: session.user_id, username: session.username, status: session.status, roles: session.roles }) }) : json(res, 401, { error: '未登录' });
+      }
+      const sessionToken = cookie(req); const session = sessionToken && await repo.findActiveSession(digest(sessionToken));
+      if (req.method === 'GET' && url.pathname === '/api/content/posts') return json(res, 200, { posts: await repo.listVisiblePosts() });
+      if (req.method === 'POST' && url.pathname === '/api/content/posts') {
+        if (!session) return json(res, 401, { error: '未登录' });
+        const input = await readBody(req); const title = String(input.title || '').trim(); const body = String(input.content || input.body || '').trim();
+        if (title.length < 1 || title.length > 80 || body.length < 1 || body.length > 3000) return json(res, 400, { error: '帖子标题或正文长度无效' });
+        const post = await repo.createPost({ id: crypto.randomUUID(), authorId: session.user_id, boardId: input.boardId || '10000000-0000-0000-0000-000000000001', title, body }); return json(res, 201, { post });
+      }
+      const replyMatch = url.pathname.match(/^\/api\/content\/posts\/([^/]+)\/replies$/);
+      if (req.method === 'POST' && replyMatch) {
+        if (!session) return json(res, 401, { error: '未登录' });
+        const input = await readBody(req); const body = String(input.content || input.body || '').trim();
+        if (body.length < 1 || body.length > 1000) return json(res, 400, { error: '回复长度无效' });
+        const reply = await repo.createReply({ id: crypto.randomUUID(), postId: replyMatch[1], authorId: session.user_id, parentReplyId: input.parentReplyId || null, body }); return json(res, 201, { reply });
       }
       if (req.method === 'POST' && url.pathname === '/api/auth/logout') { const token = cookie(req); if (token) { const session = await repo.findActiveSession(digest(token)); if (session) await repo.revokeSessions(session.user_id); } res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
       return json(res, 404, { error: 'not found' });

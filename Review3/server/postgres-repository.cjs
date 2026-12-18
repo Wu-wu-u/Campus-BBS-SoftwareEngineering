@@ -31,7 +31,8 @@ function createPostgresRepository(pool) {
 
     async findActiveSession(tokenDigest) {
       const result = await pool.query(`
-        SELECT s.id, s.user_id, s.expires_at, u.username, u.status
+        SELECT s.id, s.user_id, s.expires_at, u.username, u.status,
+               COALESCE((SELECT array_agg(r.name ORDER BY r.name) FROM user_roles ur JOIN roles r ON r.id = ur.role_id WHERE ur.user_id = u.id), ARRAY[]::text[]) AS roles
         FROM sessions s JOIN users u ON u.id = s.user_id
         WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
       `, [tokenDigest]);
