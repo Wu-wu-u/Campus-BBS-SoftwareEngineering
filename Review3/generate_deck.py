@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v14.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v15.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -428,27 +428,27 @@ for i, (title, desc, color) in enumerate(layers):
         add_text(s, 1.72, y + 0.92, 0.4, 0.28, [('↓', 20, True, MUTE)], align=PP_ALIGN.CENTER)
 add_text(s, 0.8, 6.8, 11.8, 0.35, [('边界说明：当前交付把“浏览器内可运行的原型”和“可复跑的工程证据”完整交付；localStorage、角色切换和管理入口均在界面中明确标注。', 13, False, MUTE)])
 
-# ---------------------------------------------------------------- 普通使用者泳道
+# ---------------------------------------------------------------- 普通使用者业务闭环
 s = new_slide(prs)
-header(s, '普通使用者业务闭环', '从发现内容到互动、积分和第二账号复核')
-swim = [('普通使用者', BLUE), ('系统界面', NAVY), ('数据与反馈', RGBColor(0x4B, 0x7F, 0x52))]
-for i, (name, color) in enumerate(swim):
-    y = 1.35 + i * 1.85
-    add_rect(s, 0.55, y, 1.65, 1.35, color, color)
-    add_text(s, 0.7, y + 0.47, 1.35, 0.35, [(name, 15, True, WHITE)], align=PP_ALIGN.CENTER)
-    add_rect(s, 2.35, y, 10.35, 1.35, WHITE, LINE)
+header(s, '普通使用者业务闭环', '四个阶段一一对应：发现内容、阅读确认、互动记录、第二账号复核')
 steps = [
-    ('搜索关键词', '输入关键词，切换版块 / 排序 / 分页', '结果列表更新，保留焦点；空结果显示空态'),
-    ('打开帖子', '查看正文、作者匿名号、时间、回复和楼中楼', '帖子详情、收藏状态和互动状态从当前账号读取'),
-    ('完成互动', '收藏 → 回复 → 楼中楼回复 → 投票 / 赞踩', '校验输入、限制重复请求、写入积分流水'),
-    ('切换账号复核', '第二个学生查看同一帖子', '匿名身份、收藏、投票和回复状态按账号隔离'),
+    ('01 发现', '搜索关键词', '输入关键词，切换版块、排序和分页', '结果更新、焦点保留、空结果显示空态'),
+    ('02 阅读', '打开帖子', '查看正文、匿名号、时间、回复和楼中楼', '详情页读取当前账号的收藏和互动状态'),
+    ('03 互动', '完成互动', '收藏、回复、楼中楼、投票、赞踩', '输入校验、重复请求限制、积分流水写入'),
+    ('04 复核', '切换账号', '第二个学生查看同一个帖子', '匿名身份、收藏、投票和回复状态按账号隔离'),
 ]
-for i, (a, b, c) in enumerate(steps):
-    y = 1.2 + i * 1.45
-    add_text(s, 2.65, y + 0.15, 2.0, 0.35, [(a, 15, True, NAVY)])
-    add_text(s, 4.7, y + 0.15, 3.9, 0.55, [(b, 13, False, INK)])
-    add_text(s, 8.85, y + 0.15, 3.55, 0.65, [(c, 12.5, False, MUTE)])
-add_text(s, 0.55, 7.02, 12.0, 0.25, [('闭环结果：使用者完成“发现—阅读—互动—积分—换账号验证”，每个状态都有页面反馈和持久化记录。', 11.5, False, INK)])
+for i, (stage, title, action, result) in enumerate(steps):
+    x = 0.55 + i * 3.16
+    add_rect(s, x, 1.45, 2.9, 4.95, FAINT if i % 2 == 0 else WHITE, LINE)
+    add_rect(s, x, 1.45, 2.9, 0.72, [BLUE, NAVY, RGBColor(0x4B, 0x7F, 0x52), RED][i])
+    add_text(s, x + 0.18, 1.66, 2.54, 0.28, [(stage, 16, True, WHITE)], align=PP_ALIGN.CENTER)
+    add_text(s, x + 0.2, 2.45, 2.5, 0.5, [(title, 16, True, NAVY)], align=PP_ALIGN.CENTER)
+    add_text(s, x + 0.22, 3.25, 2.46, 1.1, [(action, 13, False, INK)], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    add_rect(s, x + 0.2, 4.75, 2.5, 1.15, RGBColor(0xEF, 0xF4, 0xFA), LINE)
+    add_text(s, x + 0.35, 4.92, 2.2, 0.8, [(result, 11.5, False, MUTE)], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    if i < 3:
+        add_text(s, x + 2.92, 3.35, 0.25, 0.35, [('→', 20, True, MUTE)], align=PP_ALIGN.CENTER)
+add_text(s, 0.55, 6.7, 12.0, 0.35, [('闭环结果：发现 → 阅读 → 互动 → 积分流水 → 换账号复核；四个阶段、四个结果框，数量完全对应。', 13, True, INK)], align=PP_ALIGN.CENTER)
 
 # ---------------------------------------------------------------- 治理泳道
 s = new_slide(prs)
