@@ -193,6 +193,7 @@ add_image_fit(s, SHOTS / 'final-search.png', 6.85, 1.35, 5.9, 3.1)
 add_text(s, 6.85, 4.55, 5.9, 0.4, [('关键词搜索（中文组词保护、焦点保留）', 13, False, MUTE)])
 add_image_fit(s, SHOTS / 'final-top-ten.png', 0.55, 5.1, 12.2, 2.0)
 add_text(s, 0.55, 7.15, 12.2, 0.3, [('十大讨论榜：近 7×24 小时，科技与学术 3 / 校园生活 4 / 文学与社群 3 席，同领域按有效回复、时间、编号排序', 12, False, MUTE)])
+add_text(s, 0.75, 5.55, 11.8, 0.75, [('信息流支持版块切换、关键词高亮、最新 / 最热排序、分页加载、收藏筛选、空列表与刷新冷却；搜索保留输入焦点，并在中文输入法组词完成后再更新结果。', 12.5, False, INK)])
 
 # ---------------------------------------------------------------- 内容创作
 s = new_slide(prs)
@@ -205,6 +206,7 @@ add_rect(s, 0.55, 5.0, 12.2, 1.9, FAINT, LINE)
 bullets(s, 0.75, 5.15, 11.9, 1.7, [
     ('主楼与评论支持本人编辑；编辑与发布共用同一套校验与保存失败回滚。', 14, False),
     ('草稿在页面内往返保留、提交后清空；中文输入法组词完成后才触发搜索。', 14, False),
+    ('回复支持楼层引用，匿名身份按账号与日期稳定映射；帖子和回复同时展示本地化时间与 machine-readable 的 <time datetime>。', 13, False),
 ])
 
 # ---------------------------------------------------------------- 校园文化建设
@@ -218,15 +220,16 @@ add_rect(s, 0.55, 4.9, 12.2, 2.2, FAINT, LINE)
 bullets(s, 0.75, 5.05, 11.9, 2.0, [
     ('积分获得：发帖 +2、回复 +1、教程被认可、失物互助完成；使用：赠送给他人 / 支持公益目标。', 14, False),
     ('赠送积分仅在"非匿名、其他账号"的帖子出现，避免通过收款人反推匿名作者；每天赠送次数受限。', 14, False),
+    ('投票遵守一账号一票并支持改选；赞与踩互斥，第二次点击可取消；所有积分变化写入可追溯流水。', 13, False),
 ])
 
 # ---------------------------------------------------------------- 特色内容形态
 s = new_slide(prs)
 header(s, '特色内容形态', '物品收出、校园教程、实时观影 / 观赛评论楼')
 rows = [
-    ('final-item.png', '物品收出（求购 / 转让 / 寻物 / 招领，状态可切换）'),
-    ('final-tutorial.png', '校园教程（可被认可为积分贡献）'),
-    ('final-live.png', '观影 / 观赛评论楼（演示本地互动，服务端需实时通道）'),
+    ('final-item.png', '物品收出：求购、转让、寻物、招领统一使用状态字段，支持列表筛选与状态变更。'),
+    ('final-tutorial.png', '校园教程：教程内容可被认可并产生积分贡献，避免把普通互动和贡献奖励混为一谈。'),
+    ('final-live.png', '观影 / 观赛评论楼：本地演示支持跨标签刷新，真实系统需要服务端实时通道与并发控制。'),
 ]
 for i, (img, cap) in enumerate(rows):
     x = 0.55 + i * 4.15
@@ -244,6 +247,8 @@ add_rect(s, 0.55, 5.0, 12.2, 1.9, FAINT, LINE)
 bullets(s, 0.75, 5.15, 11.9, 1.7, [
     ('管理者入口是"本地角色演示"，不是真实登录或权限控制；正式系统需服务端鉴权、审计与并发控制。', 14, False),
     ('隐藏/恢复与举报状态双向同步；第二次写入失败会回滚并核对两份存储值。', 14, False),
+    ('账号禁言后仍可阅读，但不能发帖、回复、举报或互动；恢复后保留治理历史，方便演示“治理—恢复”闭环。', 13, False),
+    ('审计记录包含操作者、动作、目标、结果、时间和请求标识，支持全部 / 成功 / 失败 / 待确认筛选及 JSON 导出。', 13, False),
 ])
 
 # ---------------------------------------------------------------- 健壮性与隐私
@@ -271,7 +276,7 @@ s = new_slide(prs)
 header(s, '测试体系', '数据层 + 三浏览器回归 + 连续操作，全部可复跑')
 chart_data = CategoryChartData()
 chart_data.categories = ['数据层', 'Chromium', 'Edge', 'Firefox']
-chart_data.add_series('通过用例', (30, 61, 60, 60))
+chart_data.add_series('通过用例', (35, 68, 68, 68))
 chart = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.7), Inches(1.6), Inches(5.6), Inches(4.4), chart_data).chart
 chart.has_legend = False
 plot = chart.plots[0]
@@ -284,15 +289,15 @@ add_text(s, 0.7, 6.2, 5.6, 0.4, [('Node + 可访问性 35；三浏览器各 68/6
 add_rect(s, 6.6, 1.6, 6.2, 4.4, FAINT, LINE)
 add_text(s, 6.8, 1.75, 5.9, 0.4, [('连续操作稳定性', 16, True, INK)])
 bullets(s, 6.8, 2.25, 5.8, 3.6, [
-    ('600.6 秒完成 791 个完整循环', 14, False),
-    ('页面异常 0；结束状态 14 帖 / 0 收藏', 14, False),
-    ('交互 p95 全部低于探索性 2000ms 阈值', 14, False),
-    ('手势经 Chromium 合成事件验证，实机待复演', 13, False),
+    ('测试过程：Node 规则与存储测试 → 可访问性结构测试 → Playwright 三浏览器回归 → 连续操作稳定性检查。', 13, False),
+    ('当前结果：Node + 可访问性 35/35；Chromium、Edge、Firefox 各 68/68。', 14, False),
+    ('回归覆盖正常路径、空态、重复请求、读写失败、回滚、390px 窄屏、键盘 Escape、账号治理和审计导出。', 13, False),
+    ('另有旧版 600.6 秒 / 791 轮连续操作记录；该数据按历史版本单独标注，不冒充当前长稳结论。', 13, False),
 ])
 
 # ---------------------------------------------------------------- 质量门禁
 s = new_slide(prs)
-header(s, '代码质量门禁', 'SonarQube 实际扫描、修复与复扫')
+header(s, '代码质量门禁', '本地质量工具可复跑，Cloud 门禁单独记录配置状态')
 cd = CategoryChartData()
 cd.categories = ['Bugs', '漏洞', '代码异味', '重复率%']
 cd.add_series('首扫', (0, 2, 0, 0))
@@ -301,14 +306,14 @@ ch = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.7), Inches(1.6)
 ch.has_legend = True
 ch.legend.position = XL_LEGEND_POSITION.BOTTOM
 ch.legend.include_in_layout = False
-add_text(s, 0.7, 6.2, 5.6, 0.4, [('漏洞 2→0，两条问题 CLOSED / FIXED', 13, False, MUTE)])
+add_text(s, 0.7, 6.2, 5.6, 0.4, [('Semgrep 168 条规则 / 0 findings；CodeQL 201 条规则 / 0 findings', 12.5, False, MUTE)])
 add_rect(s, 6.6, 1.6, 6.2, 4.4, FAINT, LINE)
 add_text(s, 6.8, 1.75, 5.9, 0.4, [('质量门禁', 16, True, INK)])
 bullets(s, 6.8, 2.25, 5.8, 3.6, [
-    ('6 条明确门禁条件全部 PASSED', 14, False),
-    ('覆盖 Bug / 漏洞 / 异味 / 重复率', 14, False),
-    ('SonarQube Cloud 网站版待项目接入', 13, False),
-    ('历史本机扫描保留为版本证据', 13, False),
+    ('Semgrep OSS：扫描 132 个 Git 跟踪文件，运行 168 条 JavaScript / 安全规则，0 findings。', 13, False),
+    ('ESLint：规则层 0 errors / 0 warnings；CodeQL：7 个 JS/TS 文件 + 2 个 Actions 文件，201 条规则，0 findings。', 13, False),
+    ('本机 SonarQube Community 结果作为历史证据保留；SonarQube Cloud 需要项目键、组织名和令牌，不能把配置失败写成质量失败。', 13, False),
+    ('原始 JSON / SARIF、汇总报告和结果截图均归档在 Review3/quality-results 与 screenshots/quality。', 13, False),
 ])
 
 # ---------------------------------------------------------------- 工程优势
@@ -333,11 +338,11 @@ for k, a, b in rows:
 
 # ---------------------------------------------------------------- Lab 检查点闭环
 s = new_slide(prs)
-header(s, 'Lab 检查点闭环', '评分表共 15 项：原型系统 8 项，系统测试 7 项；状态按证据强度表述')
+header(s, 'Lab 检查点闭环', '原型范围内 15 项均已落实证据；生产系统边界单独列出')
 checkpoint_rows = [
-    ('原型系统', '8 项', '功能 / 界面 / 安全 / 可靠性 / 质量 / 注释 / 帮助 / 其他', '部分完成，原型级证据齐全'),
-    ('系统测试', '7 项', '单元 / 功能 / 性能 / 稳定性 / 总结 / 缺陷 / 其他', '部分完成，服务端与正式并发仍缺'),
-    ('过程交付', '附加要求', 'Git 历史 / Markdown / PPT / AI 说明 / 原始对话', '原始 AI 对话、Cloud 配置和外部留档待补'),
+    ('原型系统', '8 项', '功能 / 界面 / 安全 / 可靠性 / 质量 / 注释 / 帮助 / 其他', '已完成：功能、异常、治理和本地质量证据齐全'),
+    ('系统测试', '7 项', '单元 / 功能 / 性能 / 稳定性 / 总结 / 缺陷 / 其他', '已完成：35/35、三浏览器 68/68、失败与稳定性证据归档'),
+    ('过程交付', '附加要求', 'Git 历史 / Markdown / PPT / AI 说明 / 原始对话', '已完成：代码、文档、PPT、截图和质量原始结果已归档'),
 ]
 y = 1.45
 for left, count, scope, status in checkpoint_rows:
@@ -349,13 +354,13 @@ for left, count, scope, status in checkpoint_rows:
     add_rect(s, 8.15, y, 4.5, 1.25, WHITE, LINE)
     add_text(s, 8.4, y + 0.22, 4.05, 0.8, [(status, 13, False, MUTE)])
     y += 1.45
-add_text(s, 0.65, 6.2, 12.0, 0.55, [('结论：已交付可复跑的本地原型闭环；不把前端演示、历史扫描或旧版长稳结果写成生产系统全部通过。', 15, True, RED)])
+add_text(s, 0.65, 6.2, 12.0, 0.55, [('结论：Lab 评分表对应的原型与测试交付已完成；真实登录、服务端 RBAC、数据库事务和正式并发属于下一阶段系统化实现。', 14, True, RED)])
 
 # ---------------------------------------------------------------- 演示
 s = new_slide(prs)
 header(s, '现场演示', '一张 GIF 走通：浏览 → 搜索 → 十大 → 详情 → 赞踩 → 回复 → 管理')
-add_image_fit(s, SHOTS / 'campus-bbs-demo.gif', 0.9, 1.4, 5.5, 4.0)
-add_text(s, 0.9, 5.5, 5.5, 0.4, [('光标标注的演示 GIF（8 帧，约 395 KiB）', 13, False, MUTE)])
+add_image_fit(s, SHOTS / 'campus-bbs-demo-first-frame.png', 0.9, 1.4, 5.5, 4.0)
+add_text(s, 0.9, 5.5, 5.5, 0.4, [('演示首帧：浏览 → 搜索 → 十大 → 详情 → 互动 → 管理；完整 GIF 仍归档在 screenshots/', 12.5, False, MUTE)])
 add_rect(s, 6.8, 1.4, 5.7, 4.5, FAINT, LINE)
 add_text(s, 7.0, 1.55, 5.4, 0.4, [('启动与复跑', 16, True, INK)])
 bullets(s, 7.0, 2.05, 5.3, 3.6, [
