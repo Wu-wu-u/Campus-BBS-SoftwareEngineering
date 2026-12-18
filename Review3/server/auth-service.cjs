@@ -30,6 +30,14 @@ function hashResetToken(token) {
   return crypto.createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
+function hashRecoveryCode(code) {
+  return crypto.createHash('sha256').update(String(code), 'utf8').digest('hex');
+}
+
+function recoveryCodes() {
+  return Array.from({ length: 8 }, () => crypto.randomBytes(5).toString('hex').toUpperCase());
+}
+
 function base32Decode(value) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; const clean = String(value || '').toUpperCase().replace(/=+$/, '');
   for (const char of clean) { const index = alphabet.indexOf(char); if (index < 0) throw new Error('invalid base32'); bits += index.toString(2).padStart(5, '0'); }
@@ -183,7 +191,9 @@ function createServer(state = createState()) {
       if (req.method === 'GET' && url.pathname === '/') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'index.html'), 'text/html; charset=utf-8');
       if (req.method === 'GET' && url.pathname === '/culture.js') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'culture.js'), 'text/javascript; charset=utf-8');
       if (req.method === 'POST' && url.pathname === '/api/auth/password-reset/request') {
-        const input = await body(req); const user = state.users.find(item => item.campusNo === String(input.campusNo || '').trim());
+        const input = await body(req); const campusNo = String(input.campusNo || '').trim();
+        if (rateLimited(res, allowRate(state, `reset:${req.socket.remoteAddress || 'unknown'}:${campusNo}`, 'request', 3, 10 * 60_000))) return;
+        const user = state.users.find(item => item.campusNo === campusNo);
         let demoToken = null;
         if (user && user.status === 'active') {
           const token = crypto.randomBytes(32).toString('base64url'); state.passwordResets = state.passwordResets.filter(item => item.userId !== user.id && item.expiresAt > Date.now());
@@ -217,7 +227,13 @@ function createServer(state = createState()) {
           return json(res, user.lockedUntil ? 423 : 401, { error: user.lockedUntil ? '登录失败次数过多，账号暂时锁定' : '账号或密码错误', lockedUntil: user.lockedUntil });
         }
         if (user.status !== 'active') return json(res, 403, { error: '账号当前不可登录', status: user.status });
-        if (user.mfaEnabled && totp(user.mfaSecret) !== String(input.otp || '')) return json(res, 401, { error: '需要有效的一次性验证码', mfaRequired: true });
+        if (user.mfaEnabled) {
+          const otp = String(input.otp || ''); const recoveryCode = String(input.recoveryCode || '').toUpperCase();
+          const validOtp = otp && totp(user.mfaSecret) === otp;
+          const recoveryIndex = Array.isArray(user.mfaRecoveryHashes) ? user.mfaRecoveryHashes.indexOf(hashRecoveryCode(recoveryCode)) : -1;
+          if (!validOtp && recoveryIndex < 0) return json(res, 401, { error: '需要有效的一次性验证码或恢复码', mfaRequired: true });
+          if (recoveryIndex >= 0) user.mfaRecoveryHashes.splice(recoveryIndex, 1);
+        }
         user.failedAttempts = 0; user.lockedUntil = null;
         const token = crypto.randomBytes(32).toString('base64url');
         state.sessions.set(token, { id: crypto.randomUUID(), userId: user.id, createdAt: new Date().toISOString(), expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
@@ -246,8 +262,8 @@ function createServer(state = createState()) {
       if (req.method === 'POST' && url.pathname === '/api/account/mfa/verify') {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
         const input = await body(req); if (!user.mfaPendingSecret || totp(user.mfaPendingSecret) !== String(input.otp || '')) return json(res, 400, { error: '验证码无效' });
-        user.mfaSecret = user.mfaPendingSecret; user.mfaPendingSecret = null; user.mfaEnabled = true; revokeUserSessions(state, user.id); audit(state, { actorId: user.id, action: 'auth.mfa.enabled', targetId: user.id, result: 'success' }); saveState(state);
-        res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { enabled: true });
+        user.mfaSecret = user.mfaPendingSecret; user.mfaPendingSecret = null; user.mfaEnabled = true; const plainRecoveryCodes = recoveryCodes(); user.mfaRecoveryHashes = plainRecoveryCodes.map(hashRecoveryCode); revokeUserSessions(state, user.id); audit(state, { actorId: user.id, action: 'auth.mfa.enabled', targetId: user.id, result: 'success' }); saveState(state);
+        res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { enabled: true, recoveryCodes: plainRecoveryCodes });
       }
       if (req.method === 'GET' && url.pathname === '/api/account/sessions') {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });

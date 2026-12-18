@@ -238,9 +238,11 @@ test('users can enroll TOTP MFA and login requires the current code', async t =>
   const ctx = await start(); t.after(() => ctx.server.close());
   const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
   const enrolled = await request(ctx.base, '/api/account/mfa/enroll', { method: 'POST' }, login.cookie); assert.equal(enrolled.response.status, 200); assert.match(enrolled.data.otpauth, /^otpauth:\/\/totp\//);
-  const verified = await request(ctx.base, '/api/account/mfa/verify', { method: 'POST', body: { otp: totp(enrolled.data.secret) } }, login.cookie); assert.equal(verified.response.status, 200);
+  const verified = await request(ctx.base, '/api/account/mfa/verify', { method: 'POST', body: { otp: totp(enrolled.data.secret) } }, login.cookie); assert.equal(verified.response.status, 200); assert.equal(verified.data.recoveryCodes.length, 8);
   const denied = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } }); assert.equal(denied.response.status, 401); assert.equal(denied.data.mfaRequired, true);
   const accepted = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026', otp: totp(enrolled.data.secret) } }); assert.equal(accepted.response.status, 200);
+  const recoveryLogin = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026', recoveryCode: verified.data.recoveryCodes[0] } }); assert.equal(recoveryLogin.response.status, 200);
+  const reusedRecovery = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026', recoveryCode: verified.data.recoveryCodes[0] } }); assert.equal(reusedRecovery.response.status, 401);
 });
 
 test('content and messages reject executable URL schemes', async t => {
