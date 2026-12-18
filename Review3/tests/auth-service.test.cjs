@@ -238,3 +238,10 @@ test('users can enroll TOTP MFA and login requires the current code', async t =>
   const denied = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } }); assert.equal(denied.response.status, 401); assert.equal(denied.data.mfaRequired, true);
   const accepted = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026', otp: totp(enrolled.data.secret) } }); assert.equal(accepted.response.status, 200);
 });
+
+test('content and messages reject executable URL schemes', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const a = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const post = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '安全校验', content: 'javascript:alert(1)' } }, a.cookie); assert.equal(post.response.status, 400);
+  const message = await request(ctx.base, '/api/account/messages/student-b', { method: 'POST', body: { content: 'data:text/html,<script>alert(1)</script>' } }, a.cookie); assert.equal(message.response.status, 400);
+});

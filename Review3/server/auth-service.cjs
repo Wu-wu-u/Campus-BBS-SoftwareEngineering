@@ -42,6 +42,10 @@ function totp(secret, at = Date.now()) {
   return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
+function containsUnsafeLink(text) {
+  return /(?:javascript|vbscript):|data:text\/html|data:application\/javascript/i.test(String(text || ''));
+}
+
 function createState(options = {}) {
   const now = new Date().toISOString();
   return {
@@ -259,6 +263,7 @@ function createServer(state = createState()) {
         if (state.blocks.some(item => (item.blockerId === user.id && item.blockedId === recipientId) || (item.blockerId === recipientId && item.blockedId === user.id))) return json(res, 403, { error: '该账号已屏蔽消息' });
         if (rateLimited(res, allowRate(state, user.id, 'message', 20, 60 * 60_000))) return;
         const input = await body(req); const content = String(input.content || '').trim(); if (content.length < 1 || content.length > 2000) return json(res, 400, { error: '消息长度不合法' });
+        if (containsUnsafeLink(content)) return json(res, 400, { error: '消息包含不允许的脚本链接' });
         const message = { id: crypto.randomUUID(), senderId: user.id, recipientId, content, createdAt: new Date().toISOString() }; state.messages.push(message);
         state.notifications.push({ id: crypto.randomUUID(), userId: recipientId, type: 'message', messageId: message.id, readAt: null, createdAt: message.createdAt });
         audit(state, { actorId: user.id, action: 'message.created', targetId: message.id, result: 'success' }); saveState(state); return json(res, 201, { message });
@@ -306,6 +311,7 @@ function createServer(state = createState()) {
         if (rateLimited(res, allowRate(state, user.id, 'post', 5))) return;
         const input = await body(req); const title = String(input.title || '').trim(); const content = String(input.content || '').trim();
         if (title.length < 1 || title.length > 80 || content.length < 1 || content.length > 3000) return json(res, 400, { error: '标题或正文长度不合法' });
+        if (containsUnsafeLink(`${title}\n${content}`)) return json(res, 400, { error: '内容包含不允许的脚本链接' });
         const post = { id: crypto.randomUUID(), authorId: user.id, title, content, createdAt: new Date().toISOString(), deleted: false };
         state.posts.push(post); audit(state, { actorId: user.id, action: 'post.created', targetId: post.id, result: 'success' }); saveState(state);
         return json(res, 201, { post });
@@ -329,6 +335,7 @@ function createServer(state = createState()) {
         const blocked = new Set(state.blocks.filter(item => item.blockerId === user.id).map(item => item.blockedId));
         if (blocked.has(post.authorId)) return json(res, 403, { error: '你已屏蔽该作者，不能继续互动' });
         const input = await body(req); const content = String(input.content || '').trim(); if (content.length < 1 || content.length > 1000) return json(res, 400, { error: '回复长度不合法' });
+        if (containsUnsafeLink(content)) return json(res, 400, { error: '内容包含不允许的脚本链接' });
         const reply = { id: crypto.randomUUID(), authorId: user.id, content, createdAt: new Date().toISOString(), hidden: false, deleted: false }; post.replies = Array.isArray(post.replies) ? post.replies : []; post.replies.push(reply);
         audit(state, { actorId: user.id, action: 'reply.created', targetId: reply.id, result: 'success' }); saveState(state); return json(res, 201, { reply });
       }
