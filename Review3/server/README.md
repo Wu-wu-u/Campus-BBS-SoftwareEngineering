@@ -88,6 +88,15 @@ npm run db:check
 
 `postgres-repository.cjs` 已把账号数据访问拆成独立 repository：账号名查询、校园身份核验和“身份核验 + 创建账号 + 密码凭据 + student 角色”的单事务注册。HTTP 原型默认仍使用 JSON 适配器；接入 PostgreSQL 时由服务启动层注入 `pg.Pool`，逐步替换同名账号操作。
 
+`postgres-auth-service.cjs` 提供 PostgreSQL 认证入口的可运行切片，覆盖注册、账号名密码登录、HttpOnly 会话、当前用户和退出：
+
+```text
+$env:DATABASE_URL = "postgres://用户名:密码@127.0.0.1:5432/campus_bbs_review3"
+node Review3/server/postgres-auth-service.cjs
+```
+
+它监听 `127.0.0.1:8788`，与现有 JSON 原型服务的 `8787` 端口并存。
+
 当前 Node 服务端仍使用 JSON 适配器运行原型；`schema.sql` 和 `postgresql-demo-seed.sql` 已把账号名登录、校园身份目录、角色、版块和密码凭据落到 PostgreSQL 结构中，后续切换时按接口事务边界迁移，不把 JSON 文件伪装成数据库运行结果。
 
 默认监听 `http://127.0.0.1:8787`。

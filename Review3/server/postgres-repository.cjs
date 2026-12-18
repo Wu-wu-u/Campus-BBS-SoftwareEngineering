@@ -14,6 +14,11 @@ function createPostgresRepository(pool) {
       return result.rows[0] || null;
     },
 
+    async findByCampusNo(campusNo) {
+      const result = await pool.query('SELECT id, username, campus_no, display_name, department, identity_type, account_status, status, created_at FROM users WHERE campus_no = $1', [campusNo]);
+      return result.rows[0] || null;
+    },
+
     async createSession({ id, userId, tokenDigest, expiresAt }) {
       await pool.query('INSERT INTO sessions (id, user_id, token_digest, expires_at) VALUES ($1, $2, $3, $4)', [id, userId, tokenDigest, expiresAt]);
       return { id, userId, expiresAt };

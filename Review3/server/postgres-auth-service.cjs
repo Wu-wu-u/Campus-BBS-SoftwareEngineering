@@ -1,0 +1,46 @@
+const http = require('node:http');
+const crypto = require('node:crypto');
+const { hashPassword, verifyPassword } = require('./auth-service.cjs');
+const { createPostgresRepository } = require('./postgres-repository.cjs');
+
+function json(res, status, value) { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(value)); }
+function readBody(req) { return new Promise((resolve, reject) => { let raw = ''; req.on('data', chunk => { raw += chunk; if (raw.length > 32_000) reject(new Error('body too large')); }); req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { reject(new Error('invalid json')); } }); req.on('error', reject); }); }
+function cookie(req) { const item = (req.headers.cookie || '').split(';').map(value => value.trim()).find(value => value.startsWith('bbs_session=')); return item ? decodeURIComponent(item.slice('bbs_session='.length)) : null; }
+function digest(token) { return crypto.createHash('sha256').update(token, 'utf8').digest(); }
+function publicUser(user) { return { id: user.id, username: user.username, displayName: user.display_name, department: user.department, identityType: user.identity_type, status: user.status }; }
+
+function createPostgresAuthServer(pool) {
+  const repo = createPostgresRepository(pool);
+  return http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url, 'http://127.0.0.1');
+      if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, database: 'postgresql' });
+      if (req.method === 'POST' && url.pathname === '/api/auth/register') {
+        const input = await readBody(req); const username = String(input.username || '').trim(); const password = String(input.password || '');
+        if (!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(username) || password.length < 10 || password.length > 128) return json(res, 400, { error: '账号名或密码格式无效' });
+        const existing = await repo.findByUsername(username); if (existing) return json(res, 409, { error: '账号名已存在' });
+        const user = await repo.registerFromIdentity(input, { username, passwordHash: hashPassword(password) }); return json(res, 201, { user: publicUser(user) });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/auth/login') {
+        const input = await readBody(req); const user = await repo.findByUsername(String(input.username || '').trim());
+        if (!user || user.status !== 'active' || !verifyPassword(String(input.password || ''), user.password_hash)) return json(res, 401, { error: '账号或密码错误' });
+        const token = crypto.randomBytes(32).toString('base64url'); await repo.createSession({ id: crypto.randomUUID(), userId: user.id, tokenDigest: digest(token), expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000) });
+        res.setHeader('set-cookie', `bbs_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`); return json(res, 200, { user: publicUser(user) });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/auth/me') {
+        const token = cookie(req); const session = token && await repo.findActiveSession(digest(token)); return session ? json(res, 200, { user: { id: session.user_id, username: session.username, status: session.status } }) : json(res, 401, { error: '未登录' });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/auth/logout') { const token = cookie(req); if (token) { const session = await repo.findActiveSession(digest(token)); if (session) await repo.revokeSessions(session.user_id); } res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
+      return json(res, 404, { error: 'not found' });
+    } catch (error) { return json(res, error.code === 'IDENTITY_NOT_FOUND' ? 400 : 500, { error: error.message }); }
+  });
+}
+
+async function main() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+  const { Pool } = require('pg'); const server = createPostgresAuthServer(new Pool({ connectionString: process.env.DATABASE_URL, max: 10 })); const port = Number(process.env.POSTGRES_PORT || 8788);
+  server.listen(port, '127.0.0.1', () => console.log(`Campus BBS PostgreSQL auth service listening on http://127.0.0.1:${port}`));
+}
+
+if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
+module.exports = { createPostgresAuthServer };
