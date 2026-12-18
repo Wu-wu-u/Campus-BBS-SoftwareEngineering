@@ -8,7 +8,7 @@
 
 主要材料：
 
-- `Review3-原型与测试-最终成果-v10.pptx`：最终汇报稿
+- `Review3-原型与测试-最终成果-v11.pptx`：最终汇报稿
 - `lab-checkpoint-audit.md`：Lab 15 项检查点与证据
 - `test-summary.md`：测试结果汇总
 - `browser-regression.md`：浏览器回归记录
@@ -19,6 +19,7 @@
 - `diagrams/`：功能权限、搜索流程、榜单算法、治理状态和测试证据工程图；SVG 为源图，PNG 为 PPT 发布版
 - `database-design-final.md`：账号、登录会话、角色、内容、治理、审计和积分分账的最终数据库设计
 - `SOCIAL-SAFETY.md`：举报、隐私、骚扰、证据保全和管理员监督清单
+- `MEDIA-PRIVACY.md`：截图元数据检查、虚构数据规则和展示媒体来源标记
 
 ## 本地运行
 
@@ -35,7 +36,7 @@ python Review3/tests/browser_regression.py -q
 
 ## 当前结果
 
-- Node 数据层、可访问性和账号服务测试：45/45
+- Node 数据层、可访问性和账号服务测试：46/46
 - Chromium、Edge、Firefox：各 68/68
 - `?server=1`：密码登录、会话、角色、失败锁定、申诉、账号限制 / 恢复和服务端 JSON 持久化演示
 - Semgrep：168 条规则，0 findings

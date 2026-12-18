@@ -14,7 +14,8 @@
 | [最终数据库设计](database-design-final.md) | 账号 / 登录会话 / 角色、内容关系、举报治理、审计、积分分账、索引和事务边界 |
 | [账号与权限服务原型](server/README.md) | 密码哈希、会话 Cookie、登录失败锁定、RBAC、账号申诉、版主审核和审计接口 |
 | [社交平台安全与治理](SOCIAL-SAFETY.md) | 举报分类、隐私提示、骚扰与人肉风险、证据保全、申诉和管理员监督清单 |
-| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node、可访问性、账号服务和 Playwright 用例；当前三浏览器各 68/68、相关 Node 测试 45/45；旧版结果保留为历史记录 |
+| [展示媒体隐私检查](MEDIA-PRIVACY.md) | PNG 元数据检查、虚构数据规则和不可见来源标记 |
+| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node、可访问性、账号服务和 Playwright 用例；当前三浏览器各 68/68、相关 Node 测试 46/46；旧版结果保留为历史记录 |
 | [测试计划](test-plan-and-cases.md) / [测试总结](test-summary.md) / [缺陷记录](defect-log.md) | 判定标准、不同代码轮次的结果及修复证据 |
 | [性能与稳定性](performance-stability.md) | 早前代码版本的单浏览器连续操作；非新增功能的性能证明 |
 | [SonarQube 记录](sonarqube-analysis.md) | 本机历史扫描与未执行的 Cloud 网站扫描分开记录 |
@@ -23,7 +24,7 @@
 | [AI 对话历史提交说明](ai-transcript-submission.md) | 原始导出、阅读索引及脱敏口径；目前仍待平台导出 |
 | [Review 3 展示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 最终成果展示，交付前逐页核对截图与最新测试数据 |
 | [Lab 检查点审计](lab-checkpoint-audit.md) | 15 个评分检查点、过程要求、当前证据和缺口 |
-| [最终成果 PPTX](Review3-原型与测试-最终成果-v10.pptx) | 最终成果演示稿（41 页，含工程图、比例截图、搜索与榜单算法、登录会话与 RBAC、业务泳道、异常恢复、GIF 播放页、账号治理、社交平台安全治理、单功能演示页、测试过程、数据库设计、质量结果和 Lab 检查点闭环页），由 [generate_deck.py](generate_deck.py) 可复现生成 |
+| [最终成果 PPTX](Review3-原型与测试-最终成果-v11.pptx) | 最终成果演示稿（41 页，含工程图、比例截图、搜索与榜单算法、登录会话与 RBAC、业务泳道、异常恢复、GIF 播放页、账号治理、社交平台安全治理、版主举报处理、单功能演示页、测试过程、数据库设计、质量结果和 Lab 检查点闭环页），由 [generate_deck.py](generate_deck.py) 可复现生成 |
 | [演示 GIF](screenshots/campus-bbs-demo.gif) | 光标标注的 8 帧流程演示（约 395 KiB），由 [capture_demo_gif.py](tests/capture_demo_gif.py) 可复现生成 |
 
 ## 工程管理文件

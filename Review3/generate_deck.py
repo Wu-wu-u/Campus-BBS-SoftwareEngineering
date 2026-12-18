@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v10.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v11.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -139,7 +139,7 @@ cards = [
     ('9 个版块', '课程 / 生活 / 问答 / 失物 / 二手 / 社团 / 公告 / 科技 / 文学'),
     ('2 类角色', '普通使用者 + 管理者工作台，权限边界明确标注'),
     ('18 条场景', '七类基础场景 + 特色内容形态，覆盖真实校园需求'),
-    ('3 浏览器', 'Chromium / Edge / Firefox 各 68/68；服务端 15 项'),
+    ('3 浏览器', 'Chromium / Edge / Firefox 各 68/68；服务端 16 项'),
 ]
 for i, (k, v) in enumerate(cards):
     x = 0.55 + i * 3.12
@@ -180,7 +180,7 @@ header(s, '系统架构', '表现层 · 规则层 · 存储层 · 测试层 · �
 layer(1.35, '表现层', '单页 HTML：信息流 / 详情 / 发帖·回复 / 管理台 / 积分', NAVY)
 layer(2.48, '规则层', 'culture.js + 内联逻辑：投票·赞踩 · 积分账本 · 匿名编号 · 限流防刷', BLUE)
 layer(3.61, '存储层', 'localStorage + 结构校验 + 双写回滚：帖子/回复/收藏/举报/积分流水', RGBColor(0x2B, 0x6F, 0x6F))
-layer(4.74, '测试层', '可复跑：Node、可访问性与服务端 45 · 三浏览器各 68/68', RGBColor(0x8A, 0x6D, 0x3B))
+layer(4.74, '测试层', '可复跑：Node、可访问性与服务端 46 · 三浏览器各 68/68', RGBColor(0x8A, 0x6D, 0x3B))
 layer(5.87, '交付边界', '单页演示继续使用 localStorage；server=1 进入密码登录、会话、RBAC、限制恢复和 JSON 持久化服务模式', RGBColor(0x7A, 0x3E, 0x6E))
 for y in (2.33, 3.46, 4.59, 5.72):
     add_text(s, 6.35, y, 0.6, 0.3, [('▼', 14, True, MUTE)], align=PP_ALIGN.CENTER)
@@ -357,7 +357,7 @@ add_rect(s, 6.6, 3.15, 6.2, 3.25, FAINT, LINE)
 add_text(s, 6.8, 3.35, 5.9, 0.4, [('实际覆盖与结果', 16, True, INK)])
 bullets(s, 6.8, 3.85, 5.8, 2.35, [
     ('测试过程：Node 规则与存储测试 → 可访问性结构测试 → Playwright 三浏览器回归 → 连续操作稳定性检查。', 13, False),
-    ('当前结果：Node、可访问性与服务端 45/45；Chromium、Edge、Firefox 各 68/68。', 14, False),
+    ('当前结果：Node、可访问性与服务端 46/46；Chromium、Edge、Firefox 各 68/68。', 14, False),
     ('回归覆盖正常路径、空态、重复请求、读写失败、回滚、390px 窄屏、键盘 Escape、账号治理和审计导出。', 13, False),
     ('另有旧版 600.6 秒 / 791 轮连续操作记录，单独标注为历史版本数据。', 13, False),
 ])
@@ -491,7 +491,7 @@ s = new_slide(prs)
 header(s, 'Lab 检查点闭环', '原型范围内 15 项均已落实证据；生产系统边界单独列出')
 checkpoint_rows = [
     ('原型系统', '8 项', '功能 / 界面 / 安全 / 可靠性 / 质量 / 注释 / 帮助 / 其他', '已完成：功能、异常、治理和本地质量证据齐全'),
-    ('系统测试', '7 项', '单元 / 功能 / 性能 / 稳定性 / 总结 / 缺陷 / 其他', '已完成：45/45、三浏览器 68/68、失败与稳定性证据归档'),
+    ('系统测试', '7 项', '单元 / 功能 / 性能 / 稳定性 / 总结 / 缺陷 / 其他', '已完成：46/46、三浏览器 68/68、失败与稳定性证据归档'),
     ('过程交付', '附加要求', 'Git 历史 / Markdown / PPT / AI 说明 / 原始对话', '已完成：代码、文档、PPT、截图和质量原始结果已归档'),
 ]
 y = 1.45
@@ -565,7 +565,7 @@ deliver = [
     ('功能', '搜索、版块、分页、详情、发帖、回复、收藏、投票、积分、特色内容'),
     ('治理', '举报去重、隐藏 / 恢复、账号限制 / 恢复、审计日志、状态筛选、导出'),
     ('设计', '分层架构、使用者泳道、治理泳道、异常恢复、数据与状态边界'),
-    ('测试', 'Node 与服务端 45/45；Chromium / Edge / Firefox 各 68/68；异常与窄屏覆盖'),
+    ('测试', 'Node 与服务端 46/46；Chromium / Edge / Firefox 各 68/68；异常与窄屏覆盖'),
     ('质量', 'Semgrep、ESLint、CodeQL 原始 JSON / SARIF；SonarQube 配置说明'),
     ('演示', 'README、场景目录、8 帧演示路径、GIF、最终 PPT、Lab 审计'),
 ]
