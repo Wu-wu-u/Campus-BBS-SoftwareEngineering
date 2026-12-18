@@ -9,6 +9,7 @@
 主要材料：
 
 - `Review3-原型与测试-最终成果-v23.pptx`：最终汇报稿
+- `Review3/server/campus-sso-mapping.example.json`：校园 OIDC 字段与角色映射样例（虚构地址，仅用于演示接入约定）
 - `lab-checkpoint-audit.md`：Lab 15 项检查点与证据
 - `test-summary.md`：测试结果汇总
 - `browser-regression.md`：浏览器回归记录

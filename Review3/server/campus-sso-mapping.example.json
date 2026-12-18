@@ -1,0 +1,34 @@
+{
+  "mode": "demo-mapping",
+  "provider": "campus-oidc",
+  "issuer": "https://sso.example-campus.edu",
+  "authorizationEndpoint": "https://sso.example-campus.edu/oidc/authorize",
+  "tokenEndpoint": "https://sso.example-campus.edu/oidc/token",
+  "userinfoEndpoint": "https://sso.example-campus.edu/oidc/userinfo",
+  "scopes": ["openid", "profile", "email", "campus_profile"],
+  "claims": {
+    "subject": "sub",
+    "campusNo": "campus_id",
+    "displayName": "name",
+    "email": "email",
+    "department": "org_unit",
+    "identityType": "identity_type",
+    "accountStatus": "account_status",
+    "groups": "groups"
+  },
+  "acceptedIdentityTypes": ["undergraduate", "graduate", "faculty", "staff"],
+  "activeAccountValues": ["active", "enrolled", "employed"],
+  "roleRules": [
+    { "when": { "groupsContains": "bbs-admin" }, "roles": ["student", "admin"] },
+    { "when": { "groupsContains": "bbs-moderator" }, "roles": ["student", "moderator"] },
+    { "when": { "identityTypeIn": ["undergraduate", "graduate"] }, "roles": ["student"] },
+    { "when": { "identityTypeIn": ["faculty", "staff"] }, "roles": ["student"] }
+  ],
+  "callbackPath": "/api/auth/oidc/callback",
+  "logoutCallbackPath": "/api/auth/oidc/logout/callback",
+  "notes": [
+    "所有地址、claim 名称和 group 名称均为演示值。",
+    "生产环境必须由学校身份系统提供并通过发现文档或管理员登记校验 issuer。",
+    "角色只允许由服务端根据已验证的身份声明映射，不能由浏览器提交。"
+  ]
+}

@@ -4,6 +4,14 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createServer, createState, loadState, totp } = require('../server/auth-service.cjs');
+const campusMapping = require('../server/campus-sso-mapping.example.json');
+
+test('campus identity mapping defines verified claims and server-side role rules', () => {
+  assert.equal(campusMapping.mode, 'demo-mapping');
+  assert.equal(campusMapping.claims.campusNo, 'campus_id');
+  assert.ok(campusMapping.roleRules.some(rule => rule.when.groupsContains === 'bbs-moderator'));
+  assert.ok(campusMapping.activeAccountValues.includes('active'));
+});
 
 async function start() {
   const server = createServer(createState());

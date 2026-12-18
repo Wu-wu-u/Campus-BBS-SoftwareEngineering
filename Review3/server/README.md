@@ -35,6 +35,23 @@
 - 变更请求校验 `Origin`，仅接受本服务的本地来源。
 - 发帖、回复和举报在服务端按账号使用独立时间窗口限流，超限返回 429 和 `Retry-After`；浏览器端限制不是唯一防线。
 
+## 校园身份字段映射样例
+
+`campus-sso-mapping.example.json` 提供了一套可演示的 OIDC 字段映射。样例把身份系统声明映射为服务端用户字段：
+
+| 身份声明 | 服务端字段 | 用途 |
+|---|---|---|
+| `sub` | `externalSubject` | 身份系统中的稳定用户标识 |
+| `campus_id` | `campusNo` | 学号或工号 |
+| `name` | `displayName` | 展示名 |
+| `email` | `email` | 已验证联系地址 |
+| `org_unit` | `department` | 学院、部门或组织单元 |
+| `identity_type` | `identityType` | undergraduate / graduate / faculty / staff |
+| `account_status` | `accountStatus` | active / enrolled / employed |
+| `groups` | `groups` | moderator / admin 组映射 |
+
+演示角色规则为：`bbs-admin` 映射 `admin`，`bbs-moderator` 映射 `moderator`，其余有效校园身份映射 `student`。只有服务端验证过的 OIDC 声明才能触发角色映射；前端不能提交角色字段覆盖映射结果。文件中的 issuer、地址、claim 和 group 名称都是虚构值，接入真实学校系统时替换为学校提供的配置。
+
 ## 启动
 
 ```text
