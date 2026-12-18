@@ -21,3 +21,9 @@ test('PostgreSQL 服务提供会话查看和撤销其他会话入口', () => {
   assert.match(source, /url\.pathname === '\/api\/account\/sessions\/revoke-others'/);
   assert.match(source, /repo\.revokeOtherSessions\(session\.user_id, session\.id\)/);
 });
+
+test('PostgreSQL 服务提供私信举报入口', () => {
+  const fs = require('node:fs'); const source = fs.readFileSync(require('node:path').join(__dirname, '../server/postgres-auth-service.cjs'), 'utf8');
+  assert.match(source, /messageReportMatch/);
+  assert.match(source, /targetType: 'message'/);
+});

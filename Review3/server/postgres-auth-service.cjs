@@ -74,6 +74,15 @@ function createPostgresAuthServer(pool) {
       const sessionToken = cookie(req); const session = sessionToken && await repo.findActiveSession(digest(sessionToken));
       if (req.method === 'GET' && url.pathname === '/api/account/sessions') { if (!session) return json(res, 401, { error: '未登录' }); return json(res, 200, { sessions: await repo.listSessions(session.user_id) }); }
       if (req.method === 'POST' && url.pathname === '/api/account/sessions/revoke-others') { if (!session) return json(res, 401, { error: '未登录' }); return json(res, 200, { revoked: await repo.revokeOtherSessions(session.user_id, session.id) }); }
+      const messageReportMatch = url.pathname.match(/^\/api\/account\/messages\/([^/]+)\/reports$/);
+      if (req.method === 'POST' && messageReportMatch) {
+        if (!session) return json(res, 401, { error: '未登录' });
+        const input = await readBody(req); const reason = String(input.reason || '').trim(); const content = String(input.content || input.evidence || '');
+        if (!reason || !content) return json(res, 400, { error: '举报分类和证据内容不能为空' });
+        const highRisk = ['开盒、人肉或隐私泄露', '威胁、诈骗或紧急安全'].includes(reason); const captured = evidence(content);
+        const report = await repo.createReport({ id: crypto.randomUUID(), reporterId: session.user_id, targetType: 'message', targetId: messageReportMatch[1], reason, evidenceHash: captured.hash, evidenceExcerpt: captured.excerpt, severity: highRisk ? 'high' : 'normal' });
+        return json(res, 201, { report });
+      }
       if (req.method === 'GET' && url.pathname === '/api/content/posts') return json(res, 200, { posts: await repo.listVisiblePosts() });
       if (req.method === 'POST' && url.pathname === '/api/content/posts') {
         if (!session) return json(res, 401, { error: '未登录' });
