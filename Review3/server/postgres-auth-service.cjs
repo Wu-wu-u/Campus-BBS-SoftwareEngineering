@@ -60,6 +60,14 @@ function createPostgresAuthServer(pool) {
         const reset = await repo.consumePasswordReset(digest(String(input.token || ''))); if (!reset) return json(res, 400, { error: '重置令牌无效或已过期' });
         await repo.updatePassword(reset.user_id, hashPassword(password)); await repo.revokeSessions(reset.user_id); return json(res, 200, { ok: true });
       }
+      if (req.method === 'POST' && url.pathname === '/api/auth/password') {
+        if (!session) return json(res, 401, { error: '未登录' });
+        const input = await readBody(req); const currentPassword = String(input.currentPassword || ''); const newPassword = String(input.newPassword || '');
+        const user = await repo.findByUsername(session.username);
+        if (!user || !verifyPassword(currentPassword, user.password_hash)) return json(res, 400, { error: '当前密码错误' });
+        if (newPassword.length < 10 || newPassword.length > 128) return json(res, 400, { error: '新密码长度无效' });
+        await repo.updatePassword(session.user_id, hashPassword(newPassword)); await repo.revokeSessions(session.user_id); return json(res, 200, { ok: true });
+      }
       if (req.method === 'GET' && url.pathname === '/api/auth/me') {
         const token = cookie(req); const session = token && await repo.findActiveSession(digest(token)); return session ? json(res, 200, { user: publicUser({ id: session.user_id, username: session.username, status: session.status, roles: session.roles }) }) : json(res, 401, { error: '未登录' });
       }

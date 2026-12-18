@@ -8,7 +8,7 @@
 
 ## 测试验收
 
-- [x] Node 数据层、可访问性、账号服务和 PostgreSQL 服务端测试 63/63；PostgreSQL Repository 测试 6/6；组合 Node 测试 69/69。
+- [x] Node 数据层、可访问性、账号服务和 PostgreSQL 服务端测试 64/64；PostgreSQL Repository 测试 6/6；组合 Node 测试 70/70。
 - [x] 当前浏览器回归 69/69 × Chromium / Edge / Firefox，覆盖演示控制台、时间语义、治理闭环、审计 JSON 导出、失败结果筛选和服务端入口。
 - [x] 连续操作记录：600.6 秒 / 791 轮、0 页面异常；结果作为探索性稳定性证据归档，正式并发测试按 `ADMIN-TESTING.md` 执行。
 

@@ -7,3 +7,10 @@ test('PostgreSQL 服务只接受同源变更请求', () => {
   assert.equal(trustedOrigin({ method: 'POST', headers: { origin: 'https://evil.example', host: '127.0.0.1:8788' } }), false);
   assert.equal(trustedOrigin({ method: 'GET', headers: { origin: 'https://evil.example', host: '127.0.0.1:8788' } }), true);
 });
+
+test('PostgreSQL 服务保留密码修改接口和旧会话撤销路径', () => {
+  const fs = require('node:fs'); const source = fs.readFileSync(require('node:path').join(__dirname, '../server/postgres-auth-service.cjs'), 'utf8');
+  assert.match(source, /url\.pathname === '\/api\/auth\/password'/);
+  assert.match(source, /repo\.updatePassword\(session\.user_id/);
+  assert.match(source, /repo\.revokeSessions\(session\.user_id\)/);
+});
