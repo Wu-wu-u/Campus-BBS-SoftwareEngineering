@@ -38,7 +38,7 @@ python Review3/tests/browser_regression.py -q
 
 ## 当前结果
 
-- Node 数据层、可访问性和账号服务测试：47/47
+- Node 数据层、可访问性和账号服务测试：62/62；PostgreSQL Repository：4/4
 - Chromium、Edge、Firefox：各 69/69
 - `?server=1`：密码登录、会话、角色、失败锁定、申诉、账号限制 / 恢复和服务端 JSON 持久化演示
 - Semgrep：168 条规则，0 findings

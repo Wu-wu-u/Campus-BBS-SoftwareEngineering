@@ -8,8 +8,8 @@
 | T-04 | 物品收出 / 教程 / 观影观赛楼 | 完成 | T-01 | 用例 50 / 51 |
 | T-05 | 账号管理（禁言 / 恢复） | 完成 | T-01 | 用例 53 / 54 |
 | T-06 | 搜索关键词高亮 | 完成 | T-01 | 用例 56 |
-| T-07 | Node 数据层测试 | 完成 | T-01 | Node 数据层与可访问性 35/35 |
-| T-08 | 三浏览器回归 | 完成 | T-07 | 68/68 × 3 |
+| T-07 | Node 数据层测试 | 完成 | T-01 | Node、可访问性与账号服务 62/62；PostgreSQL Repository 4/4 |
+| T-08 | 三浏览器回归 | 完成 | T-07 | 69/69 × 3 |
 | T-09 | 连续操作稳定性 | 完成 | T-08 | browser-soak-30-current.json |
 | T-10 | SonarQube 质量门禁 | 本机通过；Cloud 待接入 | T-08 | sonarqube-analysis.md + sonar-current-gate.json |
 | T-11 | 演示稿 + GIF | 完成 | T-02…T-06 | PPTX + campus-bbs-demo.gif |
