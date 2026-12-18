@@ -158,7 +158,7 @@ function createServer(state = createState()) {
         if (user.status !== 'active') return json(res, 403, { error: '账号当前不可登录', status: user.status });
         user.failedAttempts = 0; user.lockedUntil = null;
         const token = crypto.randomBytes(32).toString('base64url');
-        state.sessions.set(token, { userId: user.id, expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
+        state.sessions.set(token, { id: crypto.randomUUID(), userId: user.id, createdAt: new Date().toISOString(), expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
         audit(state, { actorId: user.id, action: 'auth.login.success', targetId: user.id, result: 'success' });
         saveState(state);
         res.setHeader('set-cookie', `bbs_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`);
@@ -175,6 +175,17 @@ function createServer(state = createState()) {
       if (req.method === 'GET' && url.pathname === '/api/auth/me') {
         const user = sessionUser(state, req);
         return user ? json(res, 200, { user: publicUser(user) }) : json(res, 401, { error: '未登录' });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/account/sessions') {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        const current = cookie(req, 'bbs_session');
+        const sessions = [...state.sessions.entries()].filter(([, session]) => session.userId === user.id).map(([token, session]) => ({ id: session.id, createdAt: session.createdAt, expiresAt: new Date(session.expiresAt).toISOString(), current: token === current }));
+        return json(res, 200, { sessions });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/account/sessions/revoke-all') {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        revokeUserSessions(state, user.id); audit(state, { actorId: user.id, action: 'auth.sessions.revoked_all', targetId: user.id, result: 'success' }); saveState(state);
+        res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { revoked: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/auth/password') {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });

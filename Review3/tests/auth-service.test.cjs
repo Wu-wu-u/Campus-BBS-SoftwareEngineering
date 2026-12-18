@@ -181,3 +181,13 @@ test('full audit export is restricted to admin and records the export', async t 
   const exported = await request(ctx.base, '/api/admin/audit/export', {}, admin.cookie);
   assert.equal(exported.response.status, 200); assert.ok(exported.data.events.some(event => event.action === 'audit.exported'));
 });
+
+test('users can inspect and revoke all active sessions', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const first = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const second = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const sessions = await request(ctx.base, '/api/account/sessions', {}, first.cookie);
+  assert.equal(sessions.response.status, 200); assert.equal(sessions.data.sessions.length, 2); assert.ok(sessions.data.sessions.some(item => item.current));
+  const revoked = await request(ctx.base, '/api/account/sessions/revoke-all', { method: 'POST' }, first.cookie);
+  assert.equal(revoked.response.status, 200); assert.equal((await request(ctx.base, '/api/auth/me', {}, second.cookie)).response.status, 401);
+});
