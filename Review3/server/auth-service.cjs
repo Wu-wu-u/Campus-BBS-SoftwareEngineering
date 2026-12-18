@@ -26,6 +26,10 @@ function evidenceFor(content) {
   return { contentHash: crypto.createHash('sha256').update(text, 'utf8').digest('hex'), excerpt: text.slice(0, 200), capturedAt: new Date().toISOString() };
 }
 
+function hashResetToken(token) {
+  return crypto.createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
 function createState(options = {}) {
   const now = new Date().toISOString();
   return {
@@ -44,13 +48,14 @@ function createState(options = {}) {
     blocks: [],
     messages: [],
     notifications: [],
+    passwordResets: [],
     persistPath: options.persistPath || null,
   };
 }
 
 function saveState(state) {
   if (!state.persistPath) return;
-  const snapshot = { users: state.users, appeals: state.appeals, audit: state.audit, posts: state.posts, reports: state.reports, blocks: state.blocks, messages: state.messages, notifications: state.notifications };
+  const snapshot = { users: state.users, appeals: state.appeals, audit: state.audit, posts: state.posts, reports: state.reports, blocks: state.blocks, messages: state.messages, notifications: state.notifications, passwordResets: state.passwordResets };
   fs.mkdirSync(path.dirname(state.persistPath), { recursive: true });
   const temp = `${state.persistPath}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(snapshot, null, 2), 'utf8');
@@ -63,7 +68,7 @@ function loadState(persistPath) {
     const saved = JSON.parse(fs.readFileSync(persistPath, 'utf8'));
     if (Array.isArray(saved.users) && Array.isArray(saved.appeals) && Array.isArray(saved.audit) && Array.isArray(saved.posts)) {
       state.users = saved.users; state.appeals = saved.appeals; state.audit = saved.audit; state.posts = saved.posts; state.reports = Array.isArray(saved.reports) ? saved.reports : [];
-      state.blocks = Array.isArray(saved.blocks) ? saved.blocks : []; state.messages = Array.isArray(saved.messages) ? saved.messages : []; state.notifications = Array.isArray(saved.notifications) ? saved.notifications : [];
+      state.blocks = Array.isArray(saved.blocks) ? saved.blocks : []; state.messages = Array.isArray(saved.messages) ? saved.messages : []; state.notifications = Array.isArray(saved.notifications) ? saved.notifications : []; state.passwordResets = Array.isArray(saved.passwordResets) ? saved.passwordResets : [];
     }
   } catch { saveState(state); }
   return state;
@@ -150,6 +155,28 @@ function createServer(state = createState()) {
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true });
       if (req.method === 'GET' && url.pathname === '/') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'index.html'), 'text/html; charset=utf-8');
       if (req.method === 'GET' && url.pathname === '/culture.js') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'culture.js'), 'text/javascript; charset=utf-8');
+      if (req.method === 'POST' && url.pathname === '/api/auth/password-reset/request') {
+        const input = await body(req); const user = state.users.find(item => item.campusNo === String(input.campusNo || '').trim());
+        let demoToken = null;
+        if (user && user.status === 'active') {
+          const token = crypto.randomBytes(32).toString('base64url'); state.passwordResets = state.passwordResets.filter(item => item.userId !== user.id && item.expiresAt > Date.now());
+          state.passwordResets.push({ userId: user.id, tokenHash: hashResetToken(token), expiresAt: Date.now() + 15 * 60_000, createdAt: new Date().toISOString() });
+          audit(state, { actorId: user.id, action: 'auth.password.reset.requested', targetId: user.id, result: 'success' }); saveState(state);
+          if (process.env.NODE_ENV !== 'production') demoToken = token;
+        }
+        const response = { accepted: true, message: '如果账号存在，重置指引将发送到已验证渠道。' };
+        if (demoToken) response.demoToken = demoToken;
+        return json(res, 202, response);
+      }
+      if (req.method === 'POST' && url.pathname === '/api/auth/password-reset/confirm') {
+        const input = await body(req); const token = String(input.token || ''); const newPassword = String(input.newPassword || '');
+        const reset = state.passwordResets.find(item => item.tokenHash === hashResetToken(token) && item.expiresAt > Date.now());
+        if (!reset) return json(res, 400, { error: '重置令牌无效或已过期' });
+        if (newPassword.length < 10 || newPassword.length > 128) return json(res, 400, { error: '新密码需为 10–128 个字符' });
+        const user = state.users.find(item => item.id === reset.userId); if (!user || user.status !== 'active') return json(res, 400, { error: '账号当前不能重置密码' });
+        user.passwordHash = hashPassword(newPassword); user.passwordChangedAt = new Date().toISOString(); state.passwordResets = state.passwordResets.filter(item => item !== reset); revokeUserSessions(state, user.id);
+        audit(state, { actorId: user.id, action: 'auth.password.reset.completed', targetId: user.id, result: 'success' }); saveState(state); return json(res, 200, { ok: true });
+      }
       if (req.method === 'POST' && url.pathname === '/api/auth/login') {
         const input = await body(req);
         const user = state.users.find(item => item.campusNo === input.campusNo);

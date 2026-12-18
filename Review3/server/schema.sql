@@ -38,6 +38,14 @@ CREATE TABLE IF NOT EXISTS sessions (
   revoked_at timestamptz
 );
 
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id),
+  token_digest bytea NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz
+);
+
 CREATE TABLE IF NOT EXISTS boards (
   id uuid PRIMARY KEY,
   slug text NOT NULL UNIQUE,

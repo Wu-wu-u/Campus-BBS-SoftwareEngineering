@@ -203,3 +203,16 @@ test('private messages respect blocks and create readable notifications', async 
   const blocked = await request(ctx.base, '/api/account/blocks/student-b', { method: 'PUT' }, a.cookie); assert.equal(blocked.response.status, 200);
   const denied = await request(ctx.base, '/api/account/messages/student-b', { method: 'POST', body: { content: '不应发送' } }, a.cookie); assert.equal(denied.response.status, 403);
 });
+
+test('password reset is generic, single-use, expiring, and revokes sessions', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const known = await request(ctx.base, '/api/auth/password-reset/request', { method: 'POST', body: { campusNo: 'demo-a' } });
+  const unknown = await request(ctx.base, '/api/auth/password-reset/request', { method: 'POST', body: { campusNo: 'not-a-user' } });
+  assert.equal(known.response.status, 202); assert.equal(unknown.response.status, 202); assert.equal(unknown.data.demoToken, undefined);
+  const changed = await request(ctx.base, '/api/auth/password-reset/confirm', { method: 'POST', body: { token: known.data.demoToken, newPassword: 'StudentA!Reset2026' } });
+  assert.equal(changed.response.status, 200); assert.equal((await request(ctx.base, '/api/auth/me', {}, login.cookie)).response.status, 401);
+  assert.equal((await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } })).response.status, 401);
+  assert.equal((await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!Reset2026' } })).response.status, 200);
+  assert.equal((await request(ctx.base, '/api/auth/password-reset/confirm', { method: 'POST', body: { token: known.data.demoToken, newPassword: 'StudentA!Again2026' } })).response.status, 400);
+});
