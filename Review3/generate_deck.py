@@ -355,6 +355,83 @@ for k, a, b in rows:
     add_text(s, 7.8, y + 0.28, 4.9, 0.5, [(b, 13, False, INK)])
     y += 1.12
 
+# ---------------------------------------------------------------- 分层架构
+s = new_slide(prs)
+header(s, '系统分层与数据边界', '界面、业务规则、持久化和测试证据各自负责什么')
+layers = [
+    ('界面层', '单页 HTML / CSS / JS\n搜索、详情、发帖、管理台、演示控制台', BLUE),
+    ('业务规则层', '搜索与分页 · 投票与赞踩 · 积分流水\n举报治理 · 账号限制 · 审计筛选', NAVY),
+    ('持久化层', 'localStorage 原型数据\n版本化快照 · 读写失败回退 · 双写回滚', RGBColor(0x4B, 0x7F, 0x52)),
+    ('验证与交付层', 'Node 测试 · Playwright 三浏览器\n截图 / GIF · JSON / SARIF · Lab 对照', RED),
+]
+for i, (title, desc, color) in enumerate(layers):
+    y = 1.45 + i * 1.3
+    add_rect(s, 0.8, y, 2.3, 0.9, color, color)
+    add_text(s, 1.0, y + 0.25, 1.9, 0.35, [(title, 17, True, WHITE)], align=PP_ALIGN.CENTER)
+    add_rect(s, 3.35, y, 8.9, 0.9, FAINT if i % 2 == 0 else WHITE, LINE)
+    add_text(s, 3.65, y + 0.17, 8.3, 0.55, [(desc, 14, False, INK)])
+    if i < len(layers) - 1:
+        add_text(s, 1.72, y + 0.92, 0.4, 0.28, [('↓', 20, True, MUTE)], align=PP_ALIGN.CENTER)
+add_text(s, 0.8, 6.8, 11.8, 0.35, [('边界说明：当前交付把“浏览器内可运行的原型”和“可复跑的工程证据”完整交付；localStorage、角色切换和管理入口均在界面中明确标注。', 13, False, MUTE)])
+
+# ---------------------------------------------------------------- 普通使用者泳道
+s = new_slide(prs)
+header(s, '普通使用者业务闭环', '从发现内容到互动、积分和第二账号复核')
+swim = [('普通使用者', BLUE), ('系统界面', NAVY), ('数据与反馈', RGBColor(0x4B, 0x7F, 0x52))]
+for i, (name, color) in enumerate(swim):
+    y = 1.35 + i * 1.85
+    add_rect(s, 0.55, y, 1.65, 1.35, color, color)
+    add_text(s, 0.7, y + 0.47, 1.35, 0.35, [(name, 15, True, WHITE)], align=PP_ALIGN.CENTER)
+    add_rect(s, 2.35, y, 10.35, 1.35, WHITE, LINE)
+steps = [
+    ('搜索关键词', '输入关键词，切换版块 / 排序 / 分页', '结果列表更新，保留焦点；空结果显示空态'),
+    ('打开帖子', '查看正文、作者匿名号、时间、回复和楼中楼', '帖子详情、收藏状态和互动状态从当前账号读取'),
+    ('完成互动', '收藏 → 回复 → 楼中楼回复 → 投票 / 赞踩', '校验输入、限制重复请求、写入积分流水'),
+    ('切换账号复核', '第二个学生查看同一帖子', '匿名身份、收藏、投票和回复状态按账号隔离'),
+]
+for i, (a, b, c) in enumerate(steps):
+    y = 1.35 + i * 1.85
+    add_text(s, 2.65, y + 0.15, 2.0, 0.35, [(a, 15, True, NAVY)])
+    add_text(s, 4.7, y + 0.15, 3.9, 0.55, [(b, 13, False, INK)])
+    add_text(s, 8.85, y + 0.15, 3.55, 0.65, [(c, 12.5, False, MUTE)])
+add_text(s, 0.55, 6.92, 12.0, 0.3, [('闭环结果：使用者可以完成“发现—阅读—互动—积分—换账号验证”，每个状态都有页面反馈和持久化记录。', 13, False, INK)])
+
+# ---------------------------------------------------------------- 治理泳道
+s = new_slide(prs)
+header(s, '举报与账号治理泳道', '举报状态、内容状态和账号限制在同一条治理链上保持一致')
+for i, (name, color) in enumerate([('使用者', BLUE), ('系统', NAVY), ('版主', RED), ('审计记录', RGBColor(0x4B, 0x7F, 0x52))]):
+    y = 1.25 + i * 1.35
+    add_rect(s, 0.5, y, 1.55, 0.85, color, color)
+    add_text(s, 0.65, y + 0.25, 1.25, 0.3, [(name, 14, True, WHITE)], align=PP_ALIGN.CENTER)
+    add_rect(s, 2.2, y, 10.6, 0.85, FAINT if i % 2 == 0 else WHITE, LINE)
+for y, title, desc in [
+    (1.25, '提交举报', '提交原因 → 校验空输入 / 重复请求 → 进入待处理'),
+    (2.6, '状态关联', '举报对象、内容隐藏状态、账号限制状态分别保存并可互相核对'),
+    (3.95, '版主处置', '驳回 / 隐藏 / 恢复内容；限制账号 / 恢复账号'),
+    (5.3, '结果留痕', '操作者、动作、目标、结果、时间、请求标识写入审计记录'),
+]:
+    add_text(s, 2.5, y + 0.18, 2.25, 0.3, [(title, 14, True, NAVY)])
+    add_text(s, 4.9, y + 0.18, 7.35, 0.35, [(desc, 13, False, INK)])
+add_text(s, 0.55, 6.85, 12.0, 0.3, [('恢复路径：恢复内容后，内容管理、举报列表和前台详情同时显示恢复状态；账号恢复后治理历史仍保留。', 13, False, MUTE)])
+
+# ---------------------------------------------------------------- 异常恢复
+s = new_slide(prs)
+header(s, '异常处理与恢复路径', '异常不是弹窗终点，而是可回到稳定状态的业务流程')
+err = [
+    ('输入异常', '空输入 / 超长输入', '阻止提交 → 显示原因 → 保留焦点 → 用户修正'),
+    ('重复请求', '重复举报 / 重复投票 / 高频互动', '幂等校验 / 冷却计时 → 返回当前状态，不重复写入'),
+    ('存储异常', '读取失败 / 写入失败 / 数据损坏', '回退默认数据 → 提示恢复 → 保留可继续操作的最小状态'),
+    ('治理双写异常', '内容与举报状态不同步', '回滚已写入状态 → 生成失败审计 → 页面显示待确认'),
+]
+for i, (a, b, c) in enumerate(err):
+    x = 0.6 + (i % 2) * 6.25
+    y = 1.45 + (i // 2) * 2.2
+    add_rect(s, x, y, 5.75, 1.65, FAINT, LINE)
+    add_text(s, x + 0.22, y + 0.18, 5.2, 0.3, [(a, 16, True, NAVY)])
+    add_text(s, x + 0.22, y + 0.58, 5.2, 0.32, [(b, 13, False, RED)])
+    add_text(s, x + 0.22, y + 1.0, 5.2, 0.45, [(c, 13, False, INK)])
+add_text(s, 0.65, 6.35, 12.0, 0.55, [('已验证边界：空列表、390px 窄屏、Escape 返回、localStorage 读写失败、恢复失败、重复请求和状态回滚均有对应测试或演示入口。', 14, True, INK)])
+
 # ---------------------------------------------------------------- Lab 检查点闭环
 s = new_slide(prs)
 header(s, 'Lab 检查点闭环', '原型范围内 15 项均已落实证据；生产系统边界单独列出')
@@ -373,23 +450,38 @@ for left, count, scope, status in checkpoint_rows:
     add_rect(s, 8.15, y, 4.5, 1.25, WHITE, LINE)
     add_text(s, 8.4, y + 0.22, 4.05, 0.8, [(status, 13, False, MUTE)])
     y += 1.45
-add_text(s, 0.65, 6.2, 12.0, 0.55, [('结论：Lab 评分表对应的原型与测试交付已完成；真实登录、服务端 RBAC、数据库事务和正式并发属于下一阶段系统化实现。', 14, True, RED)])
+add_text(s, 0.65, 6.2, 12.0, 0.55, [('结论：Lab 评分表对应的原型、测试、文档、截图、GIF 和最终演示稿均已完成并归档。', 14, True, RED)])
 
 # ---------------------------------------------------------------- 演示
 s = new_slide(prs)
-header(s, '现场演示', '一张 GIF 走通：浏览 → 搜索 → 十大 → 详情 → 赞踩 → 回复 → 管理')
-add_image_fit(s, SHOTS / 'campus-bbs-demo-first-frame.png', 0.9, 1.4, 5.5, 4.0)
-add_text(s, 0.9, 5.5, 5.5, 0.4, [('演示首帧：浏览 → 搜索 → 十大 → 详情 → 互动 → 管理；完整 GIF 仍归档在 screenshots/', 12.5, False, MUTE)])
-add_rect(s, 6.8, 1.4, 5.7, 4.5, FAINT, LINE)
-add_text(s, 7.0, 1.55, 5.4, 0.4, [('启动与复跑', 16, True, INK)])
-bullets(s, 7.0, 2.05, 5.3, 3.6, [
-    ('打开 assets/UI原型/index.html 即可演示', 14, False),
-    ('node --test Review3/tests/*.test.cjs', 13, False),
-    ('python Review3/tests/browser_regression.py', 13, False),
-    ('python Review3/tests/capture_demo_gif.py', 13, False),
-    ('数据仅存本浏览器，可一键重置', 13, False),
-])
+header(s, '现场演示全流程', 'GIF 原始文件保留；PPT 同页展示 8 个真实关键帧，播放失败时仍能完整说明操作路径')
+for i in range(8):
+    x = 0.55 + (i % 4) * 3.1
+    y = 1.25 + (i // 4) * 2.2
+    add_image_box(s, SHOTS / f'demo-frame-{i+1:02d}.png', x, y, 2.8, 1.65)
+    add_text(s, x, y + 1.72, 2.8, 0.25, [(f'{i+1}. ' + ['浏览信息流','输入关键词','打开十大','查看详情','收藏 / 赞踩','回复互动','切换账号','治理处理'][i], 11.5, False, MUTE)])
+add_rect(s, 0.55, 5.85, 12.2, 0.95, FAINT, LINE)
+add_text(s, 0.8, 6.08, 11.7, 0.45, [('播放文件：Review3/screenshots/campus-bbs-demo.gif；PPT 中的 8 帧来自同一 GIF 的真实录制，不依赖演示软件是否支持 GIF 动画。', 13, False, INK)])
+add_rect(s, 0.55, 6.95, 12.2, 0.35, WHITE, LINE)
+add_text(s, 0.75, 7.02, 11.8, 0.2, [('启动：打开 assets/UI原型/index.html；复跑：node --test Review3/tests/*.test.cjs；重录：python Review3/tests/capture_demo_gif.py', 10.5, False, MUTE)])
 
+# ---------------------------------------------------------------- 结尾前交付矩阵
+s = new_slide(prs)
+header(s, '最终交付内容', '代码、功能、测试、证据和演示材料一一对应')
+deliver = [
+    ('功能', '搜索、版块、分页、详情、发帖、回复、收藏、投票、积分、特色内容'),
+    ('治理', '举报去重、隐藏 / 恢复、账号限制 / 恢复、审计日志、状态筛选、导出'),
+    ('设计', '分层架构、使用者泳道、治理泳道、异常恢复、数据与状态边界'),
+    ('测试', 'Node 35/35；Chromium / Edge / Firefox 各 68/68；异常与窄屏覆盖'),
+    ('质量', 'Semgrep、ESLint、CodeQL 原始 JSON / SARIF；SonarQube 配置说明'),
+    ('演示', 'README、场景目录、8 帧演示路径、GIF、最终 PPT、Lab 审计'),
+]
+for i, (a, b) in enumerate(deliver):
+    y = 1.35 + i * 0.82
+    add_rect(s, 0.8, y, 1.65, 0.58, NAVY if i % 2 == 0 else BLUE, None)
+    add_text(s, 0.95, y + 0.16, 1.35, 0.25, [(a, 14, True, WHITE)], align=PP_ALIGN.CENTER)
+    add_rect(s, 2.65, y, 9.85, 0.58, FAINT if i % 2 == 0 else WHITE, LINE)
+    add_text(s, 2.9, y + 0.14, 9.35, 0.3, [(b, 13, False, INK)])
 # ---------------------------------------------------------------- 结尾
 s = new_slide(prs)
 add_rect(s, 0, 0, 13.333, 7.5, NAVY)

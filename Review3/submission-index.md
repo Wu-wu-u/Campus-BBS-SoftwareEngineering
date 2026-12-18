@@ -20,7 +20,7 @@
 | [AI 对话历史提交说明](ai-transcript-submission.md) | 原始导出、阅读索引及脱敏口径；目前仍待平台导出 |
 | [Review 3 展示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 最终成果展示，交付前逐页核对截图与最新测试数据 |
 | [Lab 检查点审计](lab-checkpoint-audit.md) | 15 个评分检查点、过程要求、当前证据和缺口 |
-| [最终成果 PPTX](Review3-原型与测试-最终成果-v2.pptx) | 最终成果演示稿（16 页，含完整截图、功能说明、测试过程、质量结果和 Lab 检查点闭环页），由 [generate_deck.py](generate_deck.py) 可复现生成 |
+| [最终成果 PPTX](Review3-原型与测试-最终成果-v2.pptx) | 最终成果演示稿（21 页，含截图、业务泳道、分层架构、异常恢复、功能说明、测试过程、质量结果和 Lab 检查点闭环页），由 [generate_deck.py](generate_deck.py) 可复现生成 |
 | [演示 GIF](screenshots/campus-bbs-demo.gif) | 光标标注的 8 帧流程演示（约 395 KiB），由 [capture_demo_gif.py](tests/capture_demo_gif.py) 可复现生成 |
 
 ## 工程管理文件
