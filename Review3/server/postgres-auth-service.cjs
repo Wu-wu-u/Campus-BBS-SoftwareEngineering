@@ -46,11 +46,20 @@ function createPostgresAuthServer(pool) {
         if (body.length < 1 || body.length > 1000) return json(res, 400, { error: '回复长度无效' });
         const reply = await repo.createReply({ id: crypto.randomUUID(), postId: replyMatch[1], authorId: session.user_id, parentReplyId: input.parentReplyId || null, body }); return json(res, 201, { reply });
       }
-      if (req.method === 'POST' && url.pathname.startsWith('/api/content/posts/') && url.pathname.endsWith('/reports')) {
+      if (req.method === 'POST' && url.pathname.startsWith('/api/content/posts/') && url.pathname.endsWith('/reports') && !url.pathname.includes('/replies/')) {
         if (!session) return json(res, 401, { error: '未登录' });
         const postId = url.pathname.split('/')[4]; const input = await readBody(req); const reason = String(input.reason || '').trim(); const content = String(input.content || input.evidence || '');
         if (!reason || !content) return json(res, 400, { error: '举报分类和证据内容不能为空' });
         const highRisk = ['开盒、人肉或隐私泄露', '威胁、诈骗或紧急安全'].includes(reason); const report = await repo.createReport({ id: crypto.randomUUID(), reporterId: session.user_id, targetType: 'post', targetId: postId, reason, evidenceHash: evidence(content).hash, evidenceExcerpt: evidence(content).excerpt, severity: highRisk ? 'high' : 'normal' });
+        return json(res, 201, { report });
+      }
+      const replyReportMatch = url.pathname.match(/^\/api\/content\/posts\/([^/]+)\/replies\/([^/]+)\/reports$/);
+      if (req.method === 'POST' && replyReportMatch) {
+        if (!session) return json(res, 401, { error: '未登录' });
+        const input = await readBody(req); const reason = String(input.reason || '').trim(); const content = String(input.content || input.evidence || '');
+        if (!reason || !content) return json(res, 400, { error: '举报分类和证据内容不能为空' });
+        const highRisk = ['开盒、人肉或隐私泄露', '威胁、诈骗或紧急安全'].includes(reason); const captured = evidence(content);
+        const report = await repo.createReport({ id: crypto.randomUUID(), reporterId: session.user_id, targetType: 'reply', targetId: replyReportMatch[2], reason, evidenceHash: captured.hash, evidenceExcerpt: captured.excerpt, severity: highRisk ? 'high' : 'normal' });
         return json(res, 201, { report });
       }
       if (req.method === 'GET' && url.pathname === '/api/admin/reports') {
@@ -72,6 +81,8 @@ function createPostgresAuthServer(pool) {
       }
       if (req.method === 'GET' && peerMatch) return json(res, 200, { messages: await repo.listMessages(session.user_id, peerMatch[1]) });
       if (req.method === 'GET' && url.pathname === '/api/account/notifications') { if (!session) return json(res, 401, { error: '未登录' }); return json(res, 200, { notifications: await repo.listNotifications(session.user_id) }); }
+      const notificationMatch = url.pathname.match(/^\/api\/account\/notifications\/([^/]+)\/read$/);
+      if (req.method === 'POST' && notificationMatch) { if (!session) return json(res, 401, { error: '未登录' }); const notification = await repo.markNotificationRead(notificationMatch[1], session.user_id); return notification ? json(res, 200, { notification }) : json(res, 404, { error: '通知不存在' }); }
       const blockMatch = url.pathname.match(/^\/api\/account\/blocks\/([^/]+)$/);
       if (blockMatch && !session) return json(res, 401, { error: '未登录' });
       if (req.method === 'PUT' && blockMatch) { await repo.setBlock(session.user_id, blockMatch[1], true); return json(res, 200, { blocked: true }); }

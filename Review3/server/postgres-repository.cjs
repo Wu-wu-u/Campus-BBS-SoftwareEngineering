@@ -146,6 +146,11 @@ function createPostgresRepository(pool) {
       return result.rows;
     },
 
+    async markNotificationRead(notificationId, userId) {
+      const result = await pool.query('UPDATE notifications SET read_at = now() WHERE id = $1 AND user_id = $2 RETURNING *', [notificationId, userId]);
+      return result.rows[0] || null;
+    },
+
     async actionReport({ reportId, moderatorId, status, reason }) {
       const client = await pool.connect();
       try {
