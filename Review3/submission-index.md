@@ -15,7 +15,7 @@
 | [账号与权限服务原型](server/README.md) | 密码哈希、会话 Cookie、登录失败锁定、RBAC、账号申诉、版主审核和审计接口 |
 | [社交平台安全与治理](SOCIAL-SAFETY.md) | 举报分类、隐私提示、骚扰与人肉风险、证据保全、申诉和管理员监督清单 |
 | [展示媒体隐私检查](MEDIA-PRIVACY.md) | PNG 元数据检查、虚构数据规则和不可见来源标记 |
-| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node、可访问性、账号服务和 Playwright 用例；三浏览器各 69/69，相关 Node 测试 58/58 |
+| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node、可访问性、账号服务和 Playwright 用例；三浏览器各 69/69，相关 Node 测试 59/59 |
 | [测试计划](test-plan-and-cases.md) / [测试总结](test-summary.md) / [缺陷记录](defect-log.md) | 判定标准、不同代码轮次的结果及修复证据 |
 | [性能与稳定性](performance-stability.md) | 早前代码版本的单浏览器连续操作；非新增功能的性能证明 |
 | [SonarQube 记录](sonarqube-analysis.md) | 本机历史扫描与未执行的 Cloud 网站扫描分开记录 |

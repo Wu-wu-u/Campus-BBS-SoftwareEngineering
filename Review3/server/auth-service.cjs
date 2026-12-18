@@ -8,6 +8,11 @@ const LOCK_AFTER = 5;
 const LOCK_MS = 15 * 60 * 1000;
 const HIGH_RISK_REPORTS = new Set(['开盒、人肉或隐私泄露', '威胁、诈骗或紧急安全']);
 const REPORT_REASONS = ['开盒、人肉或隐私泄露', '隐私泄露', '人身攻击或骚扰', '威胁、诈骗或紧急安全', '垃圾或重复内容', '其他社区规范问题'];
+const DEMO_CAMPUS_DIRECTORY = [
+  { campusNo: '20260001', name: '林同学', department: '计算机学院', identityType: 'undergraduate', accountStatus: 'enrolled' },
+  { campusNo: '20260002', name: '周同学', department: '人文学院', identityType: 'undergraduate', accountStatus: 'enrolled' },
+  { campusNo: '20260003', name: '陈老师', department: '计算机学院', identityType: 'faculty', accountStatus: 'employed' },
+];
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const digest = crypto.scryptSync(password, salt, 32).toString('hex');
@@ -58,10 +63,10 @@ function createState(options = {}) {
   const now = new Date().toISOString();
   return {
     users: [
-      { id: 'student-a', campusNo: 'demo-a', displayName: '同学 A', passwordHash: hashPassword('StudentA!2026'), roles: ['student'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
-      { id: 'student-b', campusNo: 'demo-b', displayName: '同学 B', passwordHash: hashPassword('StudentB!2026'), roles: ['student'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
-      { id: 'moderator-demo', campusNo: 'demo-mod', displayName: '版主演示账号', passwordHash: hashPassword('Moderator!2026'), roles: ['student', 'moderator'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
-      { id: 'admin-demo', campusNo: 'demo-admin', displayName: '管理员演示账号', passwordHash: hashPassword('Admin!2026'), roles: ['student', 'admin'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
+      { id: 'student-a', username: 'student_a', campusNo: 'demo-a', displayName: '同学 A', passwordHash: hashPassword('StudentA!2026'), roles: ['student'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
+      { id: 'student-b', username: 'student_b', campusNo: 'demo-b', displayName: '同学 B', passwordHash: hashPassword('StudentB!2026'), roles: ['student'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
+      { id: 'moderator-demo', username: 'moderator_demo', campusNo: 'demo-mod', displayName: '版主演示账号', passwordHash: hashPassword('Moderator!2026'), roles: ['student', 'moderator'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
+      { id: 'admin-demo', username: 'admin_demo', campusNo: 'demo-admin', displayName: '管理员演示账号', passwordHash: hashPassword('Admin!2026'), roles: ['student', 'admin'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
     ],
     sessions: new Map(),
     rateLimits: new Map(),
@@ -179,7 +184,15 @@ function validMutationOrigin(req) {
 }
 
 function publicUser(user) {
-  return { id: user.id, displayName: user.displayName, roles: user.roles, status: user.status, restrictionReason: user.restrictionReason || null, lockedUntil: user.lockedUntil };
+  return { id: user.id, username: user.username, displayName: user.displayName, roles: user.roles, status: user.status, restrictionReason: user.restrictionReason || null, lockedUntil: user.lockedUntil };
+}
+
+function demoIdentity(input) {
+  const campusNo = String(input.campusNo || '').trim();
+  const name = String(input.name || '').trim();
+  const department = String(input.department || '').trim();
+  const identityType = String(input.identityType || '').trim();
+  return DEMO_CAMPUS_DIRECTORY.find(item => item.campusNo === campusNo && item.name === name && item.department === department && item.identityType === identityType && ['enrolled', 'employed'].includes(item.accountStatus));
 }
 
 function createServer(state = createState()) {
@@ -190,10 +203,21 @@ function createServer(state = createState()) {
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true });
       if (req.method === 'GET' && url.pathname === '/') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'index.html'), 'text/html; charset=utf-8');
       if (req.method === 'GET' && url.pathname === '/culture.js') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'culture.js'), 'text/javascript; charset=utf-8');
+      if (req.method === 'POST' && url.pathname === '/api/auth/register') {
+        const input = await body(req); const identity = demoIdentity(input); const username = String(input.username || '').trim(); const password = String(input.password || '');
+        if (!identity) return json(res, 400, { error: '校园身份信息校验失败' });
+        if (!/^[a-zA-Z][a-zA-Z0-9_]{3,31}$/.test(username)) return json(res, 400, { error: '账号名需为 4–32 位字母、数字或下划线，且以字母开头' });
+        if (password.length < 10 || password.length > 128) return json(res, 400, { error: '密码需为 10–128 个字符' });
+        if (state.users.some(user => user.username === username)) return json(res, 409, { error: '账号名已存在' });
+        if (state.users.some(user => user.campusNo === identity.campusNo)) return json(res, 409, { error: '该校园身份已注册' });
+        const user = { id: crypto.randomUUID(), username, campusNo: identity.campusNo, displayName: identity.name, department: identity.department, identityType: identity.identityType, passwordHash: hashPassword(password), roles: ['student'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: new Date().toISOString() };
+        state.users.push(user); audit(state, { actorId: user.id, action: 'auth.registered', targetId: user.id, result: 'success', source: 'demo-campus-identity' }); saveState(state);
+        return json(res, 201, { user: publicUser(user) });
+      }
       if (req.method === 'POST' && url.pathname === '/api/auth/password-reset/request') {
         const input = await body(req); const campusNo = String(input.campusNo || '').trim();
         if (rateLimited(res, allowRate(state, `reset:${req.socket.remoteAddress || 'unknown'}:${campusNo}`, 'request', 3, 10 * 60_000))) return;
-        const user = state.users.find(item => item.campusNo === campusNo);
+        const identity = demoIdentity(input); const user = identity ? state.users.find(item => item.campusNo === identity.campusNo) : state.users.find(item => item.campusNo === campusNo && campusNo.startsWith('demo-'));
         let demoToken = null;
         if (user && user.status === 'active') {
           const token = crypto.randomBytes(32).toString('base64url'); state.passwordResets = state.passwordResets.filter(item => item.userId !== user.id && item.expiresAt > Date.now());
@@ -216,7 +240,7 @@ function createServer(state = createState()) {
       }
       if (req.method === 'POST' && url.pathname === '/api/auth/login') {
         const input = await body(req);
-        const user = state.users.find(item => item.campusNo === input.campusNo);
+        const user = state.users.find(item => item.username === input.username || item.campusNo === input.campusNo);
         if (!user) return json(res, 401, { error: '账号或密码错误' });
         if (user.lockedUntil && user.lockedUntil > Date.now()) return json(res, 423, { error: '登录失败次数过多，账号暂时锁定', lockedUntil: user.lockedUntil });
         if (!verifyPassword(String(input.password || ''), user.passwordHash)) {

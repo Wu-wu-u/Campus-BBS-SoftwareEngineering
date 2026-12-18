@@ -5,6 +5,8 @@
 ## 已实现
 
 - scrypt 密码哈希与常量时间校验；
+- 演示校园身份注册：校验校园编号、姓名、学院和身份类型后创建账号名与密码；
+- 账号名 + 密码登录；旧 demo campusNo 登录方式保留用于兼容已有演示脚本；
 - HttpOnly、SameSite 会话 Cookie，8 小时过期；
 - 密码修改接口，修改后撤销该账号的全部旧会话；
 - 登录失败计数，连续 5 次失败锁定 15 分钟；
@@ -27,6 +29,7 @@
 - 私信与通知提供纯文本消息、双向屏蔽检查、账号级每小时 20 条限流、长度校验、收件通知和已读标记；当前不接受附件，生产环境仍需链接 / 文件安全扫描和人工举报入口。
 - 举报提交会通知所有在线版主，高风险举报标记为优先处理；版主处理后向举报人发送处理结果通知，形成“提交 - 审核 - 回执”闭环。
 - 密码找回请求按来源地址和账号限流，未知账号与已知账号仍返回相同 202 响应，降低枚举和滥用风险。
+- 密码找回支持使用校园编号、姓名、学院和身份类型核验身份，不要求输入账号名；演示身份目录见 `campus-sso-mapping.example.json` 对应的虚构身份样例。
 - 举报提交时保存内容 SHA-256、最多 200 字摘录和采集时间；版主可以核对编辑 / 删除前的证据指纹，生产环境应把原文版本和附件哈希放入受控证据存储。
 - 私信也可以独立举报；版主处理后消息隐藏，双方后续读取不再返回该消息，举报同样保留高风险升级和证据指纹。
 - 服务端拒绝帖子、回复和私信中的 `javascript:`、`vbscript:` 以及 HTML / JavaScript `data:` 链接；普通 HTTPS 外链仍需生产环境安全信誉、恶意重定向和钓鱼检测。
@@ -52,6 +55,8 @@
 
 演示角色规则为：`bbs-admin` 映射 `admin`，`bbs-moderator` 映射 `moderator`，其余有效校园身份映射 `student`。只有服务端验证过的 OIDC 声明才能触发角色映射；前端不能提交角色字段覆盖映射结果。文件中的 issuer、地址、claim 和 group 名称都是虚构值，接入真实学校系统时替换为学校提供的配置。
 
+演示注册请求调用 `POST /api/auth/register`，提交 `campusNo`、`name`、`department`、`identityType`、`username` 和 `password`。注册成功后登录请求使用 `username` 和 `password`；找回密码请求调用 `POST /api/auth/password-reset/request`，只提交校园身份字段。
+
 ## 启动
 
 ```text
@@ -68,13 +73,21 @@ node Review3/server/auth-service.cjs
 BBS_STATE_FILE=D:\\temp\\campus-bbs-auth.json node Review3/server/auth-service.cjs
 ```
 
-演示账号：
+兼容演示账号：
 
-| campusNo | 密码 | 角色 |
+| 登录账号名 | 密码 | 角色 |
 |---|---|---|
-| `demo-a` | `StudentA!2026` | student |
-| `demo-b` | `StudentB!2026` | student |
-| `demo-mod` | `Moderator!2026` | student + moderator |
+| `student_a` | `StudentA!2026` | student |
+| `student_b` | `StudentB!2026` | student |
+| `moderator_demo` | `Moderator!2026` | student + moderator |
+
+注册演示身份：
+
+| campusNo | 姓名 | 学院 | identityType |
+|---|---|---|---|
+| `20260001` | `林同学` | `计算机学院` | `undergraduate` |
+| `20260002` | `周同学` | `人文学院` | `undergraduate` |
+| `20260003` | `陈老师` | `计算机学院` | `faculty` |
 
 ## 测试
 

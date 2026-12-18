@@ -229,6 +229,19 @@ test('password reset is generic, single-use, expiring, and revokes sessions', as
   assert.equal((await request(ctx.base, '/api/auth/password-reset/confirm', { method: 'POST', body: { token: known.data.demoToken, newPassword: 'StudentA!Again2026' } })).response.status, 400);
 });
 
+test('campus identity registration creates username login and identity-based recovery', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const registered = await request(ctx.base, '/api/auth/register', { method: 'POST', body: { campusNo: '20260001', name: '林同学', department: '计算机学院', identityType: 'undergraduate', username: 'lin_demo', password: 'LinStudent!2026' } });
+  assert.equal(registered.response.status, 201); assert.equal(registered.data.user.username, 'lin_demo'); assert.equal(registered.data.user.campusNo, undefined);
+  const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { username: 'lin_demo', password: 'LinStudent!2026' } });
+  assert.equal(login.response.status, 200); assert.equal(login.data.user.username, 'lin_demo');
+  const reset = await request(ctx.base, '/api/auth/password-reset/request', { method: 'POST', body: { campusNo: '20260001', name: '林同学', department: '计算机学院', identityType: 'undergraduate' } });
+  assert.equal(reset.response.status, 202); assert.ok(reset.data.demoToken);
+  const changed = await request(ctx.base, '/api/auth/password-reset/confirm', { method: 'POST', body: { token: reset.data.demoToken, newPassword: 'LinStudent!Reset2026' } });
+  assert.equal(changed.response.status, 200);
+  assert.equal((await request(ctx.base, '/api/auth/login', { method: 'POST', body: { username: 'lin_demo', password: 'LinStudent!Reset2026' } })).response.status, 200);
+});
+
 test('private messages can be reported and hidden by a moderator', async t => {
   const ctx = await start(); t.after(() => ctx.server.close());
   const a = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
