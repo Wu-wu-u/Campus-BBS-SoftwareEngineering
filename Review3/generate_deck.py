@@ -584,7 +584,7 @@ rows = [
     ('数据与规则', 'Node.js test', '存储回退、双写回滚、投票、赞踩、积分、匿名编号', '通过；storage / culture 原始测试'),
     ('认证与治理', 'Node.js HTTP API test', '登录、锁定、密码修改、密码找回、TOTP MFA、RBAC、帖子 / 回复 / 私信举报、屏蔽、数据导出 / 注销、限流、通知、链接安全', '通过；auth-service.test.cjs 21 项'),
     ('可访问性', 'Node.js DOM/文本检查', 'label、状态播报、键盘替代、time、举报安全分类', '通过；accessibility.test.cjs 6 项'),
-    ('功能回归', 'Playwright', '68 项 × Chromium / Edge / Firefox', '204 项通过，覆盖业务闭环和异常路径'),
+    ('功能回归', 'Playwright', '69 项 × Chromium / Edge / Firefox', '207 项通过，覆盖业务闭环和异常路径'),
     ('连续操作', 'Playwright soak', '详情、收藏、返回、搜索、管理往返', '历史 600 秒 / 791 轮，页面异常 0'),
     ('质量安全', 'Semgrep / ESLint / CodeQL', '规则扫描、JS 质量、Actions 和数据流风险', '原始 JSON / SARIF 归档，0 findings'),
 ]
