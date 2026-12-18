@@ -16,6 +16,7 @@
 - `defect-log.md`：缺陷记录
 - `quality-results/`：Semgrep、ESLint、CodeQL 和质量汇总结果
 - `screenshots/`：界面与质量工具截图
+- `diagrams/`：功能权限、搜索流程、榜单算法、治理状态和测试证据工程图；SVG 为源图，PNG 为 PPT 发布版
 
 ## 本地运行
 

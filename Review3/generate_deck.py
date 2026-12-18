@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v3.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v4.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -94,6 +94,11 @@ def add_image_box(slide, path, x, y, w, h):
     slide.shapes.add_picture(str(path), Inches(x), Inches(y), width=Inches(w), height=Inches(h))
 
 
+def add_svg(slide, path, x, y, w, h):
+    png = path.with_suffix('.png')
+    slide.shapes.add_picture(str(png), Inches(x), Inches(y), width=Inches(w), height=Inches(h))
+
+
 def header(slide, title, subtitle=None):
     add_rect(slide, 0, 0, 13.333, 1.0, NAVY)
     add_text(slide, 0.55, 0.18, 12.2, 0.6, [(title, 24, True, WHITE)])
@@ -153,6 +158,11 @@ for i, (role, can, cannot) in enumerate([
     add_text(s, 6.6, y, 1.4, 0.25, [(role, 12.5, True, BLUE if i == 0 else RED)])
     add_text(s, 8.1, y, 4.25, 0.25, [('可：' + can + '；不可：' + cannot, 11.5, False, INK)])
 
+# ---------------------------------------------------------------- 功能权限工程图
+s = new_slide(prs)
+header(s, '功能与权限工程图', '角色、入口、共享规则和治理动作的责任边界')
+add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-01-permission.svg', 0.45, 1.5, 12.4, 5.75)
+
 # ---------------------------------------------------------------- 系统架构
 def layer(y, title, desc, fill, text=WHITE):
     add_rect(s, 0.9, y, 11.5, 0.98, fill)
@@ -204,6 +214,11 @@ add_image_fit(s, SHOTS / 'final-search.png', 6.85, 1.2, 5.9, 3.25)
 add_text(s, 6.85, 4.53, 5.9, 0.35, [('关键词搜索：中文组词保护、焦点保留', 13, False, MUTE)])
 add_text(s, 0.55, 4.95, 12.2, 0.65, [('操作闭环：切换版块 → 输入关键词 → 选择最新 / 最热 → 分页加载 → 收藏筛选；空列表、刷新冷却和中文输入法组词完成后的延迟更新均有处理。', 13, False, INK)])
 
+# ---------------------------------------------------------------- 搜索原理工程图
+s = new_slide(prs)
+header(s, '搜索原理与算法', '输入法事件、查询预处理、过滤排序、分页和结果渲染分阶段完成')
+add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-02-search-pipeline.svg', 0.45, 1.5, 12.4, 5.75)
+
 # ---------------------------------------------------------------- 十大讨论榜
 s = new_slide(prs)
 header(s, '十大讨论榜', '独立页面展示榜单结构、领域配额和排序规则')
@@ -217,6 +232,11 @@ bullets(s, 8.75, 2.1, 3.55, 3.8, [
     ('每次查询重新计算，不把点赞和积分混入热度', 14, False),
     ('删除帖不进入榜单，异常数据回退到可用列表', 14, False),
 ])
+
+# ---------------------------------------------------------------- 榜单算法工程图
+s = new_slide(prs)
+header(s, '十大讨论榜生成算法', '候选集、领域配额、有效回复计数和稳定排序键')
+add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-03-ranking-algorithm.svg', 0.45, 1.5, 12.4, 5.75)
 
 # ---------------------------------------------------------------- 内容创作
 s = new_slide(prs)
@@ -273,6 +293,11 @@ bullets(s, 0.75, 5.15, 11.9, 1.7, [
     ('账号禁言后仍可阅读，但不能发帖、回复、举报或互动；恢复后保留治理历史，方便演示“治理—恢复”闭环。', 13, False),
     ('审计记录包含操作者、动作、目标、结果、时间和请求标识，支持全部 / 成功 / 失败 / 待确认筛选及 JSON 导出。', 13, False),
 ])
+
+# ---------------------------------------------------------------- 治理状态工程图
+s = new_slide(prs)
+header(s, '内容治理状态图', '举报、内容状态和账号限制分别保存，并通过审计记录建立可追溯关系')
+add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-04-governance-state.svg', 0.45, 1.5, 12.4, 5.75)
 
 # ---------------------------------------------------------------- 健壮性与隐私
 s = new_slide(prs)
@@ -352,6 +377,11 @@ bullets(s, 6.8, 2.25, 5.8, 3.6, [
     ('本机 SonarQube Community 结果作为历史证据保留；SonarQube Cloud 需要项目键、组织名和令牌，不能把配置失败写成质量失败。', 13, False),
     ('原始 JSON / SARIF、汇总报告和结果截图均归档在 Review3/quality-results 与 screenshots/quality。', 13, False),
 ])
+
+# ---------------------------------------------------------------- 测试证据工程图
+s = new_slide(prs)
+header(s, '测试证据链工程图', '工具、方法、结果和归档文件之间的对应关系')
+add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-05-test-evidence.svg', 0.45, 1.5, 12.4, 5.75)
 
 # ---------------------------------------------------------------- 工程优势
 s = new_slide(prs)
