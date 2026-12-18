@@ -90,6 +90,10 @@ def add_image_fit(slide, path, x, y, max_w, max_h):
     return w_in, h_in
 
 
+def add_image_box(slide, path, x, y, w, h):
+    slide.shapes.add_picture(str(path), Inches(x), Inches(y), width=Inches(w), height=Inches(h))
+
+
 def header(slide, title, subtitle=None):
     add_rect(slide, 0, 0, 13.333, 1.0, NAVY)
     add_text(slide, 0.55, 0.18, 12.2, 0.6, [(title, 24, True, WHITE)])
@@ -188,13 +192,13 @@ add_text(s, 0.55, 6.55, 12.2, 0.5, [('组织架构：单页 HTML 原型 + 规则
 # ---------------------------------------------------------------- 信息流
 s = new_slide(prs)
 header(s, '信息流与检索', '9 版块、全文搜索、收藏筛选、按领域分区的十大讨论榜')
-add_image_fit(s, SHOTS / 'final-nine-boards-focus.png', 0.55, 1.35, 6.1, 3.1)
-add_text(s, 0.55, 4.55, 6.1, 0.4, [('9 版块信息流与侧栏入口', 13, False, MUTE)])
-add_image_fit(s, SHOTS / 'final-search.png', 6.85, 1.35, 5.9, 3.1)
-add_text(s, 6.85, 4.55, 5.9, 0.4, [('关键词搜索（中文组词保护、焦点保留）', 13, False, MUTE)])
-add_image_fit(s, SHOTS / 'final-top-ten.png', 0.55, 5.1, 12.2, 2.0)
-add_text(s, 0.55, 7.15, 12.2, 0.3, [('十大讨论榜：近 7×24 小时，科技与学术 3 / 校园生活 4 / 文学与社群 3 席，同领域按有效回复、时间、编号排序', 12, False, MUTE)])
-add_text(s, 0.75, 5.55, 11.8, 0.75, [('信息流支持版块切换、关键词高亮、最新 / 最热排序、分页加载、收藏筛选、空列表与刷新冷却；搜索保留输入焦点，并在中文输入法组词完成后再更新结果。', 12.5, False, INK)])
+add_image_box(s, SHOTS / 'final-nine-boards-focus.png', 0.55, 1.2, 6.1, 3.25)
+add_text(s, 0.55, 4.53, 6.1, 0.35, [('9 版块信息流与侧栏入口', 13, False, MUTE)])
+add_image_box(s, SHOTS / 'final-search.png', 6.85, 1.2, 5.9, 3.25)
+add_text(s, 6.85, 4.53, 5.9, 0.35, [('关键词搜索：中文组词保护、焦点保留', 13, False, MUTE)])
+add_image_box(s, SHOTS / 'final-top-ten.png', 0.55, 4.95, 12.2, 1.1)
+add_text(s, 0.55, 6.12, 12.2, 0.3, [('十大讨论榜：近 7×24 小时，按领域配额生成；同领域再按有效回复、时间、编号排序。', 12, False, MUTE)])
+add_text(s, 0.55, 6.5, 12.2, 0.55, [('操作闭环：切换版块 → 输入关键词 → 选择最新 / 最热 → 分页加载 → 收藏筛选；空列表、刷新冷却和中文输入法组词完成后的延迟更新均有处理。', 12.5, False, INK)])
 
 # ---------------------------------------------------------------- 内容创作
 s = new_slide(prs)
@@ -278,7 +282,21 @@ header(s, '测试体系', '数据层 + 三浏览器回归 + 连续操作，全�
 chart_data = CategoryChartData()
 chart_data.categories = ['数据层', 'Chromium', 'Edge', 'Firefox']
 chart_data.add_series('通过用例', (35, 68, 68, 68))
-chart = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.7), Inches(1.6), Inches(5.6), Inches(4.4), chart_data).chart
+add_text(s, 0.7, 1.25, 12.0, 0.3, [('执行顺序：先验证规则与存储，再验证页面结构，最后在三种浏览器中复跑完整交互。', 14, False, INK)])
+flow = [
+    ('1 规则与数据', 'Node 规则、存储、失败回退'),
+    ('2 页面结构', '可访问性、焦点、键盘路径'),
+    ('3 浏览器回归', 'Chromium / Edge / Firefox'),
+    ('4 稳定性复核', '连续操作、限频、回滚、审计'),
+]
+for i, (title, desc) in enumerate(flow):
+    x = 0.7 + i * 3.05
+    add_rect(s, x, 1.7, 2.55, 1.0, FAINT, LINE)
+    add_text(s, x + 0.15, 1.86, 2.25, 0.25, [(title, 14, True, NAVY)])
+    add_text(s, x + 0.15, 2.2, 2.25, 0.35, [(desc, 11.5, False, MUTE)])
+    if i < len(flow) - 1:
+        add_text(s, x + 2.62, 1.98, 0.35, 0.3, [('→', 22, True, BLUE)], align=PP_ALIGN.CENTER)
+chart = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.7), Inches(3.15), Inches(5.6), Inches(3.25), chart_data).chart
 chart.has_legend = False
 plot = chart.plots[0]
 plot.has_data_labels = True
@@ -286,14 +304,14 @@ plot.gap_width = 120
 series = plot.series[0]
 series.format.fill.solid()
 series.format.fill.fore_color.rgb = BLUE
-add_text(s, 0.7, 6.2, 5.6, 0.4, [('Node + 可访问性 35；三浏览器各 68/68', 13, False, MUTE)])
-add_rect(s, 6.6, 1.6, 6.2, 4.4, FAINT, LINE)
-add_text(s, 6.8, 1.75, 5.9, 0.4, [('连续操作稳定性', 16, True, INK)])
-bullets(s, 6.8, 2.25, 5.8, 3.6, [
+add_text(s, 0.7, 6.55, 5.6, 0.35, [('Node + 可访问性 35/35；三浏览器各 68/68', 13, False, MUTE)])
+add_rect(s, 6.6, 3.15, 6.2, 3.25, FAINT, LINE)
+add_text(s, 6.8, 3.35, 5.9, 0.4, [('实际覆盖与结果', 16, True, INK)])
+bullets(s, 6.8, 3.85, 5.8, 2.35, [
     ('测试过程：Node 规则与存储测试 → 可访问性结构测试 → Playwright 三浏览器回归 → 连续操作稳定性检查。', 13, False),
     ('当前结果：Node + 可访问性 35/35；Chromium、Edge、Firefox 各 68/68。', 14, False),
     ('回归覆盖正常路径、空态、重复请求、读写失败、回滚、390px 窄屏、键盘 Escape、账号治理和审计导出。', 13, False),
-    ('另有旧版 600.6 秒 / 791 轮连续操作记录；该数据按历史版本单独标注，不冒充当前长稳结论。', 13, False),
+    ('另有旧版 600.6 秒 / 791 轮连续操作记录，单独标注为历史版本数据。', 13, False),
 ])
 
 # ---------------------------------------------------------------- 质量门禁
