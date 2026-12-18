@@ -108,6 +108,11 @@ function createPostgresRepository(pool) {
       finally { client.release(); }
     },
 
+    async listReports() {
+      const result = await pool.query(`SELECT r.*, u.username AS reporter_username FROM reports r LEFT JOIN users u ON u.id = r.reporter_id ORDER BY r.severity DESC, r.created_at ASC, r.id`);
+      return result.rows;
+    },
+
     async actionReport({ reportId, moderatorId, status, reason }) {
       const client = await pool.connect();
       try {

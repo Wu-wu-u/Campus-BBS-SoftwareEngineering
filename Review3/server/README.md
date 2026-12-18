@@ -88,7 +88,7 @@ npm run db:check
 
 `postgres-repository.cjs` 已把账号数据访问拆成独立 repository：账号名查询、校园身份核验和“身份核验 + 创建账号 + 密码凭据 + student 角色”的单事务注册。HTTP 原型默认仍使用 JSON 适配器；接入 PostgreSQL 时由服务启动层注入 `pg.Pool`，逐步替换同名账号操作。
 
-`postgres-auth-service.cjs` 提供 PostgreSQL 入口的可运行切片，覆盖注册、账号名密码登录、HttpOnly 会话、当前用户、退出、帖子列表、发帖和回复：
+`postgres-auth-service.cjs` 提供 PostgreSQL 入口的可运行切片，覆盖注册、账号名密码登录、HttpOnly 会话、当前用户、退出、帖子列表、发帖、回复、帖子举报、版主举报队列和举报处理：
 
 ```text
 $env:DATABASE_URL = "postgres://用户名:密码@127.0.0.1:5432/campus_bbs_review3"

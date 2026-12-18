@@ -7,6 +7,7 @@ function json(res, status, value) { res.writeHead(status, { 'content-type': 'app
 function readBody(req) { return new Promise((resolve, reject) => { let raw = ''; req.on('data', chunk => { raw += chunk; if (raw.length > 32_000) reject(new Error('body too large')); }); req.on('end', () => { try { resolve(raw ? JSON.parse(raw) : {}); } catch { reject(new Error('invalid json')); } }); req.on('error', reject); }); }
 function cookie(req) { const item = (req.headers.cookie || '').split(';').map(value => value.trim()).find(value => value.startsWith('bbs_session=')); return item ? decodeURIComponent(item.slice('bbs_session='.length)) : null; }
 function digest(token) { return crypto.createHash('sha256').update(token, 'utf8').digest(); }
+function evidence(text) { const value = String(text || ''); return { hash: crypto.createHash('sha256').update(value, 'utf8').digest('hex'), excerpt: value.slice(0, 200) }; }
 function publicUser(user) { return { id: user.id, username: user.username, displayName: user.display_name, department: user.department, identityType: user.identity_type, status: user.status, roles: user.roles || [] }; }
 
 function createPostgresAuthServer(pool) {
@@ -44,6 +45,23 @@ function createPostgresAuthServer(pool) {
         const input = await readBody(req); const body = String(input.content || input.body || '').trim();
         if (body.length < 1 || body.length > 1000) return json(res, 400, { error: '回复长度无效' });
         const reply = await repo.createReply({ id: crypto.randomUUID(), postId: replyMatch[1], authorId: session.user_id, parentReplyId: input.parentReplyId || null, body }); return json(res, 201, { reply });
+      }
+      if (req.method === 'POST' && url.pathname.startsWith('/api/content/posts/') && url.pathname.endsWith('/reports')) {
+        if (!session) return json(res, 401, { error: '未登录' });
+        const postId = url.pathname.split('/')[4]; const input = await readBody(req); const reason = String(input.reason || '').trim(); const content = String(input.content || input.evidence || '');
+        if (!reason || !content) return json(res, 400, { error: '举报分类和证据内容不能为空' });
+        const highRisk = ['开盒、人肉或隐私泄露', '威胁、诈骗或紧急安全'].includes(reason); const report = await repo.createReport({ id: crypto.randomUUID(), reporterId: session.user_id, targetType: 'post', targetId: postId, reason, evidenceHash: evidence(content).hash, evidenceExcerpt: evidence(content).excerpt, severity: highRisk ? 'high' : 'normal' });
+        return json(res, 201, { report });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/admin/reports') {
+        if (!session || !(session.roles || []).some(role => ['moderator', 'admin'].includes(role))) return json(res, 403, { error: '需要 moderator 角色' });
+        return json(res, 200, { reports: await repo.listReports() });
+      }
+      const reportMatch = url.pathname.match(/^\/api\/admin\/reports\/([^/]+)$/);
+      if (req.method === 'PATCH' && reportMatch) {
+        if (!session || !(session.roles || []).some(role => ['moderator', 'admin'].includes(role))) return json(res, 403, { error: '需要 moderator 角色' });
+        const input = await readBody(req); if (!['dismissed', 'actioned'].includes(input.status)) return json(res, 400, { error: 'status 必须是 dismissed 或 actioned' });
+        return json(res, 200, { report: await repo.actionReport({ reportId: reportMatch[1], moderatorId: session.user_id, status: input.status, reason: String(input.reason || '版主处理') }) });
       }
       if (req.method === 'POST' && url.pathname === '/api/auth/logout') { const token = cookie(req); if (token) { const session = await repo.findActiveSession(digest(token)); if (session) await repo.revokeSessions(session.user_id); } res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
       return json(res, 404, { error: 'not found' });
