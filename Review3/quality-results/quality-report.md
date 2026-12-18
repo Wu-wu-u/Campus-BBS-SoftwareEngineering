@@ -17,4 +17,4 @@
 
 当前可复跑的无管理员方案是 Semgrep OSS + ESLint + CodeQL CLI。三者分别覆盖规则扫描、JavaScript 风格与静态安全数据流分析；它们不等价于 SonarQube Quality Gate，也不证明真实服务端安全。
 
-Semgrep JSON 原始结果见 `semgrep.json`，ESLint JSON 原始结果见 `eslint-culture.json`，CodeQL SARIF 原始结果见 `codeql.sarif`。CodeQL 数据库目录仅用于本地验证，不纳入版本库。结果截图见 `../screenshots/quality/quality-tools-summary.png`。
+Semgrep JSON 原始结果见 `semgrep.json`，ESLint JSON 原始结果见 `eslint-culture.json`，CodeQL SARIF 原始结果见 `codeql.sarif`。CodeQL 数据库目录仅用于本地验证，不纳入版本库。质量工具以这些原始输出为准；仓库不保留无法证明来自工具运行现场的截图。

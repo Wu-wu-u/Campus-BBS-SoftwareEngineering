@@ -15,7 +15,7 @@
 | [测试计划](test-plan-and-cases.md) / [测试总结](test-summary.md) / [缺陷记录](defect-log.md) | 判定标准、不同代码轮次的结果及修复证据 |
 | [性能与稳定性](performance-stability.md) | 早前代码版本的单浏览器连续操作；非新增功能的性能证明 |
 | [SonarQube 记录](sonarqube-analysis.md) | 本机历史扫描与未执行的 Cloud 网站扫描分开记录 |
-| [质量工具试跑](quality-results/quality-report.md) / [结果截图](screenshots/quality/quality-tools-summary.png) | Semgrep OSS、ESLint、CodeQL CLI + JavaScript Queries 实测通过，CodeQL 0 findings；Qodana/Snyk 未纳入本地复跑链路 |
+| [质量工具试跑](quality-results/quality-report.md) / [原始结果](quality-results/) | Semgrep OSS、ESLint、CodeQL CLI + JavaScript Queries 实测通过，CodeQL 0 findings；Qodana/Snyk 未纳入本地复跑链路 |
 | [AI 使用说明](ai-usage.md) / [对话摘要](ai-conversation-notes.md) | AI 范围和核验；摘要不替代原始历史 |
 | [AI 对话历史提交说明](ai-transcript-submission.md) | 原始导出、阅读索引及脱敏口径；目前仍待平台导出 |
 | [Review 3 展示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 最终成果展示，交付前逐页核对截图与最新测试数据 |
