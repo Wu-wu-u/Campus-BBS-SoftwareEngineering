@@ -2,3 +2,5 @@
 __pycache__/
 *.pyc
 .scannerwork/
+# Office lock files created while a document is open
+~$*.pptx

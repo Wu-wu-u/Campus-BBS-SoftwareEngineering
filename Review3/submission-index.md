@@ -20,7 +20,7 @@
 | [AI 对话历史提交说明](ai-transcript-submission.md) | 原始导出、阅读索引及脱敏口径；目前仍待平台导出 |
 | [Review 3 展示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 最终成果展示，交付前逐页核对截图与最新测试数据 |
 | [Lab 检查点审计](lab-checkpoint-audit.md) | 15 个评分检查点、过程要求、当前证据和缺口 |
-| [最终成果 PPTX](Review3-原型与测试-最终成果.pptx) | 本地可提交的最终成果演示稿（16 页，含截图、图表和 Lab 检查点闭环页），由 [generate_deck.py](generate_deck.py) 可复现生成 |
+| [最终成果 PPTX](Review3-原型与测试-最终成果-v2.pptx) | 最终成果演示稿（16 页，含完整截图、功能说明、测试过程、质量结果和 Lab 检查点闭环页），由 [generate_deck.py](generate_deck.py) 可复现生成 |
 | [演示 GIF](screenshots/campus-bbs-demo.gif) | 光标标注的 8 帧流程演示（约 395 KiB），由 [capture_demo_gif.py](tests/capture_demo_gif.py) 可复现生成 |
 
 ## 工程管理文件
@@ -32,8 +32,8 @@
 | [PLAN.md](PLAN.md) | 总体计划与里程碑状态 |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | 课程要求与得分点 → 证据追踪 |
 | [TASKS.md](TASKS.md) | 任务编号、依赖、状态与证据 |
-| [PROGRESS.md](PROGRESS.md) | 实际进度、阻塞与未验证边界 |
-| [HANDOFF.md](HANDOFF.md) | 新会话最小上下文（省 token 入口） |
+| [README.md](README.md) | 项目入口、运行命令和当前验证结果 |
+| [ADMIN-TESTING.md](ADMIN-TESTING.md) | 需要管理员配置的 SonarQube、并发和后端测试 |
 | [DECISIONS.md](DECISIONS.md) | 技术决策及理由 |
 | [ACCEPTANCE.md](ACCEPTANCE.md) | 验收标准与实际证据 |
 | [.github/pull_request_template.md](../.github/pull_request_template.md) | PR 检查清单 |
@@ -42,6 +42,6 @@
 
 - Lab 原型、测试各项及 PPT 第 5、9、11、13 页的映射见[逐项审计](rubric-and-commitment-audit.md)。Lab 的 Group 2/3 分值合计存在 105/100 的模板矛盾，记录原样，不自定权重。
 - 真实登录、封禁、审计追溯、HTTP API、数据库事务与 Review 1/2 并发指标尚无运行证据。SQL 是设计草案，不能作为可运行系统提交。
-- 后续功能变化后，应以同一源码重跑相应浏览器和 Node 测试、更新截图及 SonarQube Cloud；历史扫描不能代表新代码。Cloud 项目和认证尚无可用结果。
+- 后续功能变化后，应以同一源码重跑相应浏览器和 Node 测试、更新截图及质量结果；历史扫描不能代表新代码。SonarQube Cloud 的配置步骤见 `ADMIN-TESTING.md`。
 - 课程 PPT 第 13 页要求**完整 Git 仓库和历史、Markdown 文档、AI 使用说明及 AI 对话历史数据**。当前有说明和摘要，原始聊天记录尚需从平台导出并独立归档；不能把摘要写成原件。
 - Review 3 材料须按课程 PPT 第 5 页要求提前发送助教留档；本仓库尚无已发送证据。

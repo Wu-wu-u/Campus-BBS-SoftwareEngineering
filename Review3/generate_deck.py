@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v2.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -376,7 +376,7 @@ s = new_slide(prs)
 add_rect(s, 0, 0, 13.333, 7.5, NAVY)
 add_text(s, 0.8, 2.4, 11.7, 0.9, [('感谢评审', 40, True, WHITE)])
 add_text(s, 0.82, 3.5, 11.7, 1.6, [
-    ('完整源码、测试、缺陷、质量门禁与 AI 使用记录均归档于仓库 Review3/ 目录', 18, False, RGBColor(0xC9, 0xD5, 0xE3)),
+    ('完整源码、测试、缺陷、质量结果和项目记录均归档于仓库 Review3/ 目录', 18, False, RGBColor(0xC9, 0xD5, 0xE3)),
 ])
 add_text(s, 0.82, 6.3, 11.7, 0.4, [('校园讨论区 · Review 3 最终成果', 13, False, RGBColor(0x8F, 0xA3, 0xB8))])
 
