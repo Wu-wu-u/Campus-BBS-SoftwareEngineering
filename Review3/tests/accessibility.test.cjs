@@ -78,3 +78,8 @@ test('服务端管理入口覆盖举报、账号治理、申诉和审计', () =>
   assert.match(html, /\/api\/admin\/appeals/);
   assert.match(html, /\/api\/admin\/audit/);
 });
+
+test('管理员治理台提供完整审计导出入口', () => {
+  assert.match(html, /server-audit-export/);
+  assert.match(html, /\/api\/admin\/audit\/export/);
+});
