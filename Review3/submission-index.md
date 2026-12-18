@@ -13,7 +13,7 @@
 | [需求追溯](requirements-traceability.md) / [场景目录](scenario-catalog.md) | 原型行为与用例、18 条基础样例及扩展演示 |
 | [最终数据库设计](database-design-final.md) | 账号 / 登录会话 / 角色、内容关系、举报治理、审计、积分分账、索引和事务边界 |
 | [账号与权限服务原型](server/README.md) | 密码哈希、会话 Cookie、登录失败锁定、RBAC、账号申诉、版主审核和审计接口 |
-| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node、可访问性和 Playwright 用例；当前三浏览器各 68/68、Node 与可访问性 35/35；旧版结果保留为历史记录 |
+| [测试运行说明](tests/README.md) / [浏览器验收](browser-regression.md) | 可复跑 Node、可访问性、账号服务和 Playwright 用例；当前三浏览器各 68/68、相关 Node 测试 42/42；旧版结果保留为历史记录 |
 | [测试计划](test-plan-and-cases.md) / [测试总结](test-summary.md) / [缺陷记录](defect-log.md) | 判定标准、不同代码轮次的结果及修复证据 |
 | [性能与稳定性](performance-stability.md) | 早前代码版本的单浏览器连续操作；非新增功能的性能证明 |
 | [SonarQube 记录](sonarqube-analysis.md) | 本机历史扫描与未执行的 Cloud 网站扫描分开记录 |
@@ -22,7 +22,7 @@
 | [AI 对话历史提交说明](ai-transcript-submission.md) | 原始导出、阅读索引及脱敏口径；目前仍待平台导出 |
 | [Review 3 展示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 最终成果展示，交付前逐页核对截图与最新测试数据 |
 | [Lab 检查点审计](lab-checkpoint-audit.md) | 15 个评分检查点、过程要求、当前证据和缺口 |
-| [最终成果 PPTX](Review3-原型与测试-最终成果-v7.pptx) | 最终成果演示稿（41 页，含工程图、比例截图、搜索与榜单算法、登录会话与 RBAC、业务泳道、异常恢复、GIF 播放页、账号治理与异常演示、单功能演示页、测试过程、数据库设计、质量结果和 Lab 检查点闭环页），由 [generate_deck.py](generate_deck.py) 可复现生成 |
+| [最终成果 PPTX](Review3-原型与测试-最终成果-v8.pptx) | 最终成果演示稿（41 页，含工程图、比例截图、搜索与榜单算法、登录会话与 RBAC、业务泳道、异常恢复、GIF 播放页、账号治理与异常演示、单功能演示页、测试过程、数据库设计、质量结果和 Lab 检查点闭环页），由 [generate_deck.py](generate_deck.py) 可复现生成 |
 | [演示 GIF](screenshots/campus-bbs-demo.gif) | 光标标注的 8 帧流程演示（约 395 KiB），由 [capture_demo_gif.py](tests/capture_demo_gif.py) 可复现生成 |
 
 ## 工程管理文件
@@ -43,7 +43,7 @@
 ## 提交前核对
 
 - Lab 原型、测试各项及 PPT 第 5、9、11、13 页的映射见[逐项审计](rubric-and-commitment-audit.md)。Lab 的 Group 2/3 分值合计存在 105/100 的模板矛盾，记录原样，不自定权重。
-- 真实登录、封禁、审计追溯、HTTP API、数据库事务与 Review 1/2 并发指标尚无运行证据。SQL 是设计草案，不能作为可运行系统提交。
+- 真实登录、会话、角色校验、账号限制 / 恢复、审计追溯和 HTTP API 已有本地服务端运行证据；PostgreSQL 事务与 Review 1/2 并发指标仍按部署环境执行。
 - 后续功能变化后，应以同一源码重跑相应浏览器和 Node 测试、更新截图及质量结果；历史扫描不能代表新代码。SonarQube Cloud 的配置步骤见 `ADMIN-TESTING.md`。
 - 课程 PPT 第 13 页要求**完整 Git 仓库和历史、Markdown 文档、AI 使用说明及 AI 对话历史数据**。当前有说明和摘要，原始聊天记录尚需从平台导出并独立归档；不能把摘要写成原件。
 - Review 3 材料须按课程 PPT 第 5 页要求提前发送助教留档；本仓库尚无已发送证据。
