@@ -1,0 +1,117 @@
+-- Campus-BBS Review3 PostgreSQL baseline schema.
+-- Apply through a migration runner in deployment; the JSON service remains the demo adapter.
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS users (
+  id uuid PRIMARY KEY,
+  campus_no text NOT NULL UNIQUE,
+  display_name text NOT NULL,
+  status text NOT NULL CHECK (status IN ('active', 'restricted', 'deleted')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS password_credentials (
+  user_id uuid PRIMARY KEY REFERENCES users(id),
+  password_hash text NOT NULL,
+  algorithm text NOT NULL,
+  changed_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS roles (
+  id smallserial PRIMARY KEY,
+  name text NOT NULL UNIQUE CHECK (name IN ('student', 'moderator', 'admin'))
+);
+
+CREATE TABLE IF NOT EXISTS user_roles (
+  user_id uuid NOT NULL REFERENCES users(id),
+  role_id smallint NOT NULL REFERENCES roles(id),
+  granted_at timestamptz NOT NULL DEFAULT now(),
+  granted_by uuid REFERENCES users(id),
+  PRIMARY KEY (user_id, role_id)
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id),
+  token_digest bytea NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS boards (
+  id uuid PRIMARY KEY,
+  slug text NOT NULL UNIQUE,
+  name text NOT NULL UNIQUE,
+  visible boolean NOT NULL DEFAULT true
+);
+
+CREATE TABLE IF NOT EXISTS posts (
+  id uuid PRIMARY KEY,
+  author_id uuid NOT NULL REFERENCES users(id),
+  board_id uuid NOT NULL REFERENCES boards(id),
+  title text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 80),
+  body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 3000),
+  visibility text NOT NULL DEFAULT 'public' CHECK (visibility IN ('public', 'hidden', 'deleted')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz,
+  deleted_at timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS replies (
+  id uuid PRIMARY KEY,
+  post_id uuid NOT NULL REFERENCES posts(id),
+  author_id uuid NOT NULL REFERENCES users(id),
+  parent_reply_id uuid REFERENCES replies(id),
+  body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 1000),
+  visibility text NOT NULL DEFAULT 'public' CHECK (visibility IN ('public', 'hidden', 'deleted')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz,
+  deleted_at timestamptz
+);
+
+CREATE TABLE IF NOT EXISTS reports (
+  id uuid PRIMARY KEY,
+  reporter_id uuid REFERENCES users(id),
+  target_type text NOT NULL CHECK (target_type IN ('post', 'reply')),
+  target_id uuid NOT NULL,
+  reason text NOT NULL,
+  severity text NOT NULL DEFAULT 'normal' CHECK (severity IN ('normal', 'high')),
+  escalation_status text NOT NULL DEFAULT 'standard' CHECK (escalation_status IN ('standard', 'escalated', 'reviewed', 'resolved')),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'dismissed', 'actioned', 'restored')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  reviewed_at timestamptz,
+  reviewer_id uuid REFERENCES users(id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS reports_pending_target_owner
+  ON reports (reporter_id, target_type, target_id)
+  WHERE status = 'pending';
+
+CREATE TABLE IF NOT EXISTS moderation_actions (
+  id uuid PRIMARY KEY,
+  moderator_id uuid NOT NULL REFERENCES users(id),
+  target_type text NOT NULL CHECK (target_type IN ('post', 'reply', 'account', 'report')),
+  target_id uuid NOT NULL,
+  action text NOT NULL,
+  reason text NOT NULL,
+  request_key text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS audit_events (
+  id uuid PRIMARY KEY,
+  actor_id uuid,
+  action text NOT NULL,
+  target_type text,
+  target_id uuid,
+  result text NOT NULL CHECK (result IN ('success', 'failed', 'uncertain')),
+  request_key text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS posts_board_time_idx ON posts (board_id, created_at DESC, id);
+CREATE INDEX IF NOT EXISTS replies_post_time_idx ON replies (post_id, created_at, id);
+CREATE INDEX IF NOT EXISTS reports_queue_idx ON reports (severity DESC, created_at ASC) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS audit_time_idx ON audit_events (created_at DESC);
+
+COMMIT;
