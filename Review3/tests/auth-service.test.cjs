@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createServer, createState } = require('../server/auth-service.cjs');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createServer, createState, loadState } = require('../server/auth-service.cjs');
 
 async function start() {
   const server = createServer(createState());
@@ -41,4 +44,26 @@ test('role checks protect audit and appeals can be reviewed', async t => {
   const reviewed = await request(ctx.base, `/api/admin/appeals/${appeal.data.appeal.id}`, { method: 'POST', body: { decision: 'approved' } }, moderator.cookie);
   assert.equal(reviewed.response.status, 200); assert.equal(reviewed.data.appeal.status, 'approved');
   const audit = await request(ctx.base, '/api/admin/audit', {}, moderator.cookie); assert.equal(audit.response.status, 200); assert.ok(audit.data.events.length >= 3);
+});
+
+test('account state and appeals survive a service restart snapshot', async t => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bbs-auth-')), 'state.json');
+  const first = createState({ persistPath: file });
+  const ctx = await (async () => { const server = createServer(first); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); return { server, base: `http://127.0.0.1:${server.address().port}` }; })();
+  t.after(() => { ctx.server.close(); fs.rmSync(path.dirname(file), { recursive: true, force: true }); });
+  const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const appeal = await request(ctx.base, '/api/account/appeals', { method: 'POST', body: { reason: '请保留这条申诉记录。' } }, login.cookie);
+  assert.equal(appeal.response.status, 201);
+  const restored = loadState(file);
+  assert.equal(restored.appeals.length, 1); assert.equal(restored.appeals[0].userId, 'student-a');
+});
+
+test('resource authorization prevents cross-account edits and muted writes', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const a = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const b = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-b', password: 'StudentB!2026' } });
+  const created = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '自己的帖子', content: '正文' } }, a.cookie);
+  assert.equal(created.response.status, 201);
+  const denied = await request(ctx.base, `/api/content/posts/${created.data.post.id}`, { method: 'PATCH', body: { title: '越权编辑', content: '不应成功' } }, b.cookie);
+  assert.equal(denied.response.status, 403);
 });

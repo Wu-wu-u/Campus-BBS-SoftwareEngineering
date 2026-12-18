@@ -1,6 +1,6 @@
 # Review 3 需求—场景—测试追溯
 
-日期：2026-12-18。以 Review 1 的 UC01–UC12、Review 2 设计和本次用户新增需求为准。下表的用例号为 `Review3/tests/browser_regression.py` 的序号；当前已验证基线为 Chromium、Edge、Firefox 各 68/68，Node 数据层与可访问性测试 35/35。真实服务端 API 与数据库尚未实现。
+日期：2026-12-18。以 Review 1 的 UC01–UC12、Review 2 设计和本次用户新增需求为准。下表的用例号为 `Review3/tests/browser_regression.py` 的序号；当前已验证基线为 Chromium、Edge、Firefox 各 68/68，Node 数据层与可访问性测试 35/35。账号服务原型已提供密码哈希、会话、RBAC、失败锁定、申诉和审计；论坛单页仍可独立使用 localStorage 演示。
 
 | 来源 | 原型行为 / 规则 | 浏览器用例 | 当前证据边界 |
 |---|---|---|---|
@@ -19,7 +19,7 @@
 
 ## 尚未闭合的 Review 1/2 承诺
 
-真实密码和会话、管理角色授权、封解禁及匿名审计追溯、作者删除与积分冲销、HTTP API、PostgreSQL 执行、正式并发/备份恢复测试都没有运行证据。Review 2 的 T01–T12 与非功能指标仍需按真实 B/S 服务验收。SQL 草案见[积分与数据库设计](points-and-database.md)，完整差距见[评分与承诺审计](rubric-and-commitment-audit.md)。
+账号服务的密码、会话、角色授权、失败锁定、申诉、审计和帖子资源授权已有运行测试；论坛业务数据尚未迁移到 PostgreSQL，正式并发、备份恢复和全量 HTTP 业务接口仍按 [database-design-final.md](database-design-final.md) 的集成范围验证。SQL 草案见[积分与数据库设计](points-and-database.md)，完整差距见[评分与承诺审计](rubric-and-commitment-audit.md)。
 
 ## 需求变更
 

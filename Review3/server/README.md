@@ -1,6 +1,6 @@
 # 账号与权限服务原型
 
-这是 Review3 内新增的可运行服务端原型，专门补齐单页原型没有覆盖的认证和治理链路。它使用 Node.js 内置 `http` 与 `crypto`，不依赖第三方包，数据保存在进程内存中，服务重启后重置为演示数据。
+这是 Review3 内新增的可运行服务端原型，专门补齐单页原型没有覆盖的认证和治理链路。它使用 Node.js 内置 `http`、`crypto` 和文件 API，不依赖第三方包；账号、申诉、帖子和审计会保存到 `server/data/auth-state.json`，会话令牌只保存在内存中。
 
 ## 已实现
 
@@ -13,6 +13,8 @@
 - moderator 审核申诉；
 - 登录、退出、失败、申诉和审核审计记录；
 - `/api/auth/me` 用会话读取当前用户，不能由前端角色下拉框替代。
+- 帖子创建、帖子编辑和跨账号编辑拒绝；写操作从会话读取作者，不信任请求体中的 `actorId`。
+- 账号申诉查询和版主审核；服务重启后账号状态、申诉、帖子和审计仍可恢复。
 
 ## 启动
 
@@ -21,6 +23,12 @@ node Review3/server/auth-service.cjs
 ```
 
 默认监听 `http://127.0.0.1:8787`。
+
+状态文件可以通过 `BBS_STATE_FILE` 指定：
+
+```text
+BBS_STATE_FILE=D:\\temp\\campus-bbs-auth.json node Review3/server/auth-service.cjs
+```
 
 演示账号：
 
@@ -40,4 +48,4 @@ node --test Review3/tests/auth-service.test.cjs
 
 ## 范围
 
-这是本地服务端原型，不是生产认证系统。生产部署仍需 PostgreSQL 持久化、TLS、密钥轮换、CSRF 防护、密码重置、校园统一身份认证、设备 / IP 风险控制、申诉材料访问控制、审计留存策略和并发压测。数据库字段与事务边界见 [database-design-final.md](../database-design-final.md)。
+这是本地服务端原型，已经具备持久化和接口授权，但生产部署仍需 PostgreSQL 迁移、TLS、密钥轮换、CSRF 防护、密码重置、校园统一身份认证、设备 / IP 风险控制、申诉材料访问控制、审计留存策略和并发压测。数据库字段与事务边界见 [database-design-final.md](../database-design-final.md)。

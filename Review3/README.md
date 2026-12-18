@@ -30,7 +30,7 @@ python Review3/tests/browser_regression.py -q
 
 浏览器回归默认使用 Chromium。设置 `REVIEW3_BROWSER=edge` 或 `REVIEW3_BROWSER=firefox` 可以复跑其他浏览器。
 
-原型数据保存在浏览器 localStorage 中。演示控制台可以恢复干净样例数据；这不是后端数据库，也不提供真实登录和权限控制。
+单页演示数据保存在浏览器 localStorage 中；账号服务原型位于 `Review3/server/`，提供密码哈希、会话、RBAC、失败锁定、申诉和审计。两种运行模式分别用于前端交互演示和服务端认证验证。
 
 ## 当前结果
 
@@ -40,4 +40,4 @@ python Review3/tests/browser_regression.py -q
 - ESLint：0 errors，0 warnings
 - CodeQL：201 条规则，0 findings
 
-真实登录、服务端 RBAC、数据库事务、正式并发负载和生产部署不属于这个单页原型的运行范围。
+单页模式不直接依赖账号服务；需要验证登录、会话和接口授权时运行 `node Review3/server/auth-service.cjs`，具体接口和测试见 `Review3/server/README.md`。PostgreSQL 事务、正式并发负载和生产部署按数据库设计文件执行。
