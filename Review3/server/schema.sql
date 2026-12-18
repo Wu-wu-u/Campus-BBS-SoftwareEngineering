@@ -69,6 +69,23 @@ CREATE TABLE IF NOT EXISTS replies (
   deleted_at timestamptz
 );
 
+CREATE TABLE IF NOT EXISTS direct_messages (
+  id uuid PRIMARY KEY,
+  sender_id uuid NOT NULL REFERENCES users(id),
+  recipient_id uuid NOT NULL REFERENCES users(id),
+  body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id),
+  type text NOT NULL,
+  source_id uuid,
+  read_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS reports (
   id uuid PRIMARY KEY,
   reporter_id uuid REFERENCES users(id),
@@ -111,6 +128,8 @@ CREATE TABLE IF NOT EXISTS audit_events (
 
 CREATE INDEX IF NOT EXISTS posts_board_time_idx ON posts (board_id, created_at DESC, id);
 CREATE INDEX IF NOT EXISTS replies_post_time_idx ON replies (post_id, created_at, id);
+CREATE INDEX IF NOT EXISTS direct_messages_pair_idx ON direct_messages (sender_id, recipient_id, created_at, id);
+CREATE INDEX IF NOT EXISTS notifications_user_time_idx ON notifications (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS reports_queue_idx ON reports (severity DESC, created_at ASC) WHERE status = 'pending';
 CREATE INDEX IF NOT EXISTS audit_time_idx ON audit_events (created_at DESC);
 

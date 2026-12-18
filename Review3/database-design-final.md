@@ -26,6 +26,7 @@
 | `favorites` | `(user_id, post_id)` 唯一；取消收藏删除或失效该行。 |
 | `post_reactions` | `(user_id, post_id)` 唯一；`value` 只能是 `up` / `down`，再次点击相同值取消，切换值更新。 |
 | `polls`, `poll_options`, `poll_votes` | `poll_votes` 以 `(poll_id, user_id)` 唯一；截止前允许更新选项，截止后拒绝写入。 |
+| `direct_messages` / `notifications` | 私信只保存纯文本；收件通知可读 / 已读，发送前检查双向屏蔽关系并按账号限流。 |
 
 ## 3. 举报、账号治理和审计
 
