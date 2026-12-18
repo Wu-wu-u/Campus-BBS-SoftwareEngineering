@@ -30,6 +30,7 @@ function createState(options = {}) {
       { id: 'moderator-demo', campusNo: 'demo-mod', displayName: '版主演示账号', passwordHash: hashPassword('Moderator!2026'), roles: ['student', 'moderator'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
     ],
     sessions: new Map(),
+    rateLimits: new Map(),
     appeals: [],
     audit: [],
     posts: [],
@@ -108,6 +109,21 @@ function canWrite(user) {
   return Boolean(user && user.status === 'active');
 }
 
+function allowRate(state, userId, action, limit, windowMs = 60_000) {
+  const key = `${userId}:${action}`;
+  const now = Date.now();
+  const recent = (state.rateLimits.get(key) || []).filter(at => now - at < windowMs);
+  if (recent.length >= limit) return { ok: false, retryAfter: Math.max(1, Math.ceil((windowMs - (now - recent[0])) / 1000)) };
+  recent.push(now); state.rateLimits.set(key, recent); return { ok: true };
+}
+
+function rateLimited(res, result) {
+  if (result.ok) return false;
+  res.setHeader('retry-after', String(result.retryAfter));
+  json(res, 429, { error: '操作频率过高，请稍后重试', retryAfter: result.retryAfter });
+  return true;
+}
+
 function validMutationOrigin(req) {
   if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) return true;
   const origin = req.headers.origin;
@@ -177,6 +193,7 @@ function createServer(state = createState()) {
       }
       if (req.method === 'POST' && url.pathname === '/api/content/posts') {
         const user = sessionUser(state, req); if (!canWrite(user)) return json(res, 403, { error: '账号当前不能发帖' });
+        if (rateLimited(res, allowRate(state, user.id, 'post', 5))) return;
         const input = await body(req); const title = String(input.title || '').trim(); const content = String(input.content || '').trim();
         if (title.length < 1 || title.length > 80 || content.length < 1 || content.length > 3000) return json(res, 400, { error: '标题或正文长度不合法' });
         const post = { id: crypto.randomUUID(), authorId: user.id, title, content, createdAt: new Date().toISOString(), deleted: false };
@@ -197,6 +214,7 @@ function createServer(state = createState()) {
       const replyMatch = url.pathname.match(/^\/api\/content\/posts\/([^/]+)\/replies$/);
       if (req.method === 'POST' && replyMatch) {
         const user = sessionUser(state, req); if (!canWrite(user)) return json(res, 403, { error: '账号当前不能回复' });
+        if (rateLimited(res, allowRate(state, user.id, 'reply', 10))) return;
         const post = state.posts.find(item => item.id === replyMatch[1] && !item.deleted && !item.hidden); if (!post) return json(res, 404, { error: '帖子不存在' });
         const blocked = new Set(state.blocks.filter(item => item.blockerId === user.id).map(item => item.blockedId));
         if (blocked.has(post.authorId)) return json(res, 403, { error: '你已屏蔽该作者，不能继续互动' });
@@ -221,6 +239,7 @@ function createServer(state = createState()) {
       if (req.method === 'POST' && replyReportMatch) {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
         if (!canWrite(user)) return json(res, 403, { error: '账号当前不能举报' });
+        if (rateLimited(res, allowRate(state, user.id, 'report', 3, 10 * 60_000))) return;
         const post = state.posts.find(item => item.id === replyReportMatch[1] && !item.deleted); const reply = post?.replies?.find(item => item.id === replyReportMatch[2] && !item.deleted);
         if (!post || !reply) return json(res, 404, { error: '回复不存在' });
         if (state.reports.some(item => item.targetType === 'reply' && item.targetId === reply.id && item.reporterId === user.id && item.status === 'pending')) return json(res, 409, { error: '你已经举报过这条回复' });
@@ -233,6 +252,7 @@ function createServer(state = createState()) {
       if (req.method === 'POST' && url.pathname.startsWith('/api/content/posts/') && url.pathname.endsWith('/reports')) {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
         if (!canWrite(user)) return json(res, 403, { error: '账号当前不能举报' });
+        if (rateLimited(res, allowRate(state, user.id, 'report', 3, 10 * 60_000))) return;
         const postId = url.pathname.split('/')[4]; const post = state.posts.find(item => item.id === postId && !item.deleted); if (!post) return json(res, 404, { error: '帖子不存在' });
         if (state.reports.some(item => item.postId === postId && item.reporterId === user.id && item.status === 'pending')) return json(res, 409, { error: '你已经举报过这条帖子' });
         const input = await body(req); const reason = String(input.reason || '').trim();

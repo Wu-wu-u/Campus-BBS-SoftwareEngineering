@@ -161,3 +161,14 @@ test('account data export excludes password hash and deletion closes the account
   const me = await request(ctx.base, '/api/auth/me', {}, login.cookie); assert.equal(me.response.status, 401);
   const relogin = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } }); assert.equal(relogin.response.status, 401);
 });
+
+test('server rate limits posting and returns retry guidance', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  for (let i = 0; i < 5; i += 1) {
+    const result = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: `限流 ${i}`, content: '正文' } }, login.cookie);
+    assert.equal(result.response.status, 201);
+  }
+  const limited = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '第六条', content: '正文' } }, login.cookie);
+  assert.equal(limited.response.status, 429); assert.ok(limited.data.retryAfter); assert.ok(limited.response.headers.get('retry-after'));
+});
