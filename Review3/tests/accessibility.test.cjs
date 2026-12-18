@@ -39,3 +39,10 @@ test('帮助内容说明演示身份、隐私和本地持久化边界', () => {
   assert.match(html, /只保存在当前浏览器/);
   assert.match(html, /每项手势都有按钮替代/);
 });
+
+test('举报入口覆盖隐私、骚扰、诈骗和垃圾内容类别', () => {
+  assert.match(html, /涉及个人隐私/);
+  assert.match(html, /人身攻击或骚扰/);
+  assert.match(html, /威胁、诈骗或紧急安全/);
+  assert.match(html, /垃圾或重复内容/);
+});
