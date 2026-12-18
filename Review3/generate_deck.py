@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v12.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v13.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -557,6 +557,68 @@ for i in range(8):
     add_text(s, 9.35, 2.35, 3.0, 1.2, [(demo_desc[i], 15, False, INK)])
     add_text(s, 9.35, 4.25, 3.0, 0.35, [('来源：campus-bbs-demo.gif', 12, False, MUTE)])
     add_text(s, 9.35, 4.75, 3.0, 0.8, [('PPT 保存关键帧，避免播放器不执行 GIF 动画时丢失演示证据。', 13, False, MUTE)])
+
+# ---------------------------------------------------------------- 测试工具与详细交付
+s = new_slide(prs)
+header(s, '测试工具与固定命令', '每一类结果都能从仓库入口复跑，不把截图汇总表当作测试结果')
+add_rect(s, 0.55, 1.3, 6.0, 5.55, FAINT, LINE)
+add_text(s, 0.8, 1.55, 5.5, 0.35, [('本地测试入口', 18, True, NAVY)])
+bullets(s, 0.8, 2.0, 5.45, 4.45, [
+    ('node --test Review3/tests/storage.test.cjs Review3/tests/culture.test.cjs Review3/tests/accessibility.test.cjs Review3/tests/auth-service.test.cjs', 11.5, False),
+    ('python Review3/tests/browser_regression.py -q', 12.5, False),
+    ('$env:REVIEW3_BROWSER=edge 或 firefox，复跑其他浏览器', 12.5, False),
+    ('python Review3/tests/stamp_media.py，给 PNG 加来源标记并检查媒体', 12.5, False),
+    ('python Review3/generate_deck.py，按真实截图和结果生成 PPTX', 12.5, False),
+])
+add_rect(s, 6.85, 1.3, 5.95, 5.55, FAINT, LINE)
+add_text(s, 7.1, 1.55, 5.4, 0.35, [('工具链', 18, True, NAVY)])
+bullets(s, 7.1, 2.0, 5.35, 4.45, [
+    ('Node.js 内置 test：规则、存储、认证和治理接口测试。', 12.5, False),
+    ('Playwright 1.62.0：Chromium / Edge / Firefox 浏览器回归。', 12.5, False),
+    ('Semgrep OSS、ESLint、CodeQL CLI：代码质量和安全扫描。', 12.5, False),
+    ('GitHub Actions Prototype checks：远端数据回归和浏览器回归。', 12.5, False),
+    ('Pillow / python-pptx / Poppler：媒体元数据、PPT 生成和 PDF 视觉检查。', 12.5, False),
+])
+
+s = new_slide(prs)
+header(s, '测试结果逐项说明', '结果、覆盖内容和证据文件对应到具体方法')
+rows = [
+    ('数据与规则', 'Node.js test', '存储回退、双写回滚、投票、赞踩、积分、匿名编号', '通过；storage / culture 原始测试'),
+    ('认证与治理', 'Node.js HTTP API test', '登录、锁定、会话撤销、密码修改、RBAC、举报、回复、屏蔽', '通过；auth-service.test.cjs 17 项'),
+    ('可访问性', 'Node.js DOM/文本检查', 'label、状态播报、键盘替代、time、举报安全分类', '通过；accessibility.test.cjs 6 项'),
+    ('功能回归', 'Playwright', '68 项 × Chromium / Edge / Firefox', '204 项通过，覆盖业务闭环和异常路径'),
+    ('连续操作', 'Playwright soak', '详情、收藏、返回、搜索、管理往返', '历史 600 秒 / 791 轮，页面异常 0'),
+    ('质量安全', 'Semgrep / ESLint / CodeQL', '规则扫描、JS 质量、Actions 和数据流风险', '原始 JSON / SARIF 归档，0 findings'),
+]
+y = 1.35
+for name, tool, scope, result in rows:
+    add_rect(s, 0.55, y, 12.2, 0.78, FAINT if int((y-1.35)/0.82) % 2 == 0 else WHITE, LINE)
+    add_text(s, 0.75, y+0.13, 1.55, 0.45, [(name, 12.5, True, BLUE)])
+    add_text(s, 2.4, y+0.13, 2.05, 0.45, [(tool, 11.5, False, INK)])
+    add_text(s, 4.55, y+0.13, 4.25, 0.45, [(scope, 11.5, False, INK)])
+    add_text(s, 8.95, y+0.13, 3.55, 0.45, [(result, 11.5, False, INK)])
+    y += 0.86
+
+s = new_slide(prs)
+header(s, 'Agent 工作流与仓库钩子', '自动化工具只执行可验证命令，结果回到代码、测试和交付材料')
+add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-05-test-evidence.svg', 0.45, 1.35, 7.35, 5.8)
+add_rect(s, 8.05, 1.35, 4.75, 5.8, FAINT, LINE)
+bullets(s, 8.35, 1.7, 4.15, 4.9, [
+    ('工作流：读取约束 → 检查 git status → 一个功能切片 → 相关测试 → diff --check → 更新文档 → Conventional Commit → push → 核对远端 SHA → 查看 CI。', 12, False),
+    ('仓库钩子：pre-commit 负责基础检查；GitHub Actions 负责 data-regression 和 browser-regression。', 12, False),
+    ('Agent 命令入口：node --test、python -m unittest、gh run watch、git diff --check、python generate_deck.py。', 12, False),
+    ('Agent 不把历史截图、旧版本结果或 Cloud 失败状态改写成当前通过结果。', 12, False),
+    ('PPT、Markdown、截图和 JSON/SARIF 都从已验证结果生成或索引。', 12, False),
+])
+
+s = new_slide(prs)
+header(s, '已实现、未实现与管理员可选配置', '把原型能力、服务端能力和部署责任分开列清')
+for x, fill, title, color in [(0.55, RGBColor(0xE9, 0xF5, 0xEE), '已实现', RGBColor(0x1E, 0x7A, 0x4A)), (4.7, RGBColor(0xFF, 0xF5, 0xE6), '尚未接入', RGBColor(0xA4, 0x6B, 0x00)), (8.85, RGBColor(0xF0, 0xF2, 0xFA), '管理员可选', NAVY)]:
+    add_rect(s, x, 1.3, 3.95, 5.85, fill, LINE)
+    add_text(s, x+0.25, 1.55, 3.4, 0.35, [(title, 18, True, color)])
+bullets(s, 0.8, 2.0, 3.4, 4.7, ['搜索、分页、详情、发帖、回复、收藏、投票、积分', '举报、隐藏 / 恢复、账号限制 / 恢复、审计、申诉', '密码登录、会话、失败锁定、RBAC、密码修改、屏蔽', '异常恢复、窄屏、键盘、时间语义、截图来源标记'], 12)
+bullets(s, 4.95, 2.0, 3.4, 4.7, ['完整前后端论坛业务闭环仍有 localStorage 模式', '真实 PostgreSQL 事务、备份恢复和并发压测', '私信、通知和人工值班升级', '校园统一身份认证、密码找回、证据长期保全'], 12)
+bullets(s, 9.1, 2.0, 3.35, 4.7, ['SonarQube Cloud 项目键、组织名和 Token', 'PostgreSQL 部署与 schema.sql 迁移', '校园 SSO、TLS、密钥轮换和密码找回', '值班响应、举报升级、审计留存和备份', '真实设备、屏幕阅读器和并发压测'], 12)
 
 # ---------------------------------------------------------------- 结尾前交付矩阵
 s = new_slide(prs)
