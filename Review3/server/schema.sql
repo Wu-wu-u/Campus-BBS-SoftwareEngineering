@@ -17,6 +17,13 @@ CREATE TABLE IF NOT EXISTS password_credentials (
   changed_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS mfa_credentials (
+  user_id uuid PRIMARY KEY REFERENCES users(id),
+  secret_ciphertext bytea NOT NULL,
+  enabled_at timestamptz NOT NULL,
+  last_used_step bigint
+);
+
 CREATE TABLE IF NOT EXISTS roles (
   id smallserial PRIMARY KEY,
   name text NOT NULL UNIQUE CHECK (name IN ('student', 'moderator', 'admin'))

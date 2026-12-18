@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createServer, createState, loadState } = require('../server/auth-service.cjs');
+const { createServer, createState, loadState, totp } = require('../server/auth-service.cjs');
 
 async function start() {
   const server = createServer(createState());
@@ -228,4 +228,13 @@ test('private messages can be reported and hidden by a moderator', async t => {
   const actioned = await request(ctx.base, `/api/admin/reports/${report.data.report.id}`, { method: 'PATCH', body: { status: 'actioned' } }, mod.cookie);
   assert.equal(actioned.response.status, 200);
   const hidden = await request(ctx.base, '/api/account/messages/student-a', {}, b.cookie); assert.equal(hidden.data.messages.length, 0);
+});
+
+test('users can enroll TOTP MFA and login requires the current code', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const enrolled = await request(ctx.base, '/api/account/mfa/enroll', { method: 'POST' }, login.cookie); assert.equal(enrolled.response.status, 200); assert.match(enrolled.data.otpauth, /^otpauth:\/\/totp\//);
+  const verified = await request(ctx.base, '/api/account/mfa/verify', { method: 'POST', body: { otp: totp(enrolled.data.secret) } }, login.cookie); assert.equal(verified.response.status, 200);
+  const denied = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } }); assert.equal(denied.response.status, 401); assert.equal(denied.data.mfaRequired, true);
+  const accepted = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026', otp: totp(enrolled.data.secret) } }); assert.equal(accepted.response.status, 200);
 });

@@ -30,6 +30,18 @@ function hashResetToken(token) {
   return crypto.createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
+function base32Decode(value) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; const clean = String(value || '').toUpperCase().replace(/=+$/, '');
+  for (const char of clean) { const index = alphabet.indexOf(char); if (index < 0) throw new Error('invalid base32'); bits += index.toString(2).padStart(5, '0'); }
+  const bytes = []; for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2)); return Buffer.from(bytes);
+}
+
+function totp(secret, at = Date.now()) {
+  const counter = Math.floor(at / 30_000); const counterBuffer = Buffer.alloc(8); counterBuffer.writeBigUInt64BE(BigInt(counter));
+  const digest = crypto.createHmac('sha1', base32Decode(secret)).update(counterBuffer).digest(); const offset = digest[digest.length - 1] & 15;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
 function createState(options = {}) {
   const now = new Date().toISOString();
   return {
@@ -190,6 +202,7 @@ function createServer(state = createState()) {
           return json(res, user.lockedUntil ? 423 : 401, { error: user.lockedUntil ? '登录失败次数过多，账号暂时锁定' : '账号或密码错误', lockedUntil: user.lockedUntil });
         }
         if (user.status !== 'active') return json(res, 403, { error: '账号当前不可登录', status: user.status });
+        if (user.mfaEnabled && totp(user.mfaSecret) !== String(input.otp || '')) return json(res, 401, { error: '需要有效的一次性验证码', mfaRequired: true });
         user.failedAttempts = 0; user.lockedUntil = null;
         const token = crypto.randomBytes(32).toString('base64url');
         state.sessions.set(token, { id: crypto.randomUUID(), userId: user.id, createdAt: new Date().toISOString(), expiresAt: Date.now() + 8 * 60 * 60 * 1000 });
@@ -209,6 +222,17 @@ function createServer(state = createState()) {
       if (req.method === 'GET' && url.pathname === '/api/auth/me') {
         const user = sessionUser(state, req);
         return user ? json(res, 200, { user: publicUser(user) }) : json(res, 401, { error: '未登录' });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/account/mfa/enroll') {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        const secret = crypto.randomBytes(20).toString('base64').replace(/[^A-Z2-7]/gi, '').slice(0, 32).toUpperCase(); user.mfaPendingSecret = secret; saveState(state);
+        return json(res, 200, { secret, otpauth: `otpauth://totp/Campus-BBS:${encodeURIComponent(user.campusNo)}?secret=${secret}&issuer=Campus-BBS` });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/account/mfa/verify') {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        const input = await body(req); if (!user.mfaPendingSecret || totp(user.mfaPendingSecret) !== String(input.otp || '')) return json(res, 400, { error: '验证码无效' });
+        user.mfaSecret = user.mfaPendingSecret; user.mfaPendingSecret = null; user.mfaEnabled = true; revokeUserSessions(state, user.id); audit(state, { actorId: user.id, action: 'auth.mfa.enabled', targetId: user.id, result: 'success' }); saveState(state);
+        res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { enabled: true });
       }
       if (req.method === 'GET' && url.pathname === '/api/account/sessions') {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
@@ -439,4 +463,4 @@ if (require.main === module) {
   createServer(loadState(persistPath)).listen(port, '127.0.0.1', () => console.log(`Campus BBS auth service listening on http://127.0.0.1:${port}`));
 }
 
-module.exports = { createServer, createState, loadState, saveState, hashPassword, verifyPassword, publicUser };
+module.exports = { createServer, createState, loadState, saveState, hashPassword, verifyPassword, publicUser, totp };
