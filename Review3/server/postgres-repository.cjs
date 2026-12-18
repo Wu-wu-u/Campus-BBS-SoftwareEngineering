@@ -113,6 +113,39 @@ function createPostgresRepository(pool) {
       return result.rows;
     },
 
+    async isBlocked(userA, userB) {
+      const result = await pool.query('SELECT 1 FROM account_blocks WHERE (blocker_id = $1 AND blocked_id = $2) OR (blocker_id = $2 AND blocked_id = $1) LIMIT 1', [userA, userB]);
+      return result.rowCount > 0;
+    },
+
+    async setBlock(blockerId, blockedId, blocked = true) {
+      if (blocked) await pool.query('INSERT INTO account_blocks (blocker_id, blocked_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [blockerId, blockedId]);
+      else await pool.query('DELETE FROM account_blocks WHERE blocker_id = $1 AND blocked_id = $2', [blockerId, blockedId]);
+    },
+
+    async createMessage({ id, senderId, recipientId, body }) {
+      const result = await pool.query(`INSERT INTO direct_messages (id, sender_id, recipient_id, body) VALUES ($1, $2, $3, $4)
+        RETURNING id, sender_id, recipient_id, body, visibility, created_at`, [id, senderId, recipientId, body]);
+      return result.rows[0];
+    },
+
+    async listMessages(userA, userB) {
+      const result = await pool.query(`SELECT id, sender_id, recipient_id, body, visibility, created_at FROM direct_messages
+        WHERE ((sender_id = $1 AND recipient_id = $2) OR (sender_id = $2 AND recipient_id = $1)) AND visibility = 'public'
+        ORDER BY created_at, id`, [userA, userB]);
+      return result.rows;
+    },
+
+    async createNotification({ id, userId, type, sourceId = null }) {
+      const result = await pool.query('INSERT INTO notifications (id, user_id, type, source_id) VALUES ($1, $2, $3, $4) RETURNING *', [id, userId, type, sourceId]);
+      return result.rows[0];
+    },
+
+    async listNotifications(userId) {
+      const result = await pool.query('SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC, id LIMIT 100', [userId]);
+      return result.rows;
+    },
+
     async actionReport({ reportId, moderatorId, status, reason }) {
       const client = await pool.connect();
       try {

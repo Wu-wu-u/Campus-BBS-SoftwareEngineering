@@ -63,6 +63,19 @@ function createPostgresAuthServer(pool) {
         const input = await readBody(req); if (!['dismissed', 'actioned'].includes(input.status)) return json(res, 400, { error: 'status 必须是 dismissed 或 actioned' });
         return json(res, 200, { report: await repo.actionReport({ reportId: reportMatch[1], moderatorId: session.user_id, status: input.status, reason: String(input.reason || '版主处理') }) });
       }
+      const peerMatch = url.pathname.match(/^\/api\/account\/messages\/([^/]+)$/);
+      if (peerMatch && !session) return json(res, 401, { error: '未登录' });
+      if (req.method === 'POST' && peerMatch) {
+        if (await repo.isBlocked(session.user_id, peerMatch[1])) return json(res, 403, { error: '双方存在屏蔽关系' });
+        const input = await readBody(req); const body = String(input.content || '').trim(); if (body.length < 1 || body.length > 2000) return json(res, 400, { error: '私信长度无效' });
+        const message = await repo.createMessage({ id: crypto.randomUUID(), senderId: session.user_id, recipientId: peerMatch[1], body }); await repo.createNotification({ id: crypto.randomUUID(), userId: peerMatch[1], type: 'message', sourceId: message.id }); return json(res, 201, { message });
+      }
+      if (req.method === 'GET' && peerMatch) return json(res, 200, { messages: await repo.listMessages(session.user_id, peerMatch[1]) });
+      if (req.method === 'GET' && url.pathname === '/api/account/notifications') { if (!session) return json(res, 401, { error: '未登录' }); return json(res, 200, { notifications: await repo.listNotifications(session.user_id) }); }
+      const blockMatch = url.pathname.match(/^\/api\/account\/blocks\/([^/]+)$/);
+      if (blockMatch && !session) return json(res, 401, { error: '未登录' });
+      if (req.method === 'PUT' && blockMatch) { await repo.setBlock(session.user_id, blockMatch[1], true); return json(res, 200, { blocked: true }); }
+      if (req.method === 'DELETE' && blockMatch) { await repo.setBlock(session.user_id, blockMatch[1], false); return json(res, 200, { blocked: false }); }
       if (req.method === 'POST' && url.pathname === '/api/auth/logout') { const token = cookie(req); if (token) { const session = await repo.findActiveSession(digest(token)); if (session) await repo.revokeSessions(session.user_id); } res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
       return json(res, 404, { error: 'not found' });
     } catch (error) { return json(res, error.code === 'IDENTITY_NOT_FOUND' ? 400 : 500, { error: error.message }); }

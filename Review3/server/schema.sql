@@ -108,6 +108,14 @@ CREATE TABLE IF NOT EXISTS direct_messages (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS account_blocks (
+  blocker_id uuid NOT NULL REFERENCES users(id),
+  blocked_id uuid NOT NULL REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (blocker_id, blocked_id),
+  CHECK (blocker_id <> blocked_id)
+);
+
 CREATE TABLE IF NOT EXISTS notifications (
   id uuid PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES users(id),
