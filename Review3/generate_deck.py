@@ -139,7 +139,7 @@ cards = [
     ('9 个版块', '课程 / 生活 / 问答 / 失物 / 二手 / 社团 / 公告 / 科技 / 文学'),
     ('2 类角色', '普通使用者 + 管理者工作台，权限边界明确标注'),
     ('18 条场景', '七类基础场景 + 特色内容形态，覆盖真实校园需求'),
-    ('3 浏览器', 'Chromium / Edge / Firefox 各 69/69；服务端 18 项'),
+    ('3 浏览器', 'Chromium / Edge / Firefox 各 69/69；服务端 21 项'),
 ]
 for i, (k, v) in enumerate(cards):
     x = 0.55 + i * 3.12
@@ -180,7 +180,7 @@ header(s, '系统架构', '表现层 · 规则层 · 存储层 · 测试层 · �
 layer(1.35, '表现层', '单页 HTML：信息流 / 详情 / 发帖·回复 / 管理台 / 积分', NAVY)
 layer(2.48, '规则层', 'culture.js + 内联逻辑：投票·赞踩 · 积分账本 · 匿名编号 · 限流防刷', BLUE)
 layer(3.61, '存储层', 'localStorage + 结构校验 + 双写回滚：帖子/回复/收藏/举报/积分流水', RGBColor(0x2B, 0x6F, 0x6F))
-layer(4.74, '测试层', '可复跑：Node、可访问性与服务端 50 · 三浏览器各 69/69', RGBColor(0x8A, 0x6D, 0x3B))
+layer(4.74, '测试层', '可复跑：Node、可访问性与服务端 57 · 三浏览器各 69/69', RGBColor(0x8A, 0x6D, 0x3B))
 layer(5.87, '交付边界', '单页演示继续使用 localStorage；server=1 进入密码登录、会话、RBAC、限制恢复和 JSON 持久化服务模式', RGBColor(0x7A, 0x3E, 0x6E))
 for y in (2.33, 3.46, 4.59, 5.72):
     add_text(s, 6.35, y, 0.6, 0.3, [('▼', 14, True, MUTE)], align=PP_ALIGN.CENTER)
@@ -582,7 +582,7 @@ s = new_slide(prs)
 header(s, '测试结果逐项说明', '结果、覆盖内容和证据文件对应到具体方法')
 rows = [
     ('数据与规则', 'Node.js test', '存储回退、双写回滚、投票、赞踩、积分、匿名编号', '通过；storage / culture 原始测试'),
-    ('认证与治理', 'Node.js HTTP API test', '登录、锁定、密码修改、密码找回、TOTP MFA、RBAC、帖子 / 回复 / 私信举报、屏蔽、数据导出 / 注销、限流、通知、链接安全', '通过；auth-service.test.cjs 21 项'),
+    ('认证与治理', 'Node.js HTTP API test', '登录、锁定、密码修改、密码找回、TOTP MFA、RBAC、帖子 / 回复 / 私信举报、屏蔽、数据导出 / 注销、限流、通知、举报回执、链接安全', '通过；auth-service.test.cjs 21 项'),
     ('可访问性', 'Node.js DOM/文本检查', 'label、状态播报、键盘替代、time、举报安全分类', '通过；accessibility.test.cjs 6 项'),
     ('功能回归', 'Playwright', '69 项 × Chromium / Edge / Firefox', '207 项通过，覆盖业务闭环和异常路径'),
     ('连续操作', 'Playwright soak', '详情、收藏、返回、搜索、管理往返', '历史 600 秒 / 791 轮，页面异常 0'),

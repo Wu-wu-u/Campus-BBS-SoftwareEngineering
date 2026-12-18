@@ -120,6 +120,10 @@ test('report governance keeps reporter ownership and moderator action traceable'
   const queue = await request(ctx.base, '/api/admin/reports', {}, moderator.cookie); assert.equal(queue.response.status, 200); assert.equal(queue.data.reports.length, 1);
   const actioned = await request(ctx.base, `/api/admin/reports/${report.data.report.id}`, { method: 'PATCH', body: { status: 'actioned' } }, moderator.cookie);
   assert.equal(actioned.response.status, 200); assert.equal(actioned.data.report.status, 'actioned');
+  const moderatorNotices = await request(ctx.base, '/api/account/notifications', {}, moderator.cookie);
+  assert.ok(moderatorNotices.data.notifications.some(item => item.reportId === report.data.report.id));
+  const reporterNotices = await request(ctx.base, '/api/account/notifications', {}, student.cookie);
+  assert.ok(reporterNotices.data.notifications.some(item => item.reportId === report.data.report.id && item.type === 'report.updated'));
   const visible = await request(ctx.base, '/api/content/posts', {}); assert.equal(visible.data.posts.length, 0);
 });
 

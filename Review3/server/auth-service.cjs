@@ -94,6 +94,17 @@ function audit(state, event) {
   state.audit.push({ id: crypto.randomUUID(), at: new Date().toISOString(), ...event });
 }
 
+function notifyModerators(state, notification) {
+  for (const moderator of state.users.filter(user => user.status === 'active' && user.roles.includes('moderator'))) {
+    state.notifications.push({ id: crypto.randomUUID(), userId: moderator.id, ...notification, readAt: null, createdAt: new Date().toISOString() });
+  }
+}
+
+function notifyUser(state, userId, notification) {
+  if (!userId || userId.startsWith('deleted-')) return;
+  state.notifications.push({ id: crypto.randomUUID(), userId, ...notification, readAt: null, createdAt: new Date().toISOString() });
+}
+
 function json(res, status, payload) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(payload));
@@ -278,7 +289,7 @@ function createServer(state = createState()) {
         if (state.reports.some(item => item.targetType === 'message' && item.targetId === message.id && item.reporterId === user.id && item.status === 'pending')) return json(res, 409, { error: '你已经举报过这条消息' });
         const input = await body(req); const reason = String(input.reason || '').trim(); if (!REPORT_REASONS.includes(reason)) return json(res, 400, { error: '举报分类无效' });
         const report = { id: crypto.randomUUID(), targetType: 'message', targetId: message.id, reporterId: user.id, reason, severity: HIGH_RISK_REPORTS.has(reason) ? 'high' : 'normal', escalationStatus: HIGH_RISK_REPORTS.has(reason) ? 'escalated' : 'standard', evidence: evidenceFor(message.content), status: 'pending', createdAt: new Date().toISOString() };
-        state.reports.push(report); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'message', result: 'success', reason, severity: report.severity }); saveState(state); return json(res, 201, { report });
+        state.reports.push(report); notifyModerators(state, { type: 'report', reportId: report.id, severity: report.severity, message: report.severity === 'high' ? '收到高风险私信举报，需要优先处理' : '收到新的私信举报' }); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'message', result: 'success', reason, severity: report.severity }); saveState(state); return json(res, 201, { report });
       }
       if (req.method === 'GET' && url.pathname === '/api/account/notifications') {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
@@ -363,7 +374,7 @@ function createServer(state = createState()) {
         const input = await body(req); const reason = String(input.reason || '').trim();
         if (!REPORT_REASONS.includes(reason)) return json(res, 400, { error: '举报分类无效' });
         const report = { id: crypto.randomUUID(), postId: post.id, targetType: 'reply', targetId: reply.id, reporterId: user.id, reason, severity: HIGH_RISK_REPORTS.has(reason) ? 'high' : 'normal', escalationStatus: HIGH_RISK_REPORTS.has(reason) ? 'escalated' : 'standard', evidence: evidenceFor(reply.content), status: 'pending', createdAt: new Date().toISOString() };
-        state.reports.push(report); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'reply', result: 'success', reason, severity: report.severity }); saveState(state);
+        state.reports.push(report); notifyModerators(state, { type: 'report', reportId: report.id, severity: report.severity, message: report.severity === 'high' ? '收到高风险回复举报，需要优先处理' : '收到新的回复举报' }); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'reply', result: 'success', reason, severity: report.severity }); saveState(state);
         return json(res, 201, { report });
       }
       if (req.method === 'POST' && url.pathname.startsWith('/api/content/posts/') && url.pathname.endsWith('/reports')) {
@@ -375,7 +386,7 @@ function createServer(state = createState()) {
         const input = await body(req); const reason = String(input.reason || '').trim();
         if (!REPORT_REASONS.includes(reason)) return json(res, 400, { error: '举报分类无效' });
         const report = { id: crypto.randomUUID(), postId, targetType: 'post', targetId: postId, reporterId: user.id, reason, severity: HIGH_RISK_REPORTS.has(reason) ? 'high' : 'normal', escalationStatus: HIGH_RISK_REPORTS.has(reason) ? 'escalated' : 'standard', evidence: evidenceFor(post.content), status: 'pending', createdAt: new Date().toISOString() };
-        state.reports.push(report); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'post', result: 'success', reason, severity: report.severity }); saveState(state);
+        state.reports.push(report); notifyModerators(state, { type: 'report', reportId: report.id, severity: report.severity, message: report.severity === 'high' ? '收到高风险帖子举报，需要优先处理' : '收到新的帖子举报' }); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'post', result: 'success', reason, severity: report.severity }); saveState(state);
         return json(res, 201, { report });
       }
       if (req.method === 'GET' && url.pathname === '/api/admin/reports') {
@@ -398,6 +409,7 @@ function createServer(state = createState()) {
           } else if (post) post.hidden = true;
         }
         if (report.severity === 'high') report.escalationStatus = input.status === 'actioned' ? 'resolved' : 'reviewed';
+        notifyUser(state, report.reporterId, { type: 'report.updated', reportId: report.id, message: input.status === 'actioned' ? '你的举报已处理，相关内容已采取措施' : '你的举报已审核，当前未采取隐藏措施' });
         audit(state, { actorId: moderator.id, action: `report.${input.status}`, targetId: report.id, result: 'success' }); saveState(state);
         return json(res, 200, { report });
       }
