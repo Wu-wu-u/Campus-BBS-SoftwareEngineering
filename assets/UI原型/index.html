@@ -1563,7 +1563,7 @@
               const value = (id) => panel.querySelector(`#${id}`).value.trim();
               if (mode === "login") {
                 const data = await serverRequest("/api/auth/login", { method: "POST", body: JSON.stringify({ username: value("server-username"), password: panel.querySelector("#server-password").value }) });
-                serverUser = data.user; if (Object.hasOwn(accountNames, serverUser.id)) { currentAccount = serverUser.id; localStorage.setItem(keys.account, currentAccount); } showHome(); return;
+                serverUser = data.user; if (Object.hasOwn(accountNames, serverUser.id)) { currentAccount = serverUser.id; localStorage.setItem(keys.account, currentAccount); } await loadServerFeed(); showHome(); return;
               }
               const identity = { campusNo: value("server-campus-no"), name: value("server-identity-name"), department: value("server-department"), identityType: value("server-identity-type") };
               if (mode === "register") { await serverRequest("/api/auth/register", { method: "POST", body: JSON.stringify({ ...identity, username: value("server-username"), password: panel.querySelector("#server-password").value }) }); renderMode("login"); panel.querySelector("#server-login-notice").textContent = "注册成功，请使用账号名和密码登录。"; panel.querySelector("#server-login-notice").className = "notice show"; return; }
@@ -2698,7 +2698,7 @@
             form.hidden = false;
             form.querySelector("textarea").focus();
           });
-          form.addEventListener("submit", (event) => {
+          form.addEventListener("submit", async (event) => {
             event.preventDefault();
             if (!requireWritable()) return;
             if (reply.accountId !== currentAccount) return;
@@ -2721,12 +2721,19 @@
         });
         document
           .querySelector("#reply-form")
-          .addEventListener("submit", (e) => {
+          .addEventListener("submit", async (e) => {
             e.preventDefault();
             if (!requireWritable("reply-notice")) return;
             const body = document.querySelector("#reply-body").value.trim();
             if (!body || body.length > limits.replyChars) {
               notice("reply-notice", "请填写有效的回复内容。", "error");
+              return;
+            }
+            if (serverMode) {
+              try {
+                await serverRequest(`/api/content/posts/${encodeURIComponent(id)}/replies`, { method: "POST", body: JSON.stringify({ content: body }) });
+                replyDrafts.delete(id); await loadServerFeed(); showDetail(id, "#reply-button"); toastMessage("回复已写入 PostgreSQL");
+              } catch (error) { notice("reply-notice", error.message, "error"); }
               return;
             }
             const myRecentReplies = posts.flatMap((post) => post.replies)
@@ -2883,7 +2890,7 @@
           .addEventListener("click", returnToComposeTrigger);
         document
           .querySelector("#compose-form")
-          .addEventListener("submit", (e) => {
+          .addEventListener("submit", async (e) => {
             e.preventDefault();
             if (!requireWritable("compose-notice")) return;
             const title = document.querySelector("#post-title").value.trim(),
@@ -2917,6 +2924,13 @@
             const postWait = rateLimitWait(posts, limits.postsPerWindow);
             if (postWait > 0) {
               notice("compose-notice", waitMessage(postWait), "error");
+              return;
+            }
+            if (serverMode) {
+              try {
+                await serverRequest("/api/content/posts", { method: "POST", body: JSON.stringify({ title, content: body, boardId: "10000000-0000-0000-0000-000000000001" }) });
+                composeDraft = { title: "", body: "" }; await loadServerFeed(); showHome(); toastMessage("帖子已写入 PostgreSQL");
+              } catch (error) { notice("compose-notice", error.message, "error"); }
               return;
             }
             const isAnonymous = document.querySelector("#anonymous").checked;
@@ -3454,8 +3468,23 @@
             showHome();
           else showModerator();
         });
+      async function loadServerFeed() {
+        if (!serverMode) return;
+        const data = await serverRequest("/api/content/posts");
+        posts = data.posts.map((post) => ({
+          id: post.id,
+          board: post.board_id === "10000000-0000-0000-0000-000000000002" ? "学习交流" : post.board_id === "10000000-0000-0000-0000-000000000003" ? "失物招领" : "校园生活",
+          kind: "discussion",
+          title: post.title,
+          body: post.body,
+          author: post.display_name || post.username,
+          accountId: post.author_id,
+          replies: [],
+          createdAt: post.created_at,
+        }));
+      }
       if (serverMode) {
-        serverRequest("/api/auth/me").then((data) => { serverUser = data.user; if (Object.hasOwn(accountNames, serverUser.id)) currentAccount = serverUser.id; showHome(); }).catch(() => showServerLogin());
+        serverRequest("/api/auth/me").then(async (data) => { serverUser = data.user; if (Object.hasOwn(accountNames, serverUser.id)) currentAccount = serverUser.id; await loadServerFeed(); showHome(); }).catch(() => showServerLogin());
       } else showHome();
       document.querySelector("#server-logout").addEventListener("click", async () => {
         if (!serverMode) return;
