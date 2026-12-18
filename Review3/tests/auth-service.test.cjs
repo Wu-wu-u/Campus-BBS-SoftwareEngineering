@@ -135,3 +135,17 @@ test('server replies and account blocks enforce the social boundary', async t =>
   const unblocked = await request(ctx.base, '/api/account/blocks/student-b', { method: 'DELETE' }, a.cookie); assert.equal(unblocked.response.status, 200);
   const visible = await request(ctx.base, '/api/content/posts', {}, a.cookie); assert.equal(visible.data.posts.length, 1);
 });
+
+test('reply reports support high-risk escalation and moderator hiding', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const a = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const moderator = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-mod', password: 'Moderator!2026' } });
+  const post = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '评论治理', content: '正文' } }, a.cookie);
+  const reply = await request(ctx.base, `/api/content/posts/${post.data.post.id}/replies`, { method: 'POST', body: { content: '公开手机号和精确住址' } }, a.cookie);
+  const report = await request(ctx.base, `/api/content/posts/${post.data.post.id}/replies/${reply.data.reply.id}/reports`, { method: 'POST', body: { reason: '开盒、人肉或隐私泄露' } }, a.cookie);
+  assert.equal(report.response.status, 201); assert.equal(report.data.report.targetType, 'reply'); assert.equal(report.data.report.severity, 'high'); assert.equal(report.data.report.escalationStatus, 'escalated');
+  const actioned = await request(ctx.base, `/api/admin/reports/${report.data.report.id}`, { method: 'PATCH', body: { status: 'actioned' } }, moderator.cookie);
+  assert.equal(actioned.response.status, 200); assert.equal(actioned.data.report.escalationStatus, 'resolved');
+  const visible = await request(ctx.base, '/api/content/posts', {}, a.cookie);
+  assert.equal(visible.data.posts.length, 1); assert.equal(visible.data.posts[0].replies.length, 0);
+});

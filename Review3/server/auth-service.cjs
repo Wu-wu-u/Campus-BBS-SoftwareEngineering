@@ -6,6 +6,8 @@ const path = require('node:path');
 const ROLES = new Set(['student', 'moderator', 'admin']);
 const LOCK_AFTER = 5;
 const LOCK_MS = 15 * 60 * 1000;
+const HIGH_RISK_REPORTS = new Set(['开盒、人肉或隐私泄露', '威胁、诈骗或紧急安全']);
+const REPORT_REASONS = ['开盒、人肉或隐私泄露', '隐私泄露', '人身攻击或骚扰', '威胁、诈骗或紧急安全', '垃圾或重复内容', '其他社区规范问题'];
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   const digest = crypto.scryptSync(password, salt, 32).toString('hex');
@@ -170,7 +172,8 @@ function createServer(state = createState()) {
       }
       if (req.method === 'GET' && url.pathname === '/api/content/posts') {
         const user = sessionUser(state, req); const blocked = new Set(user ? state.blocks.filter(item => item.blockerId === user.id).map(item => item.blockedId) : []);
-        return json(res, 200, { posts: state.posts.filter(post => !post.deleted && !post.hidden && !blocked.has(post.authorId)) });
+        const posts = state.posts.filter(post => !post.deleted && !post.hidden && !blocked.has(post.authorId)).map(post => ({ ...post, replies: (post.replies || []).filter(reply => !reply.deleted && !reply.hidden && !blocked.has(reply.authorId)) }));
+        return json(res, 200, { posts });
       }
       if (req.method === 'POST' && url.pathname === '/api/content/posts') {
         const user = sessionUser(state, req); if (!canWrite(user)) return json(res, 403, { error: '账号当前不能发帖' });
@@ -195,8 +198,10 @@ function createServer(state = createState()) {
       if (req.method === 'POST' && replyMatch) {
         const user = sessionUser(state, req); if (!canWrite(user)) return json(res, 403, { error: '账号当前不能回复' });
         const post = state.posts.find(item => item.id === replyMatch[1] && !item.deleted && !item.hidden); if (!post) return json(res, 404, { error: '帖子不存在' });
+        const blocked = new Set(state.blocks.filter(item => item.blockerId === user.id).map(item => item.blockedId));
+        if (blocked.has(post.authorId)) return json(res, 403, { error: '你已屏蔽该作者，不能继续互动' });
         const input = await body(req); const content = String(input.content || '').trim(); if (content.length < 1 || content.length > 1000) return json(res, 400, { error: '回复长度不合法' });
-        const reply = { id: crypto.randomUUID(), authorId: user.id, content, createdAt: new Date().toISOString() }; post.replies = Array.isArray(post.replies) ? post.replies : []; post.replies.push(reply);
+        const reply = { id: crypto.randomUUID(), authorId: user.id, content, createdAt: new Date().toISOString(), hidden: false, deleted: false }; post.replies = Array.isArray(post.replies) ? post.replies : []; post.replies.push(reply);
         audit(state, { actorId: user.id, action: 'reply.created', targetId: reply.id, result: 'success' }); saveState(state); return json(res, 201, { reply });
       }
       const blockMatch = url.pathname.match(/^\/api\/account\/blocks\/([^/]+)$/);
@@ -212,15 +217,28 @@ function createServer(state = createState()) {
         state.blocks = state.blocks.filter(item => !(item.blockerId === user.id && item.blockedId === blockMatch[1]));
         audit(state, { actorId: user.id, action: 'account.block.removed', targetId: blockMatch[1], result: 'success' }); saveState(state); return json(res, 200, { blocked: false });
       }
+      const replyReportMatch = url.pathname.match(/^\/api\/content\/posts\/([^/]+)\/replies\/([^/]+)\/reports$/);
+      if (req.method === 'POST' && replyReportMatch) {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        if (!canWrite(user)) return json(res, 403, { error: '账号当前不能举报' });
+        const post = state.posts.find(item => item.id === replyReportMatch[1] && !item.deleted); const reply = post?.replies?.find(item => item.id === replyReportMatch[2] && !item.deleted);
+        if (!post || !reply) return json(res, 404, { error: '回复不存在' });
+        if (state.reports.some(item => item.targetType === 'reply' && item.targetId === reply.id && item.reporterId === user.id && item.status === 'pending')) return json(res, 409, { error: '你已经举报过这条回复' });
+        const input = await body(req); const reason = String(input.reason || '').trim();
+        if (!REPORT_REASONS.includes(reason)) return json(res, 400, { error: '举报分类无效' });
+        const report = { id: crypto.randomUUID(), postId: post.id, targetType: 'reply', targetId: reply.id, reporterId: user.id, reason, severity: HIGH_RISK_REPORTS.has(reason) ? 'high' : 'normal', escalationStatus: HIGH_RISK_REPORTS.has(reason) ? 'escalated' : 'standard', status: 'pending', createdAt: new Date().toISOString() };
+        state.reports.push(report); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'reply', result: 'success', reason, severity: report.severity }); saveState(state);
+        return json(res, 201, { report });
+      }
       if (req.method === 'POST' && url.pathname.startsWith('/api/content/posts/') && url.pathname.endsWith('/reports')) {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
         if (!canWrite(user)) return json(res, 403, { error: '账号当前不能举报' });
         const postId = url.pathname.split('/')[4]; const post = state.posts.find(item => item.id === postId && !item.deleted); if (!post) return json(res, 404, { error: '帖子不存在' });
         if (state.reports.some(item => item.postId === postId && item.reporterId === user.id && item.status === 'pending')) return json(res, 409, { error: '你已经举报过这条帖子' });
         const input = await body(req); const reason = String(input.reason || '').trim();
-        if (!['开盒、人肉或隐私泄露', '隐私泄露', '人身攻击或骚扰', '威胁、诈骗或紧急安全', '垃圾或重复内容', '其他社区规范问题'].includes(reason)) return json(res, 400, { error: '举报分类无效' });
-        const report = { id: crypto.randomUUID(), postId, reporterId: user.id, reason, status: 'pending', createdAt: new Date().toISOString() };
-        state.reports.push(report); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, result: 'success', reason }); saveState(state);
+        if (!REPORT_REASONS.includes(reason)) return json(res, 400, { error: '举报分类无效' });
+        const report = { id: crypto.randomUUID(), postId, targetType: 'post', targetId: postId, reporterId: user.id, reason, severity: HIGH_RISK_REPORTS.has(reason) ? 'high' : 'normal', escalationStatus: HIGH_RISK_REPORTS.has(reason) ? 'escalated' : 'standard', status: 'pending', createdAt: new Date().toISOString() };
+        state.reports.push(report); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'post', result: 'success', reason, severity: report.severity }); saveState(state);
         return json(res, 201, { report });
       }
       if (req.method === 'GET' && url.pathname === '/api/admin/reports') {
@@ -233,7 +251,14 @@ function createServer(state = createState()) {
         const report = state.reports.find(item => item.id === reportMatch[1]); if (!report) return json(res, 404, { error: '举报不存在' });
         const input = await body(req); if (!['dismissed', 'actioned'].includes(input.status)) return json(res, 400, { error: 'status 必须是 dismissed 或 actioned' });
         report.status = input.status; report.reviewedAt = new Date().toISOString(); report.reviewerId = moderator.id;
-        if (input.status === 'actioned') { const post = state.posts.find(item => item.id === report.postId); if (post) post.hidden = true; }
+        if (input.status === 'actioned') {
+          const post = state.posts.find(item => item.id === report.postId);
+          if (report.targetType === 'reply') {
+            const reply = post?.replies?.find(item => item.id === report.targetId);
+            if (reply) reply.hidden = true;
+          } else if (post) post.hidden = true;
+        }
+        if (report.severity === 'high') report.escalationStatus = input.status === 'actioned' ? 'resolved' : 'reviewed';
         audit(state, { actorId: moderator.id, action: `report.${input.status}`, targetId: report.id, result: 'success' }); saveState(state);
         return json(res, 200, { report });
       }
