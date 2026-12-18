@@ -33,3 +33,13 @@ test('repository persists sessions and revokes them by user', async () => {
   await repo.createSession({ id: 'session-1', userId: 'user-1', tokenDigest: Buffer.from('digest'), expiresAt: new Date() });
   assert.equal(await repo.revokeSessions('user-1'), 1); assert.ok(calls.some(sql => sql.includes('UPDATE sessions')));
 });
+
+test('repository applies atomic login lockout counters and resets them', async () => {
+  const calls = []; const pool = { async query(sql) { calls.push(sql); if (sql.includes('record')) return { rows: [] }; if (sql.includes('failed_login_attempts') && sql.includes('RETURNING')) return { rows: [{ failed_login_attempts: 5, locked_until: new Date(Date.now() + 900000) }] }; return { rows: [] }; } };
+  const repo = createPostgresRepository(pool);
+  const state = await repo.recordLoginFailure('student_a');
+  await repo.resetLoginFailures('user-1');
+  assert.equal(state.failed_login_attempts, 5);
+  assert.ok(calls.some(sql => sql.includes('locked_until') && sql.includes('RETURNING')));
+  assert.ok(calls.some(sql => sql.includes('SET failed_login_attempts = 0')));
+});

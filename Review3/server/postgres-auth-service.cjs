@@ -39,7 +39,12 @@ function createPostgresAuthServer(pool) {
       }
       if (req.method === 'POST' && url.pathname === '/api/auth/login') {
         const input = await readBody(req); const user = await repo.findByUsername(String(input.username || '').trim());
-        if (!user || user.status !== 'active' || !verifyPassword(String(input.password || ''), user.password_hash)) return json(res, 401, { error: '账号或密码错误' });
+        if (user?.locked_until && new Date(user.locked_until).getTime() > Date.now()) return json(res, 429, { error: '账号暂时锁定，请稍后再试' });
+        if (!user || user.status !== 'active' || !verifyPassword(String(input.password || ''), user.password_hash)) {
+          const state = user && await repo.recordLoginFailure(user.username);
+          return json(res, state?.locked_until ? 429 : 401, { error: state?.locked_until ? '账号暂时锁定，请稍后再试' : '账号或密码错误' });
+        }
+        await repo.resetLoginFailures(user.id);
         const token = crypto.randomBytes(32).toString('base64url'); await repo.createSession({ id: crypto.randomUUID(), userId: user.id, tokenDigest: digest(token), expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000) });
         res.setHeader('set-cookie', `bbs_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`); return json(res, 200, { user: publicUser(user) });
       }

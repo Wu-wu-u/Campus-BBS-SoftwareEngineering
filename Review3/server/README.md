@@ -38,6 +38,7 @@
 - moderator 可通过 `/api/admin/accounts/:id/status` 限制或恢复账号；限制原因随账号状态返回，限制账号保留阅读权限，所有写操作统一拒绝，限制时立即撤销该账号的全部会话。
 - 变更请求校验 `Origin`，仅接受本服务的本地来源。
 - 发帖、回复和举报在服务端按账号使用独立时间窗口限流，超限返回 429 和 `Retry-After`；浏览器端限制不是唯一防线。
+- PostgreSQL 登录失败按账号原子计数，连续 5 次失败锁定 15 分钟；成功登录会清零失败计数。字段和约束见 `migrations/003_login_lockout.sql`。
 
 ## 校园身份字段映射样例
 
@@ -86,6 +87,8 @@ node Review3/server/postgres-auth-service.cjs
 初始化脚本只在数据卷第一次创建时执行；要重建虚构演示数据，先停止容器并删除 `review3-postgres-data` 数据卷，再重新启动。该数据卷只包含虚构账号和帖子。
 
 已有旧版 Review3 数据库时，先执行 `server/migrations/002_identity_accounts.sql`，再执行种子文件；全新数据库直接执行 `schema.sql` 和种子文件。
+
+已有 PostgreSQL 数据库还需要执行 `server/migrations/003_login_lockout.sql`，再启动服务。
 
 数据库可用时执行连接验收：
 

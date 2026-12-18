@@ -7,11 +7,26 @@ function createPostgresRepository(pool) {
     async findByUsername(username) {
       const result = await pool.query(`
         SELECT u.id, u.username, u.campus_no, u.display_name, u.department, u.identity_type,
-               u.account_status, u.status, u.created_at, pc.password_hash
+               u.account_status, u.status, u.failed_login_attempts, u.locked_until, u.created_at, pc.password_hash
         FROM users u LEFT JOIN password_credentials pc ON pc.user_id = u.id
         WHERE u.username = $1
       `, [username]);
       return result.rows[0] || null;
+    },
+
+    async recordLoginFailure(username) {
+      const result = await pool.query(`
+        UPDATE users
+        SET failed_login_attempts = CASE WHEN locked_until IS NOT NULL AND locked_until <= now() THEN 1 ELSE failed_login_attempts + 1 END,
+            locked_until = CASE WHEN (CASE WHEN locked_until IS NOT NULL AND locked_until <= now() THEN 1 ELSE failed_login_attempts + 1 END) >= 5 THEN now() + interval '15 minutes' ELSE locked_until END
+        WHERE username = $1
+        RETURNING failed_login_attempts, locked_until
+      `, [username]);
+      return result.rows[0] || null;
+    },
+
+    async resetLoginFailures(userId) {
+      await pool.query('UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = $1', [userId]);
     },
 
     async findByCampusNo(campusNo) {
