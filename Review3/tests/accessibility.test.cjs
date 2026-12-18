@@ -55,3 +55,10 @@ test('服务端账号入口覆盖校园注册、账号登录和身份找回', ()
   assert.match(html, /\/api\/auth\/password-reset\/request/);
   assert.match(html, /账号名和密码登录/);
 });
+
+test('服务端社交入口覆盖私信、通知和屏蔽操作', () => {
+  assert.match(html, /id="server-social"/);
+  assert.match(html, /\/api\/account\/messages/);
+  assert.match(html, /\/api\/account\/notifications/);
+  assert.match(html, /\/api\/account\/blocks/);
+});

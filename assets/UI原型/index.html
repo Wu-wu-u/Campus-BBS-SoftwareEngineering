@@ -1327,7 +1327,7 @@
       <div class="brand">校园社区</div>
       <div class="top-tools">
         <span class="top-note" id="point-balance">本地演示</span
-        ><label class="account-picker">账号 <select id="account-switch" aria-label="演示账号"><option value="student-a">同学 A</option><option value="student-b">同学 B</option></select></label><button class="top-link" id="server-logout" type="button" hidden>退出登录</button><button class="top-link" id="demo-entry" type="button">演示控制台</button><button class="top-link" id="moderator-entry" type="button">
+        ><label class="account-picker">账号 <select id="account-switch" aria-label="演示账号"><option value="student-a">同学 A</option><option value="student-b">同学 B</option></select></label><button class="top-link" id="server-logout" type="button" hidden>退出登录</button><button class="top-link" id="server-social" type="button" hidden>私信与通知</button><button class="top-link" id="demo-entry" type="button">演示控制台</button><button class="top-link" id="moderator-entry" type="button">
           管理者账号
         </button>
       </div>
@@ -2143,6 +2143,25 @@
           toast.hidden = true;
         }, 2600);
       }
+      async function showServerSocial() {
+        if (!serverMode || !serverUser) return;
+        const peerId = serverUser.id === "student-b" ? "student-a" : "student-b";
+        app.innerHTML = `<section class="screen"><button class="crumb" id="social-back" type="button">返回讨论广场</button><article class="card detail"><h1 class="title">私信与通知</h1><p class="intro">服务端模式：私信和通知从 PostgreSQL 读取。</p><div id="social-notice" class="notice" role="status"></div><h2>私信</h2><div id="message-list" class="empty">正在读取会话…</div><form id="message-form"><div class="field"><label for="message-body">发送纯文本私信</label><textarea id="message-body" maxlength="2000" required placeholder="输入私信内容"></textarea></div><button class="primary" type="submit">发送</button><button class="quiet" id="block-peer" type="button">屏蔽对方</button><button class="quiet" id="unblock-peer" type="button">解除屏蔽</button></form><h2>通知</h2><div id="notification-list" class="empty">正在读取通知…</div></article></section>`;
+        const noticeEl = document.querySelector("#social-notice");
+        const refresh = async () => {
+          try {
+            const [conversation, notices] = await Promise.all([serverRequest(`/api/account/messages/${encodeURIComponent(peerId)}`), serverRequest("/api/account/notifications")]);
+            document.querySelector("#message-list").innerHTML = conversation.messages.length ? conversation.messages.map((item) => `<p class="hint"><strong>${safe(item.sender_id === serverUser.id ? "我" : "对方")}</strong> · ${safe(item.body)}</p>`).join("") : "<p class=\"empty\">暂无私信。</p>";
+            document.querySelector("#notification-list").innerHTML = notices.notifications.length ? notices.notifications.map((item) => `<p class="hint"><button class="quiet" type="button" data-notification-read="${safe(item.id)}" ${item.read_at ? "disabled" : ""}>${item.read_at ? "已读" : "标记已读"}</button> ${safe(item.type)} · ${safe(item.created_at)}</p>`).join("") : "<p class=\"empty\">暂无通知。</p>";
+            document.querySelectorAll("[data-notification-read]").forEach((button) => button.addEventListener("click", async () => { await serverRequest(`/api/account/notifications/${encodeURIComponent(button.dataset.notificationRead)}/read`, { method: "POST" }); await refresh(); }));
+          } catch (error) { noticeEl.textContent = error.message; noticeEl.className = "notice show error"; }
+        };
+        document.querySelector("#social-back").addEventListener("click", () => showHome());
+        document.querySelector("#message-form").addEventListener("submit", async (event) => { event.preventDefault(); try { await serverRequest(`/api/account/messages/${encodeURIComponent(peerId)}`, { method: "POST", body: JSON.stringify({ content: document.querySelector("#message-body").value.trim() }) }); document.querySelector("#message-body").value = ""; await refresh(); } catch (error) { noticeEl.textContent = error.message; noticeEl.className = "notice show error"; } });
+        document.querySelector("#block-peer").addEventListener("click", async () => { await serverRequest(`/api/account/blocks/${encodeURIComponent(peerId)}`, { method: "PUT" }); noticeEl.textContent = "已屏蔽对方"; noticeEl.className = "notice show"; });
+        document.querySelector("#unblock-peer").addEventListener("click", async () => { await serverRequest(`/api/account/blocks/${encodeURIComponent(peerId)}`, { method: "DELETE" }); noticeEl.textContent = "已解除屏蔽"; noticeEl.className = "notice show"; });
+        await refresh();
+      }
       function rateLimitWait(records, limit, windowMs = limits.windowMs) {
         const now = Date.now();
         const timestamps = records
@@ -2246,6 +2265,7 @@
           </aside>
         </div><p class="foot">演示内容为样例，不代表真实校园信息。</p>`;
         document.querySelector("#server-logout").hidden = !serverMode;
+        document.querySelector("#server-social").hidden = !serverMode || !serverUser;
         document.querySelector("#account-switch").disabled = serverMode;
         if (serverMode && serverUser) document.querySelector("#point-balance").textContent = `服务端：${serverUser.displayName}`;
         else updateBalance();
@@ -3506,6 +3526,7 @@
         serverUser = null;
         showServerLogin("已退出登录");
       });
+      document.querySelector("#server-social").addEventListener("click", showServerSocial);
     </script>
   </body>
 </html>
