@@ -46,3 +46,12 @@ test('举报入口覆盖隐私、骚扰、诈骗和垃圾内容类别', () => {
   assert.match(html, /威胁、诈骗或紧急安全/);
   assert.match(html, /垃圾或重复内容/);
 });
+
+test('服务端账号入口覆盖校园注册、账号登录和身份找回', () => {
+  assert.match(html, /data-auth-mode="login"/);
+  assert.match(html, /data-auth-mode="register"/);
+  assert.match(html, /data-auth-mode="reset"/);
+  assert.match(html, /\/api\/auth\/register/);
+  assert.match(html, /\/api\/auth\/password-reset\/request/);
+  assert.match(html, /账号名和密码登录/);
+});

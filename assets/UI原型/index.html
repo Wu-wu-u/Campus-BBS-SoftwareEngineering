@@ -1547,17 +1547,35 @@
         return data;
       }
       function showServerLogin(message = "") {
-        app.innerHTML = `<section class="screen"><form class="card composer" id="server-login-form"><h1 class="title">校园 BBS 登录</h1><p class="intro">当前页面由本地账号服务提供会话、角色和账号状态。</p><div class="field"><label for="server-campus-no">校园账号</label><input id="server-campus-no" required autocomplete="username" placeholder="demo-a"></div><div class="field"><label for="server-password">密码</label><input id="server-password" type="password" required autocomplete="current-password"></div><div id="server-login-notice" class="notice ${message ? "show error" : ""}" role="alert">${safe(message)}</div><button class="primary" type="submit">登录</button><p class="hint">演示账号：demo-a / StudentA!2026；demo-b / StudentB!2026；demo-mod / Moderator!2026</p></form></section>`;
-        document.querySelector("#server-login-form").addEventListener("submit", async (event) => {
-          event.preventDefault();
-          const notice = document.querySelector("#server-login-notice");
-          try {
-            const data = await serverRequest("/api/auth/login", { method: "POST", body: JSON.stringify({ campusNo: document.querySelector("#server-campus-no").value.trim(), password: document.querySelector("#server-password").value }) });
-            serverUser = data.user;
-            if (Object.hasOwn(accountNames, serverUser.id)) { currentAccount = serverUser.id; localStorage.setItem(keys.account, currentAccount); }
-            showHome();
-          } catch (error) { notice.textContent = error.message; notice.className = "notice show error"; }
-        });
+        app.innerHTML = `<section class="screen"><article class="card composer"><h1 class="title">校园 BBS 账号</h1><p class="intro">先用校园身份注册账号名和密码；日常登录只使用账号名和密码，找回密码时再核验校园身份。</p><nav class="manager-tabs" aria-label="账号入口"><button class="manager-tab" type="button" data-auth-mode="login" aria-pressed="true">账号登录</button><button class="manager-tab" type="button" data-auth-mode="register" aria-pressed="false">校园身份注册</button><button class="manager-tab" type="button" data-auth-mode="reset" aria-pressed="false">身份找回密码</button></nav><div id="server-auth-panel"></div><p class="hint">演示身份：20260001 / 林同学 / 计算机学院 / undergraduate。地址和身份信息均为虚构演示数据。</p></article></section>`;
+        const panel = document.querySelector("#server-auth-panel");
+        const notice = (text = "") => `<div id="server-login-notice" class="notice ${text ? "show error" : ""}" role="alert">${safe(text)}</div>`;
+        const identityFields = () => `<div class="field"><label for="server-campus-no">校园编号</label><input id="server-campus-no" required placeholder="20260001"></div><div class="field"><label for="server-identity-name">姓名</label><input id="server-identity-name" required placeholder="林同学"></div><div class="field"><label for="server-department">学院或部门</label><input id="server-department" required placeholder="计算机学院"></div><div class="field"><label for="server-identity-type">身份类型</label><select id="server-identity-type" required><option value="undergraduate">本科生</option><option value="graduate">研究生</option><option value="faculty">教师</option><option value="staff">职工</option></select></div>`;
+        const renderMode = (mode, error = "") => {
+          document.querySelectorAll("[data-auth-mode]").forEach((button) => { const active = button.dataset.authMode === mode; button.setAttribute("aria-pressed", String(active)); });
+          if (mode === "login") panel.innerHTML = `<form id="server-login-form"><h2>账号登录</h2><div class="field"><label for="server-username">账号名</label><input id="server-username" required autocomplete="username" placeholder="student_a"></div><div class="field"><label for="server-password">密码</label><input id="server-password" type="password" required autocomplete="current-password"></div>${notice(error)}<button class="primary" type="submit">登录</button><p class="hint">演示账号：student_a / StudentA!2026；student_b / StudentB!2026；moderator_demo / Moderator!2026</p></form>`;
+          if (mode === "register") panel.innerHTML = `<form id="server-register-form"><h2>校园身份注册</h2>${identityFields()}<div class="field"><label for="server-username">设置账号名</label><input id="server-username" required autocomplete="username" placeholder="lin_demo"></div><div class="field"><label for="server-password">设置密码</label><input id="server-password" type="password" required autocomplete="new-password" placeholder="至少 10 位"></div>${notice(error)}<button class="primary" type="submit">注册账号</button></form>`;
+          if (mode === "reset") panel.innerHTML = `<form id="server-reset-form"><h2>用校园身份找回密码</h2>${identityFields()}<div class="field"><label for="server-password">设置新密码</label><input id="server-password" type="password" required autocomplete="new-password" placeholder="至少 10 位"></div>${notice(error)}<button class="primary" type="submit">验证身份并重置</button></form>`;
+          const form = panel.querySelector("form");
+          form.addEventListener("submit", async (event) => {
+            event.preventDefault(); const formNotice = panel.querySelector("#server-login-notice");
+            try {
+              const value = (id) => panel.querySelector(`#${id}`).value.trim();
+              if (mode === "login") {
+                const data = await serverRequest("/api/auth/login", { method: "POST", body: JSON.stringify({ username: value("server-username"), password: panel.querySelector("#server-password").value }) });
+                serverUser = data.user; if (Object.hasOwn(accountNames, serverUser.id)) { currentAccount = serverUser.id; localStorage.setItem(keys.account, currentAccount); } showHome(); return;
+              }
+              const identity = { campusNo: value("server-campus-no"), name: value("server-identity-name"), department: value("server-department"), identityType: value("server-identity-type") };
+              if (mode === "register") { await serverRequest("/api/auth/register", { method: "POST", body: JSON.stringify({ ...identity, username: value("server-username"), password: panel.querySelector("#server-password").value }) }); renderMode("login"); panel.querySelector("#server-login-notice").textContent = "注册成功，请使用账号名和密码登录。"; panel.querySelector("#server-login-notice").className = "notice show"; return; }
+              const requested = await serverRequest("/api/auth/password-reset/request", { method: "POST", body: JSON.stringify(identity) });
+              if (!requested.demoToken) throw new Error("演示环境未返回重置令牌");
+              await serverRequest("/api/auth/password-reset/confirm", { method: "POST", body: JSON.stringify({ token: requested.demoToken, newPassword: panel.querySelector("#server-password").value }) });
+              renderMode("login"); panel.querySelector("#server-login-notice").textContent = "密码已重置，请使用新密码登录。"; panel.querySelector("#server-login-notice").className = "notice show";
+            } catch (error) { formNotice.textContent = error.message; formNotice.className = "notice show error"; }
+          });
+        };
+        document.querySelectorAll("[data-auth-mode]").forEach((button) => button.addEventListener("click", () => renderMode(button.dataset.authMode)));
+        renderMode("login");
       }
       function loadAccount() {
         try {
