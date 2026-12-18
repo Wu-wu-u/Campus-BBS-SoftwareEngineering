@@ -247,6 +247,17 @@ class PrototypeRegression(unittest.TestCase):
         self.ui('#moderator-entry').click()
         expect(self.ui('.mod-item')).to_contain_text('已驳回')
 
+    def test_10b_reply_report_enters_moderation_queue(self):
+        self.open_details('p1')
+        expect(self.ui('[data-report-reply]')).to_have_count(1)
+        self.ui('[data-report-reply]').click()
+        self.ui('#report-reason').select_option('开盒、人肉或隐私泄露')
+        self.ui('#report-form button[type="submit"]').click()
+        self.ui('#moderator-entry').click()
+        expect(self.ui('.mod-item')).to_contain_text('开盒、人肉或隐私泄露')
+        self.ui('[data-report-hide-reply]').click()
+        expect(self.ui('.mod-item')).to_contain_text('已隐藏')
+
     def test_11_report_write_failure_leaves_no_pending_record(self):
         self.ui('[data-report="p1"]').click()
         self.fail_write(REPORTS)
