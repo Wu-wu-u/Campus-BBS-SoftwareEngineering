@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v2.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v3.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -141,11 +141,17 @@ for i, (k, v) in enumerate(cards):
     add_rect(s, x, 1.4, 2.95, 2.0, FAINT, LINE)
     add_text(s, x + 0.2, 1.6, 2.55, 0.5, [(k, 20, True, BLUE)])
     add_text(s, x + 0.2, 2.25, 2.55, 1.0, [(v, 13, False, MUTE)])
-add_text(s, 0.55, 3.7, 12.2, 2.6, [
-    ('定位', 18, True, INK),
-    ('\n一个"轻发布、重讨论、有秩序"的校园论坛：发布与回复不设单帖数量限制，重点防的是刷评、灌水与举报轰炸；', 15, False, MUTE),
-    ('匿名采用"同账号同一天同号"，既保留交流感，又写清隐私边界；积分只用于校园互助，不构成"买权力"。', 15, False, MUTE),
-])
+add_text(s, 0.55, 3.65, 4.0, 0.35, [('产品定位', 18, True, INK)])
+add_text(s, 0.55, 4.12, 5.45, 1.15, [('轻发布、重讨论、有秩序：重点防刷评、灌水与举报轰炸；匿名按账号与日期稳定编号，积分用于校园互助。', 14, False, MUTE)])
+add_rect(s, 6.35, 3.65, 6.4, 2.25, FAINT, LINE)
+add_text(s, 6.6, 3.85, 5.9, 0.3, [('权限边界', 17, True, NAVY)])
+for i, (role, can, cannot) in enumerate([
+    ('普通使用者', '浏览、搜索、发帖、回复、收藏、投票、举报', '不能处理举报、隐藏内容或限制账号'),
+    ('管理者工作台', '处理举报、隐藏 / 恢复、限制 / 恢复账号、查看审计', '不改变普通使用者的匿名展示规则'),
+]):
+    y = 4.3 + i * 0.65
+    add_text(s, 6.6, y, 1.4, 0.25, [(role, 12.5, True, BLUE if i == 0 else RED)])
+    add_text(s, 8.1, y, 4.25, 0.25, [('可：' + can + '；不可：' + cannot, 11.5, False, INK)])
 
 # ---------------------------------------------------------------- 系统架构
 def layer(y, title, desc, fill, text=WHITE):
@@ -155,16 +161,16 @@ def layer(y, title, desc, fill, text=WHITE):
 
 
 s = new_slide(prs)
-header(s, '系统架构', '五层结构：表现层 · 规则层 · 存储层 · 测试层 · 计划中的服务端')
+header(s, '系统架构', '表现层 · 规则层 · 存储层 · 测试层 · 交付边界')
 layer(1.35, '表现层', '单页 HTML：信息流 / 详情 / 发帖·回复 / 管理台 / 积分', NAVY)
 layer(2.48, '规则层', 'culture.js + 内联逻辑：投票·赞踩 · 积分账本 · 匿名编号 · 限流防刷', BLUE)
 layer(3.61, '存储层', 'localStorage + 结构校验 + 双写回滚：帖子/回复/收藏/举报/积分流水', RGBColor(0x2B, 0x6F, 0x6F))
 layer(4.74, '测试层', '可复跑：Node + 可访问性 35 · 三浏览器各 68/68', RGBColor(0x8A, 0x6D, 0x3B))
-layer(5.87, '计划服务端', 'Review 1/2 承诺（尚未运行）：PostgreSQL schema · HTTP API · RBAC · 审计', RGBColor(0x7A, 0x3E, 0x6E))
+layer(5.87, '交付边界', '当前原型明确使用 localStorage；演示角色切换不等于真实登录，权限边界已在界面和文档中标明', RGBColor(0x7A, 0x3E, 0x6E))
 for y in (2.33, 3.46, 4.59, 5.72):
     add_text(s, 6.35, y, 0.6, 0.3, [('▼', 14, True, MUTE)], align=PP_ALIGN.CENTER)
 add_text(s, 0.9, 7.0, 11.5, 0.4,
-         [('虚线之上为已运行并验证的原型；虚线之下为设计草案，交付时明确区分，不把 SQL 草案写成可运行系统。', 12, False, MUTE)])
+         [('本页把可运行原型、规则模块、持久化边界和测试证据放在同一张图中，避免把设计说明误写成运行结果。', 12, False, MUTE)])
 
 # ---------------------------------------------------------------- 功能地图
 s = new_slide(prs)
@@ -192,21 +198,33 @@ add_text(s, 0.55, 6.55, 12.2, 0.5, [('组织架构：单页 HTML 原型 + 规则
 # ---------------------------------------------------------------- 信息流
 s = new_slide(prs)
 header(s, '信息流与检索', '9 版块、全文搜索、收藏筛选、按领域分区的十大讨论榜')
-add_image_box(s, SHOTS / 'final-nine-boards-focus.png', 0.55, 1.2, 6.1, 3.25)
+add_image_fit(s, SHOTS / 'final-nine-boards-focus.png', 0.55, 1.2, 6.1, 3.25)
 add_text(s, 0.55, 4.53, 6.1, 0.35, [('9 版块信息流与侧栏入口', 13, False, MUTE)])
-add_image_box(s, SHOTS / 'final-search.png', 6.85, 1.2, 5.9, 3.25)
+add_image_fit(s, SHOTS / 'final-search.png', 6.85, 1.2, 5.9, 3.25)
 add_text(s, 6.85, 4.53, 5.9, 0.35, [('关键词搜索：中文组词保护、焦点保留', 13, False, MUTE)])
-add_image_box(s, SHOTS / 'final-top-ten.png', 0.55, 4.95, 12.2, 1.1)
-add_text(s, 0.55, 6.12, 12.2, 0.3, [('十大讨论榜：近 7×24 小时，按领域配额生成；同领域再按有效回复、时间、编号排序。', 12, False, MUTE)])
-add_text(s, 0.55, 6.5, 12.2, 0.55, [('操作闭环：切换版块 → 输入关键词 → 选择最新 / 最热 → 分页加载 → 收藏筛选；空列表、刷新冷却和中文输入法组词完成后的延迟更新均有处理。', 12.5, False, INK)])
+add_text(s, 0.55, 4.95, 12.2, 0.65, [('操作闭环：切换版块 → 输入关键词 → 选择最新 / 最热 → 分页加载 → 收藏筛选；空列表、刷新冷却和中文输入法组词完成后的延迟更新均有处理。', 13, False, INK)])
+
+# ---------------------------------------------------------------- 十大讨论榜
+s = new_slide(prs)
+header(s, '十大讨论榜', '独立页面展示榜单结构、领域配额和排序规则')
+add_image_fit(s, SHOTS / 'final-top-ten.png', 0.65, 1.25, 7.5, 5.45)
+add_rect(s, 8.45, 1.25, 4.25, 5.45, FAINT, LINE)
+add_text(s, 8.75, 1.55, 3.7, 0.35, [('榜单生成规则', 18, True, NAVY)])
+bullets(s, 8.75, 2.1, 3.55, 3.8, [
+    ('时间窗口：近 7×24 小时', 14, False),
+    ('领域配额：科技与学术 3、校园生活 4、文学与社群 3', 14, False),
+    ('排序键：有效回复数 → 发布时间 → 帖子编号倒序', 14, False),
+    ('每次查询重新计算，不把点赞和积分混入热度', 14, False),
+    ('删除帖不进入榜单，异常数据回退到可用列表', 14, False),
+])
 
 # ---------------------------------------------------------------- 内容创作
 s = new_slide(prs)
 header(s, '内容创作与交流', '发帖、回复、楼内引用、编辑、草稿恢复')
 add_image_fit(s, SHOTS / 'draft-restored.png', 0.55, 1.35, 6.0, 3.0)
-add_text(s, 0.55, 4.4, 6.0, 0.4, [('发帖表单：分类 · 匿名 · 草稿保留', 13, False, MUTE)])
+add_text(s, 0.55, 4.4, 6.0, 0.4, [('发帖表单：分类 · 匿名 · 草稿保留', 13, False, MUTE)], anchor=MSO_ANCHOR.MIDDLE)
 add_image_fit(s, SHOTS / 'final-anonymous-quote.png', 6.85, 1.35, 5.9, 3.0)
-add_text(s, 6.85, 4.4, 5.9, 0.4, [('楼内引用回复 + 匿名编号展示', 13, False, MUTE)])
+add_text(s, 6.85, 4.4, 5.9, 0.4, [('楼内引用回复 + 匿名编号展示', 13, False, MUTE)], anchor=MSO_ANCHOR.MIDDLE)
 add_rect(s, 0.55, 5.0, 12.2, 1.9, FAINT, LINE)
 bullets(s, 0.75, 5.15, 11.9, 1.7, [
     ('主楼与评论支持本人编辑；编辑与发布共用同一套校验与保存失败回滚。', 14, False),
@@ -218,9 +236,9 @@ bullets(s, 0.75, 5.15, 11.9, 1.7, [
 s = new_slide(prs)
 header(s, '校园文化建设', '投票、点赞点踩、积分、公益目标')
 add_image_fit(s, SHOTS / 'final-poll-reaction.png', 0.55, 1.35, 6.0, 2.9)
-add_text(s, 0.55, 4.3, 6.0, 0.4, [('投票（一账号一票，可改选）与赞踩', 13, False, MUTE)])
+add_text(s, 0.55, 4.3, 6.0, 0.4, [('投票（一账号一票，可改选）与赞踩', 13, False, MUTE)], anchor=MSO_ANCHOR.MIDDLE)
 add_image_fit(s, SHOTS / 'final-points-goal.png', 6.85, 1.35, 5.9, 2.9)
-add_text(s, 6.85, 4.3, 5.9, 0.4, [('积分收支与公益目标支持', 13, False, MUTE)])
+add_text(s, 6.85, 4.3, 5.9, 0.4, [('积分收支与公益目标支持', 13, False, MUTE)], anchor=MSO_ANCHOR.MIDDLE)
 add_rect(s, 0.55, 4.9, 12.2, 2.2, FAINT, LINE)
 bullets(s, 0.75, 5.05, 11.9, 2.0, [
     ('积分获得：发帖 +2、回复 +1、教程被认可、失物互助完成；使用：赠送给他人 / 支持公益目标。', 14, False),
@@ -245,9 +263,9 @@ for i, (img, cap) in enumerate(rows):
 s = new_slide(prs)
 header(s, '账号与内容治理', '演示账号切换、禁言/恢复、举报处理、分类目录')
 add_image_fit(s, SHOTS / 'final-account-controls-focus.png', 0.55, 1.35, 6.0, 3.0)
-add_text(s, 0.55, 4.4, 6.0, 0.4, [('账号管理：禁言 / 恢复 + 审计', 13, False, MUTE)])
+add_text(s, 0.55, 4.4, 6.0, 0.4, [('账号管理：禁言 / 恢复 + 审计', 13, False, MUTE)], anchor=MSO_ANCHOR.MIDDLE)
 add_image_fit(s, SHOTS / 'moderator-reports.png', 6.85, 1.35, 5.9, 3.0)
-add_text(s, 6.85, 4.4, 5.9, 0.4, [('管理者举报处理工作台', 13, False, MUTE)])
+add_text(s, 6.85, 4.4, 5.9, 0.4, [('管理者举报处理工作台', 13, False, MUTE)], anchor=MSO_ANCHOR.MIDDLE)
 add_rect(s, 0.55, 5.0, 12.2, 1.9, FAINT, LINE)
 bullets(s, 0.75, 5.15, 11.9, 1.7, [
     ('管理者入口是"本地角色演示"，不是真实登录或权限控制；正式系统需服务端鉴权、审计与并发控制。', 14, False),
@@ -278,16 +296,16 @@ bullets(s, 7.05, 2.1, 5.6, 4.2, [
 
 # ---------------------------------------------------------------- 测试体系
 s = new_slide(prs)
-header(s, '测试体系', '数据层 + 三浏览器回归 + 连续操作，全部可复跑')
+header(s, '测试方法与结果', '测试方法、工具链、执行范围和结果均有原始证据')
 chart_data = CategoryChartData()
 chart_data.categories = ['数据层', 'Chromium', 'Edge', 'Firefox']
 chart_data.add_series('通过用例', (35, 68, 68, 68))
-add_text(s, 0.7, 1.25, 12.0, 0.3, [('执行顺序：先验证规则与存储，再验证页面结构，最后在三种浏览器中复跑完整交互。', 14, False, INK)])
+add_text(s, 0.7, 1.25, 12.0, 0.3, [('方法：单元 / 规则测试 → 可访问性结构检查 → Playwright 端到端回归 → 连续操作与失败注入复核。', 14, False, INK)])
 flow = [
-    ('1 规则与数据', 'Node 规则、存储、失败回退'),
-    ('2 页面结构', '可访问性、焦点、键盘路径'),
-    ('3 浏览器回归', 'Chromium / Edge / Firefox'),
-    ('4 稳定性复核', '连续操作、限频、回滚、审计'),
+    ('1 Node.js test', '规则、存储、失败回退'),
+    ('2 Playwright', '可访问性、焦点、键盘路径'),
+    ('3 三浏览器', 'Chromium / Edge / Firefox'),
+    ('4 失败注入', '连续操作、限频、回滚、审计'),
 ]
 for i, (title, desc) in enumerate(flow):
     x = 0.7 + i * 3.05
@@ -390,11 +408,11 @@ steps = [
     ('切换账号复核', '第二个学生查看同一帖子', '匿名身份、收藏、投票和回复状态按账号隔离'),
 ]
 for i, (a, b, c) in enumerate(steps):
-    y = 1.35 + i * 1.85
+    y = 1.2 + i * 1.45
     add_text(s, 2.65, y + 0.15, 2.0, 0.35, [(a, 15, True, NAVY)])
     add_text(s, 4.7, y + 0.15, 3.9, 0.55, [(b, 13, False, INK)])
     add_text(s, 8.85, y + 0.15, 3.55, 0.65, [(c, 12.5, False, MUTE)])
-add_text(s, 0.55, 6.92, 12.0, 0.3, [('闭环结果：使用者可以完成“发现—阅读—互动—积分—换账号验证”，每个状态都有页面反馈和持久化记录。', 13, False, INK)])
+add_text(s, 0.55, 7.02, 12.0, 0.25, [('闭环结果：使用者完成“发现—阅读—互动—积分—换账号验证”，每个状态都有页面反馈和持久化记录。', 11.5, False, INK)])
 
 # ---------------------------------------------------------------- 治理泳道
 s = new_slide(prs)
@@ -452,18 +470,27 @@ for left, count, scope, status in checkpoint_rows:
     y += 1.45
 add_text(s, 0.65, 6.2, 12.0, 0.55, [('结论：Lab 评分表对应的原型、测试、文档、截图、GIF 和最终演示稿均已完成并归档。', 14, True, RED)])
 
-# ---------------------------------------------------------------- 演示
-s = new_slide(prs)
-header(s, '现场演示全流程', 'GIF 原始文件保留；PPT 同页展示 8 个真实关键帧，播放失败时仍能完整说明操作路径')
+# ---------------------------------------------------------------- 演示：一项功能一页
+demo_titles = ['浏览信息流', '输入关键词', '打开十大讨论榜', '查看帖子详情', '收藏 / 赞踩', '回复互动', '切换第二账号', '举报治理处理']
+demo_desc = [
+    '从 9 个版块进入信息流，确认排序、分页和侧栏入口。',
+    '输入中文关键词，验证组词期间不刷新，完成后高亮匹配结果。',
+    '打开独立榜单页，查看领域配额、时间窗口和排序规则。',
+    '进入帖子详情，查看时间、匿名编号、楼层回复和收藏状态。',
+    '切换收藏与赞踩，验证同一账号重复操作的幂等和互斥。',
+    '提交主楼回复，再进入楼中楼，观察校验、时间和积分流水。',
+    '切换第二个学生账号，确认收藏、匿名身份和互动状态不串号。',
+    '提交举报并进入治理台，完成驳回 / 隐藏 / 恢复的状态核对。',
+]
 for i in range(8):
-    x = 0.55 + (i % 4) * 3.1
-    y = 1.25 + (i // 4) * 2.2
-    add_image_box(s, SHOTS / f'demo-frame-{i+1:02d}.png', x, y, 2.8, 1.65)
-    add_text(s, x, y + 1.72, 2.8, 0.25, [(f'{i+1}. ' + ['浏览信息流','输入关键词','打开十大','查看详情','收藏 / 赞踩','回复互动','切换账号','治理处理'][i], 11.5, False, MUTE)])
-add_rect(s, 0.55, 5.85, 12.2, 0.95, FAINT, LINE)
-add_text(s, 0.8, 6.08, 11.7, 0.45, [('播放文件：Review3/screenshots/campus-bbs-demo.gif；PPT 中的 8 帧来自同一 GIF 的真实录制，不依赖演示软件是否支持 GIF 动画。', 13, False, INK)])
-add_rect(s, 0.55, 6.95, 12.2, 0.35, WHITE, LINE)
-add_text(s, 0.75, 7.02, 11.8, 0.2, [('启动：打开 assets/UI原型/index.html；复跑：node --test Review3/tests/*.test.cjs；重录：python Review3/tests/capture_demo_gif.py', 10.5, False, MUTE)])
+    s = new_slide(prs)
+    header(s, f'现场演示 {i + 1} · {demo_titles[i]}', '每个功能单独展示，截图来自同一份真实 GIF 录制')
+    add_image_fit(s, SHOTS / f'demo-frame-{i+1:02d}.png', 0.7, 1.25, 8.0, 5.55)
+    add_rect(s, 9.05, 1.25, 3.65, 5.55, FAINT, LINE)
+    add_text(s, 9.35, 1.65, 3.05, 0.4, [(demo_titles[i], 19, True, NAVY)])
+    add_text(s, 9.35, 2.35, 3.0, 1.2, [(demo_desc[i], 15, False, INK)])
+    add_text(s, 9.35, 4.25, 3.0, 0.35, [('来源：campus-bbs-demo.gif', 12, False, MUTE)])
+    add_text(s, 9.35, 4.75, 3.0, 0.8, [('PPT 保存关键帧，避免播放器不执行 GIF 动画时丢失演示证据。', 13, False, MUTE)])
 
 # ---------------------------------------------------------------- 结尾前交付矩阵
 s = new_slide(prs)
