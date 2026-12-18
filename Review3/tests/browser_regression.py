@@ -105,7 +105,7 @@ class PrototypeRegression(unittest.TestCase):
             self.ui('#reply-anonymous').check()
         self.ui('#reply-form button[type="submit"]').click()
 
-    def submit_report(self, post_id='p1', reason='涉及个人隐私'):
+    def submit_report(self, post_id='p1', reason='开盒、人肉或隐私泄露'):
         self.ui(f'[data-report="{post_id}"]').click()
         self.ui('#report-reason').select_option(reason)
         self.ui('#report-form button[type="submit"]').click()

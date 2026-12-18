@@ -138,6 +138,15 @@ def main():
             context.close()
 
             context, page = scene()
+            compose(page, '有人公开他人联系方式和住址', '帖子公开了同学的手机号、微信号和精确住址，并继续传播。请及时处理。')
+            page.locator('#detail-report').click()
+            page.locator('#report-reason').select_option('开盒、人肉或隐私泄露')
+            page.locator('#report-form button[type="submit"]').click()
+            page.locator('#moderator-entry').click()
+            capture_focus(page, 'moderator-reports.png', '.moderator')
+            context.close()
+
+            context, page = scene()
             compose(page, '开放社团资料交流', '欢迎交流可公开分享的学习资料。')
             post_id = page.evaluate("JSON.parse(localStorage.getItem('campus-bbs-prototype-posts'))[0].id")
             page.locator('#account-switch').select_option('student-b')

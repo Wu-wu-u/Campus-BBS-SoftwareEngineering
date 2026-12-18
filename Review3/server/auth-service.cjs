@@ -218,7 +218,7 @@ function createServer(state = createState()) {
         const postId = url.pathname.split('/')[4]; const post = state.posts.find(item => item.id === postId && !item.deleted); if (!post) return json(res, 404, { error: '帖子不存在' });
         if (state.reports.some(item => item.postId === postId && item.reporterId === user.id && item.status === 'pending')) return json(res, 409, { error: '你已经举报过这条帖子' });
         const input = await body(req); const reason = String(input.reason || '').trim();
-        if (!['隐私泄露', '人身攻击或骚扰', '威胁、诈骗或紧急安全', '垃圾或重复内容', '其他社区规范问题'].includes(reason)) return json(res, 400, { error: '举报分类无效' });
+        if (!['开盒、人肉或隐私泄露', '隐私泄露', '人身攻击或骚扰', '威胁、诈骗或紧急安全', '垃圾或重复内容', '其他社区规范问题'].includes(reason)) return json(res, 400, { error: '举报分类无效' });
         const report = { id: crypto.randomUUID(), postId, reporterId: user.id, reason, status: 'pending', createdAt: new Date().toISOString() };
         state.reports.push(report); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, result: 'success', reason }); saveState(state);
         return json(res, 201, { report });

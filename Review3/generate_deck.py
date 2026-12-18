@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v16.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v17.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
