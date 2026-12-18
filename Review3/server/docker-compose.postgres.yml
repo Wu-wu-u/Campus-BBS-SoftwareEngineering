@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: campus-bbs-review3-postgres
+    environment:
+      POSTGRES_DB: campus_bbs_review3
+      POSTGRES_USER: review3
+      POSTGRES_PASSWORD: review3_demo_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - review3-postgres-data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./postgresql-demo-seed.sql:/docker-entrypoint-initdb.d/02-demo-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U review3 -d campus_bbs_review3"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  review3-postgres-data:

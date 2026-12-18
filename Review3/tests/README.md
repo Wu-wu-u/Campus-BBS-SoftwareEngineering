@@ -6,7 +6,7 @@
 node --test Review3/tests/storage.test.cjs Review3/tests/culture.test.cjs
 ```
 
-无第三方依赖；最新共 30 项通过，其中存储层 22 项直接读取 HTML 内联脚本，互动模块 8 项加载原型实际使用的 culture.js。DOM 只提供初始化占位，localStorage 使用可注入读写故障的内存实现。源码中边界消失时测试会明确失败，防止空跑。
+核心 Node 测试不依赖外部服务；当前数据层、可访问性和账号服务共 62 项通过，PostgreSQL Repository 测试 4 项通过。存储层直接读取 HTML 内联脚本，互动模块加载原型实际使用的 culture.js。DOM 只提供初始化占位，localStorage 使用可注入读写故障的内存实现。源码中边界消失时测试会明确失败，防止空跑。
 
 覆盖损坏记录回退、合法空状态、读取异常、结构与大小边界、零写入预检、双键失败回滚、文本转义、匿名编号迁移和同日共号、内容与积分双键失败恢复；互动模块覆盖投票改票、互斥赞踩、赠分守恒与幂等、固定奖励去重及社区目标私密进度。
 
@@ -14,7 +14,7 @@ node --test Review3/tests/storage.test.cjs Review3/tests/culture.test.cjs
 
 `accessibility.test.cjs` 是页面结构级回归，锁定跳过链接、主区域、状态播报、表单关联、键盘 Escape、按钮替代路径、时间语义和帮助边界。它不替代真实屏幕阅读器、移动设备触控或人工可用性评审。
 
-浏览器回归还验证治理、内容、互动与失败审计事件：举报隐藏/恢复、帖子创建、回复创建、收藏、赞踩和失败治理操作后，事件包含动作、目标、结果、操作者和时间；第 67 项验证审计记录可导出为 JSON，第 68 项验证失败结果筛选。它是本地演示审计，不代表服务端不可篡改日志。
+浏览器回归还验证治理、内容、互动与失败审计事件：举报隐藏/恢复、帖子创建、回复创建、收藏、赞踩和失败治理操作后，事件包含动作、目标、结果、操作者和时间；同时验证审计记录可导出为 JSON、失败结果筛选和服务端入口结构。它是本地演示审计，不代表服务端不可篡改日志。
 
 GitHub Actions 配置 `.github/workflows/prototype-checks.yml` 会在原型、测试或工作流改动时执行同一命令。远端运行结果需在推送后确认，不能用本地通过代替 CI 通过。
 
@@ -26,7 +26,7 @@ python -m playwright install chromium
 python Review3/tests/browser_regression.py -v
 ```
 
-脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。当前脚本有 68 项浏览器用例；Chromium、Edge、Firefox 当前源码均为 68/68 通过。默认使用 Playwright 自带的 Chromium；代码变更后需确认 GitHub Actions 的实际远端结果，不将本地成功视为 CI 成功。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
+脚本启动临时 HTTP 服务，并为每项检查创建独立浏览器上下文。当前脚本有 69 项浏览器用例；Chromium、Edge、Firefox 当前源码均为 69/69 通过。默认使用 Playwright 自带的 Chromium；代码变更后需确认 GitHub Actions 的实际远端结果，不将本地成功视为 CI 成功。Windows 可用下面的命令复跑安装在本机的 Edge，或使用独立引擎 Firefox：
 
 ```powershell
 $env:REVIEW3_BROWSER = 'edge'

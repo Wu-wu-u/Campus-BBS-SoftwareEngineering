@@ -74,6 +74,17 @@ psql -d campus_bbs_review3 -f Review3/server/schema.sql
 psql -d campus_bbs_review3 -f Review3/server/postgresql-demo-seed.sql
 ```
 
+没有本机 PostgreSQL 时，可以在安装 Docker Desktop 的开发机上直接启动同一套演示数据库：
+
+```text
+docker compose -f Review3/server/docker-compose.postgres.yml up -d
+$env:DATABASE_URL = "postgres://review3:review3_demo_password@127.0.0.1:5432/campus_bbs_review3"+npm install
+npm run db:check
+node Review3/server/postgres-auth-service.cjs
+```
+
+初始化脚本只在数据卷第一次创建时执行；要重建虚构演示数据，先停止容器并删除 `review3-postgres-data` 数据卷，再重新启动。该数据卷只包含虚构账号和帖子。
+
 已有旧版 Review3 数据库时，先执行 `server/migrations/002_identity_accounts.sql`，再执行种子文件；全新数据库直接执行 `schema.sql` 和种子文件。
 
 数据库可用时执行连接验收：
@@ -86,7 +97,7 @@ npm run db:check
 
 `postgres-check.cjs` 会实际连接数据库、检查关键表和 4 个演示账号；没有 `DATABASE_URL`、`pg` 包或数据库服务时返回失败，不把静态 SQL 校验当成数据库运行结果。
 
-`postgres-repository.cjs` 已把账号数据访问拆成独立 repository：账号名查询、校园身份核验和“身份核验 + 创建账号 + 密码凭据 + student 角色”的单事务注册。HTTP 原型默认仍使用 JSON 适配器；接入 PostgreSQL 时由服务启动层注入 `pg.Pool`，逐步替换同名账号操作。
+`postgres-repository.cjs` 已把账号、帖子、回复、举报、通知、私信、屏蔽、申诉和审计访问拆成独立 repository；注册使用身份核验 + 创建账号 + 密码凭据 + student 角色的单事务。`postgres-auth-service.cjs` 通过 `pg.Pool` 直接调用该 repository，JSON 服务仍作为无数据库的本地兼容模式保留。
 
 `postgres-auth-service.cjs` 提供 PostgreSQL 入口的可运行切片，覆盖注册、账号名密码登录、HttpOnly 会话、当前用户、退出、帖子列表、发帖、回复、帖子举报、版主举报队列、举报处理、私信、通知已读、屏蔽、账号限制、账号申诉、审计查询、数据导出和账号注销：
 
@@ -99,7 +110,7 @@ node Review3/server/postgres-auth-service.cjs
 
 内容治理 repository 还覆盖帖子、回复、举报去重、证据保存和版主处理事务；帖子、回复或私信被处理时写入隐藏状态，并同步写入 `moderation_actions`。
 
-当前 Node 服务端仍使用 JSON 适配器运行原型；`schema.sql` 和 `postgresql-demo-seed.sql` 已把账号名登录、校园身份目录、角色、版块和密码凭据落到 PostgreSQL 结构中，后续切换时按接口事务边界迁移，不把 JSON 文件伪装成数据库运行结果。
+PostgreSQL 入口已经覆盖账号名登录、校园身份目录、角色、版块、内容、治理和社交数据；`schema.sql` 与 `postgresql-demo-seed.sql` 用于初始化演示数据库。JSON 服务只保留为独立的 localStorage / 文件持久化演示模式，不与 PostgreSQL 结果混用。
 
 默认监听 `http://127.0.0.1:8787`。
 
