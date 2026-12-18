@@ -24,7 +24,7 @@
 | [AI 对话历史提交说明](ai-transcript-submission.md) | 原始导出、阅读索引及脱敏口径；目前仍待平台导出 |
 | [Review 3 展示稿](https://chatgpt.com/space/page_4091eefc49288191a46191cee5ff3793) | 最终成果展示，交付前逐页核对截图与最新测试数据 |
 | [Lab 检查点审计](lab-checkpoint-audit.md) | 15 个评分检查点、过程要求、当前证据和缺口 |
-| [最终成果 PPTX](Review3-原型与测试-最终成果-v15.pptx) | 最终成果演示稿（45 页，含工程图、比例截图、搜索与榜单算法、登录会话与 RBAC、四阶段普通使用者业务闭环、治理泳道、异常恢复、GIF 播放页、账号治理、社交平台安全治理、版主举报处理、回复、屏蔽、测试命令、工具链、Agent 工作流和仓库所有者权限矩阵），由 [generate_deck.py](generate_deck.py) 可复现生成 |
+| [最终成果 PPTX](Review3-原型与测试-最终成果-v16.pptx) | 最终成果演示稿（45 页，含工程图、比例截图、搜索与榜单算法、登录会话与 RBAC、四阶段普通使用者业务闭环、四卡片健壮性与隐私设计、治理泳道、异常恢复、GIF 播放页、账号治理、社交平台安全治理、版主举报处理、回复、屏蔽、测试命令、工具链、Agent 工作流和仓库所有者权限矩阵），由 [generate_deck.py](generate_deck.py) 可复现生成 |
 | [演示 GIF](screenshots/campus-bbs-demo.gif) | 光标标注的 8 帧流程演示（约 395 KiB），由 [capture_demo_gif.py](tests/capture_demo_gif.py) 可复现生成 |
 
 ## 工程管理文件

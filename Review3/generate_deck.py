@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v15.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v16.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -306,23 +306,21 @@ add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-04-governance-state.svg', 0.45, 
 
 # ---------------------------------------------------------------- 健壮性与隐私
 s = new_slide(prs)
-header(s, '健壮性与隐私设计', '针对刷评、灌水、举报轰炸与异常数据的客户端防护')
-add_rect(s, 0.55, 1.4, 6.0, 5.0, FAINT, LINE)
-add_text(s, 0.75, 1.55, 5.6, 0.4, [('防滥用', 18, True, BLUE)])
-bullets(s, 0.75, 2.1, 5.6, 4.2, [
-    ('发帖和举报按账号限频，重复内容和重复请求在写入前拦截，冷却时间有页面反馈。', 13, False),
-    ('回复不设单帖数量上限，只限制账号跨楼高频刷屏，避免误伤正常讨论。', 13, False),
-    ('空输入、超长输入、空列表和超大本地数据都有明确错误或回退路径。', 13, False),
-    ('localStorage 读取失败回到可用样例；写入失败不覆盖旧状态；治理双写失败回滚。', 13, False),
-])
-add_rect(s, 6.85, 1.4, 6.0, 5.0, FAINT, LINE)
-add_text(s, 7.05, 1.55, 5.6, 0.4, [('隐私边界', 18, True, NAVY)])
-bullets(s, 7.05, 2.1, 5.6, 4.2, [
-    ('匿名编号由账号和日期共同决定，同一账号同一天稳定，同一天不同账号不共号。', 13, False),
-    ('公开声明只在用户主动选择时展示；赠送积分不显示匿名内容收款关系，避免反推身份。', 13, False),
-    ('原型数据仅存当前浏览器 localStorage；重置控制台可以恢复干净演示数据。', 13, False),
-    ('本地限流、角色切换和审计均是原型实现，不能替代真实服务端的 RBAC 和攻击防护。', 13, False),
-])
+header(s, '健壮性与隐私设计', '四类风险分别处理：刷屏、数据异常、隐私暴露和生产安全')
+cards = [
+    ('防滥用', BLUE, '发帖、回复和举报按账号限频；重复内容与重复请求在写入前拦截，页面显示冷却时间。'),
+    ('异常恢复', RGBColor(0x4B, 0x7F, 0x52), '空输入、超长输入、空列表、超大数据、localStorage 读写失败和治理双写失败都有错误、回退或回滚路径。'),
+    ('隐私边界', NAVY, '匿名编号按账号与日期稳定生成；页面提示不要填写联系方式、证件、精确住址和交易敏感信息。'),
+    ('生产安全', RED, '原型限流、角色切换和 localStorage 审计不能替代服务端 RBAC、风险识别、证据保全和值班响应。'),
+]
+for i, (title, color, desc) in enumerate(cards):
+    x = 0.65 + (i % 2) * 6.15
+    y = 1.45 + (i // 2) * 2.45
+    add_rect(s, x, y, 5.75, 2.05, FAINT if i % 2 == 0 else WHITE, LINE)
+    add_rect(s, x, y, 5.75, 0.58, color, color)
+    add_text(s, x + 0.22, y + 0.16, 5.3, 0.25, [(title, 16, True, WHITE)], align=PP_ALIGN.CENTER)
+    add_text(s, x + 0.32, y + 0.82, 5.1, 0.95, [(desc, 12.5, False, INK)], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+add_text(s, 0.65, 6.55, 12.0, 0.35, [('设计原则：用户看到明确反馈，管理员看到可追溯状态，生产环境再接入服务端风控和人工响应。', 13, True, INK)], align=PP_ALIGN.CENTER)
 
 # ---------------------------------------------------------------- 测试体系
 s = new_slide(prs)
