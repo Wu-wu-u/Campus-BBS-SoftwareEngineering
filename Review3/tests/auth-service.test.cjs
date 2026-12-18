@@ -78,7 +78,8 @@ test('moderator restriction blocks writes and restoration reopens the account', 
   assert.equal(blocked.response.status, 403);
   const restored = await request(ctx.base, '/api/admin/accounts/student-a/status', { method: 'PATCH', body: { status: 'active' } }, moderator.cookie);
   assert.equal(restored.response.status, 200); assert.equal(restored.data.user.status, 'active'); assert.equal(restored.data.user.restrictionReason, null);
-  const created = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '恢复后发布', content: '正文' } }, student.cookie);
+  const relogin = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const created = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '恢复后发布', content: '正文' } }, relogin.cookie);
   assert.equal(created.response.status, 201);
 });
 
@@ -86,4 +87,23 @@ test('mutating requests reject an untrusted origin', async t => {
   const ctx = await start(); t.after(() => ctx.server.close());
   const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' }, headers: { origin: 'https://evil.example' } });
   assert.equal(login.response.status, 403);
+});
+
+test('password change revokes the old session and accepts the new password', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const changed = await request(ctx.base, '/api/auth/password', { method: 'POST', body: { currentPassword: 'StudentA!2026', newPassword: 'StudentA!Changed2026' } }, login.cookie);
+  assert.equal(changed.response.status, 200);
+  const oldSession = await request(ctx.base, '/api/auth/me', {}, login.cookie); assert.equal(oldSession.response.status, 401);
+  const next = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!Changed2026' } });
+  assert.equal(next.response.status, 200);
+});
+
+test('restricting an account revokes its existing session', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const moderator = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-mod', password: 'Moderator!2026' } });
+  const student = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-b', password: 'StudentB!2026' } });
+  const restricted = await request(ctx.base, '/api/admin/accounts/student-b/status', { method: 'PATCH', body: { status: 'restricted', reason: '测试限制' } }, moderator.cookie);
+  assert.equal(restricted.response.status, 200);
+  const me = await request(ctx.base, '/api/auth/me', {}, student.cookie); assert.equal(me.response.status, 401);
 });

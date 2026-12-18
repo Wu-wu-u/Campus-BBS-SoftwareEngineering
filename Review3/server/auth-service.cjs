@@ -86,8 +86,13 @@ function cookie(req, name) {
 function sessionUser(state, req) {
   const token = cookie(req, 'bbs_session');
   const session = token && state.sessions.get(token);
-  if (!session || session.expiresAt < Date.now()) return null;
+  if (!session) return null;
+  if (session.expiresAt < Date.now()) { state.sessions.delete(token); return null; }
   return state.users.find(user => user.id === session.userId) || null;
+}
+
+function revokeUserSessions(state, userId) {
+  for (const [token, session] of state.sessions.entries()) if (session.userId === userId) state.sessions.delete(token);
 }
 
 function requireRole(user, role) {
@@ -149,6 +154,17 @@ function createServer(state = createState()) {
         const user = sessionUser(state, req);
         return user ? json(res, 200, { user: publicUser(user) }) : json(res, 401, { error: '未登录' });
       }
+      if (req.method === 'POST' && url.pathname === '/api/auth/password') {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        const input = await body(req); const currentPassword = String(input.currentPassword || ''); const newPassword = String(input.newPassword || '');
+        if (!verifyPassword(currentPassword, user.passwordHash)) return json(res, 400, { error: '当前密码错误' });
+        if (newPassword.length < 10 || newPassword.length > 128) return json(res, 400, { error: '新密码需为 10–128 个字符' });
+        if (currentPassword === newPassword) return json(res, 400, { error: '新密码必须不同于当前密码' });
+        user.passwordHash = hashPassword(newPassword); user.passwordChangedAt = new Date().toISOString();
+        revokeUserSessions(state, user.id); audit(state, { actorId: user.id, action: 'auth.password.changed', targetId: user.id, result: 'success' }); saveState(state);
+        res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+        return json(res, 200, { ok: true, user: publicUser(user) });
+      }
       if (req.method === 'GET' && url.pathname === '/api/content/posts') {
         return json(res, 200, { posts: state.posts.filter(post => !post.deleted) });
       }
@@ -203,6 +219,7 @@ function createServer(state = createState()) {
         const target = state.users.find(item => item.id === accountMatch[1]); if (!target) return json(res, 404, { error: '账号不存在' });
         const input = await body(req); if (!['active', 'restricted'].includes(input.status)) return json(res, 400, { error: 'status 必须是 active 或 restricted' });
         target.status = input.status; target.restrictionReason = input.status === 'restricted' ? String(input.reason || '').trim() : null;
+        if (target.status === 'restricted') revokeUserSessions(state, target.id);
         audit(state, { actorId: moderator.id, action: `account.status.${input.status}`, targetId: target.id, result: 'success', reason: target.restrictionReason });
         saveState(state);
         return json(res, 200, { user: publicUser(target) });
