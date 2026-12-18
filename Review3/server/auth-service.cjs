@@ -28,6 +28,7 @@ function createState(options = {}) {
       { id: 'student-a', campusNo: 'demo-a', displayName: '同学 A', passwordHash: hashPassword('StudentA!2026'), roles: ['student'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
       { id: 'student-b', campusNo: 'demo-b', displayName: '同学 B', passwordHash: hashPassword('StudentB!2026'), roles: ['student'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
       { id: 'moderator-demo', campusNo: 'demo-mod', displayName: '版主演示账号', passwordHash: hashPassword('Moderator!2026'), roles: ['student', 'moderator'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
+      { id: 'admin-demo', campusNo: 'demo-admin', displayName: '管理员演示账号', passwordHash: hashPassword('Admin!2026'), roles: ['student', 'admin'], status: 'active', failedAttempts: 0, lockedUntil: null, createdAt: now },
     ],
     sessions: new Map(),
     rateLimits: new Map(),
@@ -298,6 +299,11 @@ function createServer(state = createState()) {
       if (req.method === 'GET' && url.pathname === '/api/admin/audit') {
         const user = sessionUser(state, req); if (!requireRole(user, 'moderator')) return json(res, 403, { error: '需要 moderator 角色' });
         return json(res, 200, { events: state.audit.slice(-100).reverse() });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/admin/audit/export') {
+        const user = sessionUser(state, req); if (!requireRole(user, 'admin')) return json(res, 403, { error: '需要 admin 角色' });
+        audit(state, { actorId: user.id, action: 'audit.exported', targetId: 'audit', result: 'success' }); saveState(state);
+        return json(res, 200, { exportedAt: new Date().toISOString(), events: state.audit.slice().reverse() });
       }
       if (req.method === 'GET' && url.pathname === '/api/account/data') {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });

@@ -172,3 +172,12 @@ test('server rate limits posting and returns retry guidance', async t => {
   const limited = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '第六条', content: '正文' } }, login.cookie);
   assert.equal(limited.response.status, 429); assert.ok(limited.data.retryAfter); assert.ok(limited.response.headers.get('retry-after'));
 });
+
+test('full audit export is restricted to admin and records the export', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const moderator = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-mod', password: 'Moderator!2026' } });
+  const denied = await request(ctx.base, '/api/admin/audit/export', {}, moderator.cookie); assert.equal(denied.response.status, 403);
+  const admin = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-admin', password: 'Admin!2026' } });
+  const exported = await request(ctx.base, '/api/admin/audit/export', {}, admin.cookie);
+  assert.equal(exported.response.status, 200); assert.ok(exported.data.events.some(event => event.action === 'audit.exported'));
+});
