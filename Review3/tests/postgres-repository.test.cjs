@@ -26,3 +26,10 @@ test('repository rejects an unverified campus identity', async () => {
   const pool = fakePool({ identity: false }); const repo = createPostgresRepository(pool);
   await assert.rejects(() => repo.registerFromIdentity({ campusNo: 'not-real', name: '未知', department: '未知', identityType: 'undergraduate' }, { username: 'x_demo', passwordHash: 'scrypt$demo' }), error => error.code === 'IDENTITY_NOT_FOUND');
 });
+
+test('repository persists sessions and revokes them by user', async () => {
+  const calls = []; const pool = { async query(sql) { calls.push(sql); return { rows: [{ id: 'session-1', user_id: 'user-1' }], rowCount: 1 }; } };
+  const repo = createPostgresRepository(pool);
+  await repo.createSession({ id: 'session-1', userId: 'user-1', tokenDigest: Buffer.from('digest'), expiresAt: new Date() });
+  assert.equal(await repo.revokeSessions('user-1'), 1); assert.ok(calls.some(sql => sql.includes('UPDATE sessions')));
+});

@@ -14,6 +14,25 @@ function createPostgresRepository(pool) {
       return result.rows[0] || null;
     },
 
+    async createSession({ id, userId, tokenDigest, expiresAt }) {
+      await pool.query('INSERT INTO sessions (id, user_id, token_digest, expires_at) VALUES ($1, $2, $3, $4)', [id, userId, tokenDigest, expiresAt]);
+      return { id, userId, expiresAt };
+    },
+
+    async revokeSessions(userId) {
+      const result = await pool.query('UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL', [userId]);
+      return result.rowCount;
+    },
+
+    async findActiveSession(tokenDigest) {
+      const result = await pool.query(`
+        SELECT s.id, s.user_id, s.expires_at, u.username, u.status
+        FROM sessions s JOIN users u ON u.id = s.user_id
+        WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now()
+      `, [tokenDigest]);
+      return result.rows[0] || null;
+    },
+
     async findVerifiedIdentity(identity) {
       const result = await pool.query(`
         SELECT campus_no, display_name, department, identity_type, account_status, external_subject
@@ -22,6 +41,32 @@ function createPostgresRepository(pool) {
           AND account_status IN ('enrolled', 'employed')
       `, [identity.campusNo, identity.name, identity.department, identity.identityType]);
       return result.rows[0] || null;
+    },
+
+    async createPasswordReset(userId, tokenDigest, expiresAt) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('DELETE FROM password_reset_tokens WHERE user_id = $1 AND used_at IS NULL', [userId]);
+        const id = crypto.randomUUID();
+        await client.query('INSERT INTO password_reset_tokens (id, user_id, token_digest, expires_at) VALUES ($1, $2, $3, $4)', [id, userId, tokenDigest, expiresAt]);
+        await client.query('COMMIT');
+        return { id, userId, expiresAt };
+      } catch (error) { await client.query('ROLLBACK'); throw error; }
+      finally { client.release(); }
+    },
+
+    async consumePasswordReset(tokenDigest) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const found = await client.query(`SELECT id, user_id, expires_at FROM password_reset_tokens WHERE token_digest = $1 AND used_at IS NULL AND expires_at > now() FOR UPDATE`, [tokenDigest]);
+        if (!found.rows[0]) { await client.query('ROLLBACK'); return null; }
+        await client.query('UPDATE password_reset_tokens SET used_at = now() WHERE id = $1', [found.rows[0].id]);
+        await client.query('COMMIT');
+        return found.rows[0];
+      } catch (error) { await client.query('ROLLBACK'); throw error; }
+      finally { client.release(); }
     },
 
     async registerFromIdentity(identity, account) {
