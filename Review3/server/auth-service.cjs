@@ -227,7 +227,7 @@ function createServer(state = createState()) {
         const peerId = messageMatch[1]; if (!state.users.some(item => item.id === peerId)) return json(res, 404, { error: '账号不存在' });
         const blocked = state.blocks.some(item => (item.blockerId === user.id && item.blockedId === peerId) || (item.blockerId === peerId && item.blockedId === user.id));
         if (blocked) return json(res, 403, { error: '该会话已被屏蔽' });
-        return json(res, 200, { messages: state.messages.filter(item => (item.senderId === user.id && item.recipientId === peerId) || (item.senderId === peerId && item.recipientId === user.id)) });
+        return json(res, 200, { messages: state.messages.filter(item => !item.hidden && ((item.senderId === user.id && item.recipientId === peerId) || (item.senderId === peerId && item.recipientId === user.id))) });
       }
       if (req.method === 'POST' && messageMatch) {
         const user = sessionUser(state, req); if (!canWrite(user)) return json(res, 403, { error: '账号当前不能发消息' });
@@ -238,6 +238,18 @@ function createServer(state = createState()) {
         const message = { id: crypto.randomUUID(), senderId: user.id, recipientId, content, createdAt: new Date().toISOString() }; state.messages.push(message);
         state.notifications.push({ id: crypto.randomUUID(), userId: recipientId, type: 'message', messageId: message.id, readAt: null, createdAt: message.createdAt });
         audit(state, { actorId: user.id, action: 'message.created', targetId: message.id, result: 'success' }); saveState(state); return json(res, 201, { message });
+      }
+      const messageReportMatch = url.pathname.match(/^\/api\/account\/messages\/([^/]+)\/reports$/);
+      if (req.method === 'POST' && messageReportMatch) {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        if (!canWrite(user)) return json(res, 403, { error: '账号当前不能举报' });
+        if (rateLimited(res, allowRate(state, user.id, 'report', 3, 10 * 60_000))) return;
+        const message = state.messages.find(item => item.id === messageReportMatch[1]);
+        if (!message || (message.senderId !== user.id && message.recipientId !== user.id)) return json(res, 404, { error: '消息不存在' });
+        if (state.reports.some(item => item.targetType === 'message' && item.targetId === message.id && item.reporterId === user.id && item.status === 'pending')) return json(res, 409, { error: '你已经举报过这条消息' });
+        const input = await body(req); const reason = String(input.reason || '').trim(); if (!REPORT_REASONS.includes(reason)) return json(res, 400, { error: '举报分类无效' });
+        const report = { id: crypto.randomUUID(), targetType: 'message', targetId: message.id, reporterId: user.id, reason, severity: HIGH_RISK_REPORTS.has(reason) ? 'high' : 'normal', escalationStatus: HIGH_RISK_REPORTS.has(reason) ? 'escalated' : 'standard', evidence: evidenceFor(message.content), status: 'pending', createdAt: new Date().toISOString() };
+        state.reports.push(report); audit(state, { actorId: user.id, action: 'report.created', targetId: report.id, targetType: 'message', result: 'success', reason, severity: report.severity }); saveState(state); return json(res, 201, { report });
       }
       if (req.method === 'GET' && url.pathname === '/api/account/notifications') {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
@@ -350,6 +362,8 @@ function createServer(state = createState()) {
           if (report.targetType === 'reply') {
             const reply = post?.replies?.find(item => item.id === report.targetId);
             if (reply) reply.hidden = true;
+          } else if (report.targetType === 'message') {
+            const message = state.messages.find(item => item.id === report.targetId); if (message) message.hidden = true;
           } else if (post) post.hidden = true;
         }
         if (report.severity === 'high') report.escalationStatus = input.status === 'actioned' ? 'resolved' : 'reviewed';

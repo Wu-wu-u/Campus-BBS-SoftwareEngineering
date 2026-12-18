@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE TABLE IF NOT EXISTS reports (
   id uuid PRIMARY KEY,
   reporter_id uuid REFERENCES users(id),
-  target_type text NOT NULL CHECK (target_type IN ('post', 'reply')),
+  target_type text NOT NULL CHECK (target_type IN ('post', 'reply', 'message')),
   target_id uuid NOT NULL,
   reason text NOT NULL,
   evidence_hash char(64) NOT NULL,
@@ -118,7 +118,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS reports_pending_target_owner
 CREATE TABLE IF NOT EXISTS moderation_actions (
   id uuid PRIMARY KEY,
   moderator_id uuid NOT NULL REFERENCES users(id),
-  target_type text NOT NULL CHECK (target_type IN ('post', 'reply', 'account', 'report')),
+  target_type text NOT NULL CHECK (target_type IN ('post', 'reply', 'message', 'account', 'report')),
   target_id uuid NOT NULL,
   action text NOT NULL,
   reason text NOT NULL,

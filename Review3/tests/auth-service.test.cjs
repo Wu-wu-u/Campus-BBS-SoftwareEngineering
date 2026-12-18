@@ -216,3 +216,16 @@ test('password reset is generic, single-use, expiring, and revokes sessions', as
   assert.equal((await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!Reset2026' } })).response.status, 200);
   assert.equal((await request(ctx.base, '/api/auth/password-reset/confirm', { method: 'POST', body: { token: known.data.demoToken, newPassword: 'StudentA!Again2026' } })).response.status, 400);
 });
+
+test('private messages can be reported and hidden by a moderator', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const a = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const b = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-b', password: 'StudentB!2026' } });
+  const mod = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-mod', password: 'Moderator!2026' } });
+  const sent = await request(ctx.base, '/api/account/messages/student-b', { method: 'POST', body: { content: '持续骚扰消息' } }, a.cookie);
+  const report = await request(ctx.base, `/api/account/messages/${sent.data.message.id}/reports`, { method: 'POST', body: { reason: '人身攻击或骚扰' } }, b.cookie);
+  assert.equal(report.response.status, 201); assert.equal(report.data.report.targetType, 'message');
+  const actioned = await request(ctx.base, `/api/admin/reports/${report.data.report.id}`, { method: 'PATCH', body: { status: 'actioned' } }, mod.cookie);
+  assert.equal(actioned.response.status, 200);
+  const hidden = await request(ctx.base, '/api/account/messages/student-a', {}, b.cookie); assert.equal(hidden.data.messages.length, 0);
+});
