@@ -219,6 +219,69 @@ CREATE TABLE operation_receipts (
   CHECK (num_nonnulls(result_post_id, result_reply_id, result_event_id) = 1)
 );
 
+CREATE TABLE roles (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name text NOT NULL UNIQUE CHECK (name IN ('student', 'moderator', 'admin'))
+);
+CREATE TABLE user_roles (
+  user_id bigint NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  role_id bigint NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
+  granted_by bigint REFERENCES users(id) ON DELETE RESTRICT,
+  granted_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, role_id)
+);
+CREATE TABLE login_events (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id bigint REFERENCES users(id) ON DELETE RESTRICT,
+  success boolean NOT NULL,
+  reason text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE account_restrictions (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id bigint NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  kind text NOT NULL CHECK (kind IN ('muted', 'locked', 'suspended')),
+  reason varchar(500) NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 5 AND 500),
+  starts_at timestamptz NOT NULL DEFAULT now(),
+  ends_at timestamptz,
+  lifted_at timestamptz,
+  operator_id bigint NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  CHECK (ends_at IS NULL OR ends_at > starts_at)
+);
+CREATE TABLE account_appeals (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id bigint NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  restriction_id bigint REFERENCES account_restrictions(id) ON DELETE RESTRICT,
+  reason varchar(500) NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 5 AND 500),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  reviewer_id bigint REFERENCES users(id) ON DELETE RESTRICT,
+  review_note varchar(500),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  reviewed_at timestamptz
+);
+CREATE UNIQUE INDEX uq_pending_appeal ON account_appeals(user_id) WHERE status = 'pending';
+CREATE TABLE password_reset_tokens (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id bigint NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  token_digest bytea NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  used_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE moderation_actions (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  moderator_id bigint NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  action text NOT NULL,
+  target_user_id bigint REFERENCES users(id) ON DELETE RESTRICT,
+  target_post_id bigint REFERENCES posts(id) ON DELETE RESTRICT,
+  target_reply_id bigint REFERENCES replies(id) ON DELETE RESTRICT,
+  request_key uuid NOT NULL,
+  reason varchar(500) NOT NULL CHECK (char_length(btrim(reason)) BETWEEN 5 AND 500),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (num_nonnulls(target_user_id, target_post_id, target_reply_id) = 1),
+  UNIQUE (moderator_id, request_key)
+);
+
 CREATE INDEX idx_posts_board_recent ON posts(board_id, created_at DESC, id DESC)
   WHERE deleted_at IS NULL;
 CREATE INDEX idx_posts_hot_candidates ON posts(created_at DESC, id DESC)
