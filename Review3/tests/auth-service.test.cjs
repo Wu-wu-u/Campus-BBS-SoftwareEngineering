@@ -114,7 +114,7 @@ test('report governance keeps reporter ownership and moderator action traceable'
   const moderator = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-mod', password: 'Moderator!2026' } });
   const post = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '需要治理的帖子', content: '正文' } }, student.cookie);
   const report = await request(ctx.base, `/api/content/posts/${post.data.post.id}/reports`, { method: 'POST', body: { reason: '威胁、诈骗或紧急安全' } }, student.cookie);
-  assert.equal(report.response.status, 201); assert.equal(report.data.report.reporterId, 'student-a');
+  assert.equal(report.response.status, 201); assert.equal(report.data.report.reporterId, 'student-a'); assert.equal(report.data.report.evidence.contentHash.length, 64); assert.equal(report.data.report.evidence.excerpt, '正文');
   const duplicate = await request(ctx.base, `/api/content/posts/${post.data.post.id}/reports`, { method: 'POST', body: { reason: '垃圾或重复内容' } }, student.cookie);
   assert.equal(duplicate.response.status, 409);
   const queue = await request(ctx.base, '/api/admin/reports', {}, moderator.cookie); assert.equal(queue.response.status, 200); assert.equal(queue.data.reports.length, 1);
