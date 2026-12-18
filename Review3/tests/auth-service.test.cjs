@@ -122,3 +122,16 @@ test('report governance keeps reporter ownership and moderator action traceable'
   assert.equal(actioned.response.status, 200); assert.equal(actioned.data.report.status, 'actioned');
   const visible = await request(ctx.base, '/api/content/posts', {}); assert.equal(visible.data.posts.length, 0);
 });
+
+test('server replies and account blocks enforce the social boundary', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const a = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const b = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-b', password: 'StudentB!2026' } });
+  const post = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '社交互动', content: '正文' } }, b.cookie);
+  const reply = await request(ctx.base, `/api/content/posts/${post.data.post.id}/replies`, { method: 'POST', body: { content: '友善回复' } }, a.cookie);
+  assert.equal(reply.response.status, 201); assert.equal(reply.data.reply.authorId, 'student-a');
+  const blocked = await request(ctx.base, '/api/account/blocks/student-b', { method: 'PUT' }, a.cookie); assert.equal(blocked.response.status, 200);
+  const hidden = await request(ctx.base, '/api/content/posts', {}, a.cookie); assert.equal(hidden.data.posts.length, 0);
+  const unblocked = await request(ctx.base, '/api/account/blocks/student-b', { method: 'DELETE' }, a.cookie); assert.equal(unblocked.response.status, 200);
+  const visible = await request(ctx.base, '/api/content/posts', {}, a.cookie); assert.equal(visible.data.posts.length, 1);
+});

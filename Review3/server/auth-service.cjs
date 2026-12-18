@@ -32,13 +32,14 @@ function createState(options = {}) {
     audit: [],
     posts: [],
     reports: [],
+    blocks: [],
     persistPath: options.persistPath || null,
   };
 }
 
 function saveState(state) {
   if (!state.persistPath) return;
-  const snapshot = { users: state.users, appeals: state.appeals, audit: state.audit, posts: state.posts, reports: state.reports };
+  const snapshot = { users: state.users, appeals: state.appeals, audit: state.audit, posts: state.posts, reports: state.reports, blocks: state.blocks };
   fs.mkdirSync(path.dirname(state.persistPath), { recursive: true });
   const temp = `${state.persistPath}.tmp`;
   fs.writeFileSync(temp, JSON.stringify(snapshot, null, 2), 'utf8');
@@ -51,6 +52,7 @@ function loadState(persistPath) {
     const saved = JSON.parse(fs.readFileSync(persistPath, 'utf8'));
     if (Array.isArray(saved.users) && Array.isArray(saved.appeals) && Array.isArray(saved.audit) && Array.isArray(saved.posts)) {
       state.users = saved.users; state.appeals = saved.appeals; state.audit = saved.audit; state.posts = saved.posts; state.reports = Array.isArray(saved.reports) ? saved.reports : [];
+      state.blocks = Array.isArray(saved.blocks) ? saved.blocks : [];
     }
   } catch { saveState(state); }
   return state;
@@ -167,7 +169,8 @@ function createServer(state = createState()) {
         return json(res, 200, { ok: true, user: publicUser(user) });
       }
       if (req.method === 'GET' && url.pathname === '/api/content/posts') {
-        return json(res, 200, { posts: state.posts.filter(post => !post.deleted && !post.hidden) });
+        const user = sessionUser(state, req); const blocked = new Set(user ? state.blocks.filter(item => item.blockerId === user.id).map(item => item.blockedId) : []);
+        return json(res, 200, { posts: state.posts.filter(post => !post.deleted && !post.hidden && !blocked.has(post.authorId)) });
       }
       if (req.method === 'POST' && url.pathname === '/api/content/posts') {
         const user = sessionUser(state, req); if (!canWrite(user)) return json(res, 403, { error: '账号当前不能发帖' });
@@ -187,6 +190,27 @@ function createServer(state = createState()) {
         if (title.length < 1 || title.length > 80 || content.length < 1 || content.length > 3000) return json(res, 400, { error: '标题或正文长度不合法' });
         post.title = title; post.content = content; post.updatedAt = new Date().toISOString(); audit(state, { actorId: user.id, action: 'post.updated', targetId: post.id, result: 'success' }); saveState(state);
         return json(res, 200, { post });
+      }
+      const replyMatch = url.pathname.match(/^\/api\/content\/posts\/([^/]+)\/replies$/);
+      if (req.method === 'POST' && replyMatch) {
+        const user = sessionUser(state, req); if (!canWrite(user)) return json(res, 403, { error: '账号当前不能回复' });
+        const post = state.posts.find(item => item.id === replyMatch[1] && !item.deleted && !item.hidden); if (!post) return json(res, 404, { error: '帖子不存在' });
+        const input = await body(req); const content = String(input.content || '').trim(); if (content.length < 1 || content.length > 1000) return json(res, 400, { error: '回复长度不合法' });
+        const reply = { id: crypto.randomUUID(), authorId: user.id, content, createdAt: new Date().toISOString() }; post.replies = Array.isArray(post.replies) ? post.replies : []; post.replies.push(reply);
+        audit(state, { actorId: user.id, action: 'reply.created', targetId: reply.id, result: 'success' }); saveState(state); return json(res, 201, { reply });
+      }
+      const blockMatch = url.pathname.match(/^\/api\/account\/blocks\/([^/]+)$/);
+      if (req.method === 'PUT' && blockMatch) {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        if (user.id === blockMatch[1]) return json(res, 400, { error: '不能屏蔽自己' });
+        if (!state.users.some(item => item.id === blockMatch[1])) return json(res, 404, { error: '账号不存在' });
+        if (!state.blocks.some(item => item.blockerId === user.id && item.blockedId === blockMatch[1])) state.blocks.push({ blockerId: user.id, blockedId: blockMatch[1], createdAt: new Date().toISOString() });
+        audit(state, { actorId: user.id, action: 'account.block.created', targetId: blockMatch[1], result: 'success' }); saveState(state); return json(res, 200, { blocked: true });
+      }
+      if (req.method === 'DELETE' && blockMatch) {
+        const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
+        state.blocks = state.blocks.filter(item => !(item.blockerId === user.id && item.blockedId === blockMatch[1]));
+        audit(state, { actorId: user.id, action: 'account.block.removed', targetId: blockMatch[1], result: 'success' }); saveState(state); return json(res, 200, { blocked: false });
       }
       if (req.method === 'POST' && url.pathname.startsWith('/api/content/posts/') && url.pathname.endsWith('/reports')) {
         const user = sessionUser(state, req); if (!user) return json(res, 401, { error: '未登录' });
