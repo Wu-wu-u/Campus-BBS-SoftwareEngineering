@@ -67,3 +67,23 @@ test('resource authorization prevents cross-account edits and muted writes', asy
   const denied = await request(ctx.base, `/api/content/posts/${created.data.post.id}`, { method: 'PATCH', body: { title: '越权编辑', content: '不应成功' } }, b.cookie);
   assert.equal(denied.response.status, 403);
 });
+
+test('moderator restriction blocks writes and restoration reopens the account', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const moderator = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-mod', password: 'Moderator!2026' } });
+  const student = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' } });
+  const restricted = await request(ctx.base, '/api/admin/accounts/student-a/status', { method: 'PATCH', body: { status: 'restricted', reason: '重复发布广告' } }, moderator.cookie);
+  assert.equal(restricted.response.status, 200); assert.equal(restricted.data.user.status, 'restricted'); assert.equal(restricted.data.user.restrictionReason, '重复发布广告');
+  const blocked = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '不应发布', content: '正文' } }, student.cookie);
+  assert.equal(blocked.response.status, 403);
+  const restored = await request(ctx.base, '/api/admin/accounts/student-a/status', { method: 'PATCH', body: { status: 'active' } }, moderator.cookie);
+  assert.equal(restored.response.status, 200); assert.equal(restored.data.user.status, 'active'); assert.equal(restored.data.user.restrictionReason, null);
+  const created = await request(ctx.base, '/api/content/posts', { method: 'POST', body: { title: '恢复后发布', content: '正文' } }, student.cookie);
+  assert.equal(created.response.status, 201);
+});
+
+test('mutating requests reject an untrusted origin', async t => {
+  const ctx = await start(); t.after(() => ctx.server.close());
+  const login = await request(ctx.base, '/api/auth/login', { method: 'POST', body: { campusNo: 'demo-a', password: 'StudentA!2026' }, headers: { origin: 'https://evil.example' } });
+  assert.equal(login.response.status, 403);
+});

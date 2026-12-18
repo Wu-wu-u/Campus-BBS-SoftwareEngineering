@@ -98,14 +98,21 @@ function canWrite(user) {
   return Boolean(user && user.status === 'active');
 }
 
+function validMutationOrigin(req) {
+  if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) return true;
+  const origin = req.headers.origin;
+  return !origin || origin === 'http://127.0.0.1:8787' || origin === 'http://localhost:8787';
+}
+
 function publicUser(user) {
-  return { id: user.id, displayName: user.displayName, roles: user.roles, status: user.status, lockedUntil: user.lockedUntil };
+  return { id: user.id, displayName: user.displayName, roles: user.roles, status: user.status, restrictionReason: user.restrictionReason || null, lockedUntil: user.lockedUntil };
 }
 
 function createServer(state = createState()) {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     try {
+      if (!validMutationOrigin(req)) return json(res, 403, { error: '请求来源不被允许' });
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true });
       if (req.method === 'GET' && url.pathname === '/') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'index.html'), 'text/html; charset=utf-8');
       if (req.method === 'GET' && url.pathname === '/culture.js') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'culture.js'), 'text/javascript; charset=utf-8');
@@ -189,6 +196,16 @@ function createServer(state = createState()) {
         audit(state, { actorId: user.id, action: `account.appeal.${input.decision}`, targetId: appeal.id, result: 'success' });
         saveState(state);
         return json(res, 200, { appeal });
+      }
+      const accountMatch = url.pathname.match(/^\/api\/admin\/accounts\/([^/]+)\/status$/);
+      if (req.method === 'PATCH' && accountMatch) {
+        const moderator = sessionUser(state, req); if (!requireRole(moderator, 'moderator')) return json(res, 403, { error: '需要 moderator 角色' });
+        const target = state.users.find(item => item.id === accountMatch[1]); if (!target) return json(res, 404, { error: '账号不存在' });
+        const input = await body(req); if (!['active', 'restricted'].includes(input.status)) return json(res, 400, { error: 'status 必须是 active 或 restricted' });
+        target.status = input.status; target.restrictionReason = input.status === 'restricted' ? String(input.reason || '').trim() : null;
+        audit(state, { actorId: moderator.id, action: `account.status.${input.status}`, targetId: target.id, result: 'success', reason: target.restrictionReason });
+        saveState(state);
+        return json(res, 200, { user: publicUser(target) });
       }
       return json(res, 404, { error: 'not found' });
     } catch (error) { return json(res, 400, { error: error.message }); }

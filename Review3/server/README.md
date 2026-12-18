@@ -15,6 +15,8 @@
 - `/api/auth/me` 用会话读取当前用户，不能由前端角色下拉框替代。
 - 帖子创建、帖子编辑和跨账号编辑拒绝；写操作从会话读取作者，不信任请求体中的 `actorId`。
 - 账号申诉查询和版主审核；服务重启后账号状态、申诉、帖子和审计仍可恢复。
+- moderator 可通过 `/api/admin/accounts/:id/status` 限制或恢复账号；限制原因随账号状态返回，限制账号保留阅读权限，所有写操作统一拒绝。
+- 变更请求校验 `Origin`，仅接受本服务的本地来源。
 
 ## 启动
 
@@ -46,8 +48,8 @@ BBS_STATE_FILE=D:\\temp\\campus-bbs-auth.json node Review3/server/auth-service.c
 node --test Review3/tests/auth-service.test.cjs
 ```
 
-测试覆盖成功登录、HttpOnly 会话、当前用户读取、失败锁定、普通账号访问管理接口被拒绝、申诉提交、版主审核和审计记录。
+测试覆盖成功登录、HttpOnly 会话、当前用户读取、失败锁定、普通账号访问管理接口被拒绝、申诉提交、版主审核和审计记录、跨账号编辑拒绝、账号限制与恢复、异常来源拦截。
 
 ## 范围
 
-这是本地服务端原型，已经具备持久化和接口授权，但生产部署仍需 PostgreSQL 迁移、TLS、密钥轮换、CSRF 防护、密码重置、校园统一身份认证、设备 / IP 风险控制、申诉材料访问控制、审计留存策略和并发压测。数据库字段与事务边界见 [database-design-final.md](../database-design-final.md)。
+这是本地服务端原型，已经具备持久化和接口授权；生产部署还需要把状态文件迁移到 PostgreSQL，补充 TLS、密钥轮换、密码重置、校园统一身份认证、设备 / IP 风险控制、申诉材料访问控制、审计留存策略和并发压测。数据库字段与事务边界见 [database-design-final.md](../database-design-final.md)。
