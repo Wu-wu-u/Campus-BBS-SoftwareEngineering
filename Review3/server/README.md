@@ -129,6 +129,7 @@ BBS_STATE_FILE=D:\\temp\\campus-bbs-auth.json node Review3/server/auth-service.c
 | `student_a` | `StudentA!2026` | student |
 | `student_b` | `StudentB!2026` | student |
 | `moderator_demo` | `Moderator!2026` | student + moderator |
+| `admin_demo` | `Admin!2026` | student + admin |
 
 注册演示身份：
 
