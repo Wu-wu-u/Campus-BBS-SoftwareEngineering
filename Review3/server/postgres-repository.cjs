@@ -90,6 +90,10 @@ function createPostgresRepository(pool) {
       finally { client.release(); }
     },
 
+    async updatePassword(userId, passwordHash) {
+      await pool.query('UPDATE password_credentials SET password_hash = $1, algorithm = $2, updated_at = now() WHERE user_id = $3', [passwordHash, 'scrypt', userId]);
+    },
+
     async listVisiblePosts() {
       const result = await pool.query(`SELECT p.id, p.title, p.body, p.author_id, u.username, u.display_name, p.board_id, p.created_at, p.updated_at
         FROM posts p JOIN users u ON u.id = p.author_id

@@ -43,3 +43,10 @@ test('repository applies atomic login lockout counters and resets them', async (
   assert.ok(calls.some(sql => sql.includes('locked_until') && sql.includes('RETURNING')));
   assert.ok(calls.some(sql => sql.includes('SET failed_login_attempts = 0')));
 });
+
+test('repository updates a PostgreSQL password credential', async () => {
+  const calls = []; const pool = { async query(sql) { calls.push(sql); return { rows: [] }; } };
+  const repo = createPostgresRepository(pool);
+  await repo.updatePassword('user-1', 'scrypt$salt$digest');
+  assert.ok(calls.some(sql => sql.includes('UPDATE password_credentials') && sql.includes('updated_at')));
+});

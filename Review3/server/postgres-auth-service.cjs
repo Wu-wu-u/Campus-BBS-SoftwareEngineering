@@ -48,6 +48,18 @@ function createPostgresAuthServer(pool) {
         const token = crypto.randomBytes(32).toString('base64url'); await repo.createSession({ id: crypto.randomUUID(), userId: user.id, tokenDigest: digest(token), expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000) });
         res.setHeader('set-cookie', `bbs_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`); return json(res, 200, { user: publicUser(user) });
       }
+      if (req.method === 'POST' && url.pathname === '/api/auth/password-reset/request') {
+        const input = await readBody(req); const identity = { campusNo: String(input.campusNo || '').trim(), name: String(input.name || '').trim(), department: String(input.department || '').trim(), identityType: String(input.identityType || '').trim() };
+        const verified = await repo.findVerifiedIdentity(identity); const user = verified && await repo.findByCampusNo(identity.campusNo);
+        if (!user) return json(res, 202, { ok: true });
+        const token = crypto.randomBytes(32).toString('base64url'); await repo.createPasswordReset(user.id, digest(token), new Date(Date.now() + 15 * 60 * 1000));
+        return json(res, 202, { ok: true, demoToken: token });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/auth/password-reset/confirm') {
+        const input = await readBody(req); const password = String(input.newPassword || ''); if (password.length < 10 || password.length > 128) return json(res, 400, { error: '密码长度无效' });
+        const reset = await repo.consumePasswordReset(digest(String(input.token || ''))); if (!reset) return json(res, 400, { error: '重置令牌无效或已过期' });
+        await repo.updatePassword(reset.user_id, hashPassword(password)); await repo.revokeSessions(reset.user_id); return json(res, 200, { ok: true });
+      }
       if (req.method === 'GET' && url.pathname === '/api/auth/me') {
         const token = cookie(req); const session = token && await repo.findActiveSession(digest(token)); return session ? json(res, 200, { user: publicUser({ id: session.user_id, username: session.username, status: session.status, roles: session.roles }) }) : json(res, 401, { error: '未登录' });
       }
