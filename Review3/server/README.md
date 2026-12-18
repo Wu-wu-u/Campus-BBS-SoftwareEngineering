@@ -76,6 +76,16 @@ psql -d campus_bbs_review3 -f Review3/server/postgresql-demo-seed.sql
 
 已有旧版 Review3 数据库时，先执行 `server/migrations/002_identity_accounts.sql`，再执行种子文件；全新数据库直接执行 `schema.sql` 和种子文件。
 
+数据库可用时执行连接验收：
+
+```text
+npm install
+$env:DATABASE_URL = "postgres://用户名:密码@127.0.0.1:5432/campus_bbs_review3"
+npm run db:check
+```
+
+`postgres-check.cjs` 会实际连接数据库、检查关键表和 4 个演示账号；没有 `DATABASE_URL`、`pg` 包或数据库服务时返回失败，不把静态 SQL 校验当成数据库运行结果。
+
 当前 Node 服务端仍使用 JSON 适配器运行原型；`schema.sql` 和 `postgresql-demo-seed.sql` 已把账号名登录、校园身份目录、角色、版块和密码凭据落到 PostgreSQL 结构中，后续切换时按接口事务边界迁移，不把 JSON 文件伪装成数据库运行结果。
 
 默认监听 `http://127.0.0.1:8787`。

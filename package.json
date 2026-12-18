@@ -1,0 +1,11 @@
+{
+  "name": "campus-bbs-review3",
+  "private": true,
+  "description": "Campus-BBS Review3 local verification tools",
+  "scripts": {
+    "db:check": "node Review3/server/postgres-check.cjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}
