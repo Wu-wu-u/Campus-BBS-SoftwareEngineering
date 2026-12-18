@@ -86,6 +86,8 @@ npm run db:check
 
 `postgres-check.cjs` 会实际连接数据库、检查关键表和 4 个演示账号；没有 `DATABASE_URL`、`pg` 包或数据库服务时返回失败，不把静态 SQL 校验当成数据库运行结果。
 
+`postgres-repository.cjs` 已把账号数据访问拆成独立 repository：账号名查询、校园身份核验和“身份核验 + 创建账号 + 密码凭据 + student 角色”的单事务注册。HTTP 原型默认仍使用 JSON 适配器；接入 PostgreSQL 时由服务启动层注入 `pg.Pool`，逐步替换同名账号操作。
+
 当前 Node 服务端仍使用 JSON 适配器运行原型；`schema.sql` 和 `postgresql-demo-seed.sql` 已把账号名登录、校园身份目录、角色、版块和密码凭据落到 PostgreSQL 结构中，后续切换时按接口事务边界迁移，不把 JSON 文件伪装成数据库运行结果。
 
 默认监听 `http://127.0.0.1:8787`。
