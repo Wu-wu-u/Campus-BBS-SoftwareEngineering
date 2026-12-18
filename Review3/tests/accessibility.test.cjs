@@ -83,3 +83,10 @@ test('管理员治理台提供完整审计导出入口', () => {
   assert.match(html, /server-audit-export/);
   assert.match(html, /\/api\/admin\/audit\/export/);
 });
+
+test('服务端账号区提供个人数据导出和注销确认入口', () => {
+  assert.match(html, /id="account-export"/);
+  assert.match(html, /id="account-delete-form"/);
+  assert.match(html, /\/api\/account\/data/);
+  assert.match(html, /confirmUsername/);
+});
