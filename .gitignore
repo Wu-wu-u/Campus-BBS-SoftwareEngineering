@@ -4,3 +4,4 @@ __pycache__/
 .scannerwork/
 # Office lock files created while a document is open
 ~$*.pptx
+Review3/server/data/
