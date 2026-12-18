@@ -74,6 +74,56 @@ function createPostgresRepository(pool) {
       finally { client.release(); }
     },
 
+    async listVisiblePosts() {
+      const result = await pool.query(`SELECT p.id, p.title, p.body, p.author_id, u.username, u.display_name, p.board_id, p.created_at, p.updated_at
+        FROM posts p JOIN users u ON u.id = p.author_id
+        WHERE p.visibility = 'public' AND u.status = 'active'
+        ORDER BY p.created_at DESC, p.id`);
+      return result.rows;
+    },
+
+    async createPost({ id, authorId, boardId, title, body }) {
+      const result = await pool.query(`INSERT INTO posts (id, author_id, board_id, title, body) VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, author_id, board_id, title, body, visibility, created_at`, [id, authorId, boardId, title, body]);
+      return result.rows[0];
+    },
+
+    async createReply({ id, postId, authorId, parentReplyId = null, body }) {
+      const result = await pool.query(`INSERT INTO replies (id, post_id, author_id, parent_reply_id, body) VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, post_id, author_id, parent_reply_id, body, visibility, created_at`, [id, postId, authorId, parentReplyId, body]);
+      return result.rows[0];
+    },
+
+    async createReport({ id, reporterId, targetType, targetId, reason, evidenceHash, evidenceExcerpt, severity = 'normal' }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const duplicate = await client.query(`SELECT id FROM reports WHERE reporter_id = $1 AND target_type = $2 AND target_id = $3 AND status = 'pending' FOR UPDATE`, [reporterId, targetType, targetId]);
+        if (duplicate.rows[0]) throw Object.assign(new Error('pending report already exists'), { code: 'DUPLICATE_REPORT' });
+        const result = await client.query(`INSERT INTO reports (id, reporter_id, target_type, target_id, reason, evidence_hash, evidence_excerpt, evidence_captured_at, severity, escalation_status)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, now(), $8, $9) RETURNING *`, [id, reporterId, targetType, targetId, reason, evidenceHash, evidenceExcerpt, severity, severity === 'high' ? 'escalated' : 'standard']);
+        await client.query('COMMIT'); return result.rows[0];
+      } catch (error) { await client.query('ROLLBACK'); throw error; }
+      finally { client.release(); }
+    },
+
+    async actionReport({ reportId, moderatorId, status, reason }) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const reportResult = await client.query('SELECT * FROM reports WHERE id = $1 FOR UPDATE', [reportId]);
+        const report = reportResult.rows[0]; if (!report) throw Object.assign(new Error('report not found'), { code: 'REPORT_NOT_FOUND' });
+        await client.query(`UPDATE reports SET status = $1, reviewed_at = now(), reviewer_id = $2, escalation_status = CASE WHEN severity = 'high' THEN CASE WHEN $1 = 'actioned' THEN 'resolved' ELSE 'reviewed' END ELSE escalation_status END WHERE id = $3`, [status, moderatorId, reportId]);
+        if (status === 'actioned') {
+          const table = report.target_type === 'post' ? 'posts' : report.target_type === 'reply' ? 'replies' : 'direct_messages';
+          await client.query(`UPDATE ${table} SET visibility = 'hidden' WHERE id = $1`, [report.target_id]);
+        }
+        await client.query(`INSERT INTO moderation_actions (id, moderator_id, target_type, target_id, action, reason, request_key) VALUES ($1, $2, $3, $4, $5, $6, $7)`, [crypto.randomUUID(), moderatorId, report.target_type, report.target_id, status, reason, `report:${reportId}:${status}`]);
+        await client.query('COMMIT'); return { ...report, status };
+      } catch (error) { await client.query('ROLLBACK'); throw error; }
+      finally { client.release(); }
+    },
+
     async registerFromIdentity(identity, account) {
       const client = await pool.connect();
       try {

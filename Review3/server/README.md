@@ -97,6 +97,8 @@ node Review3/server/postgres-auth-service.cjs
 
 它监听 `127.0.0.1:8788`，与现有 JSON 原型服务的 `8787` 端口并存。
 
+内容治理 repository 还覆盖帖子、回复、举报去重、证据保存和版主处理事务；帖子、回复或私信被处理时写入隐藏状态，并同步写入 `moderation_actions`。
+
 当前 Node 服务端仍使用 JSON 适配器运行原型；`schema.sql` 和 `postgresql-demo-seed.sql` 已把账号名登录、校园身份目录、角色、版块和密码凭据落到 PostgreSQL 结构中，后续切换时按接口事务边界迁移，不把 JSON 文件伪装成数据库运行结果。
 
 默认监听 `http://127.0.0.1:8787`。

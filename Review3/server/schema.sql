@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS direct_messages (
   sender_id uuid NOT NULL REFERENCES users(id),
   recipient_id uuid NOT NULL REFERENCES users(id),
   body text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 2000),
+  visibility text NOT NULL DEFAULT 'public' CHECK (visibility IN ('public', 'hidden', 'deleted')),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 

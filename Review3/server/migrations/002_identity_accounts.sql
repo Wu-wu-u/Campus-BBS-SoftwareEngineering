@@ -21,4 +21,10 @@ CREATE TABLE IF NOT EXISTS campus_identity_registry (
   verified_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE direct_messages ADD COLUMN IF NOT EXISTS visibility text NOT NULL DEFAULT 'public';
+DO $$ BEGIN
+  ALTER TABLE direct_messages ADD CONSTRAINT direct_messages_visibility_check CHECK (visibility IN ('public', 'hidden', 'deleted'));
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
 COMMIT;
