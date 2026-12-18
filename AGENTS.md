@@ -1,6 +1,6 @@
 # AGENTS.md — 本仓库 AI 会话开发规范
 
-所有参与本仓库的 AI 会话（Codex / ChatGPT 等）必须遵守以下规则。开始工作前先读 [Review3/HANDOFF.md](Review3/HANDOFF.md)，不要重读整套 PPT 和全部代码。
+所有参与本仓库的 AI 会话（Codex / ChatGPT 等）必须遵守以下规则。开始工作前先读 [Review3/README.md](Review3/README.md) 和本次需要改动的具体文件，不要重读整套 PPT 和全部代码。
 
 ## 硬性规则
 
@@ -15,6 +15,7 @@
 9. 每个独立模块完成后及时 commit（Conventional Commits）。
 10. 会话结束前必须更新 [Review3/PROGRESS.md](Review3/PROGRESS.md) 与 [Review3/HANDOFF.md](Review3/HANDOFF.md)。
 11. 所有需求完成并经过验证后，才可宣布项目完成。
+12. 文档、PPT、README 和交付说明使用直接、具体的工程表达；不使用防御性语言、空泛免责声明、过度保留或面向 AI 的过程话术。
 
 ## 状态闭环
 

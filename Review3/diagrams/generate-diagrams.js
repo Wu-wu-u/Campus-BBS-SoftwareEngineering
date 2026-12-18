@@ -49,4 +49,13 @@ s+=box(360,520,360,150,'静态质量工具',['Semgrep 168 rules / 0','ESLint 0 e
 s+=box(850,520,360,150,'CodeQL / SonarQube',['CodeQL 201 rules / 0','SonarQube 历史证据与配置说明'],'cyan');
 s+=arrow(350,260,450,260); s+=arrow(730,260,830,260); s+=arrow(1110,260,1210,260); s+=arrow(1350,340,1040,520); s+=arrow(950,340,540,520); s+=foot; write('fig-05-test-evidence.svg',s);
 
+s=head('登录、会话与申诉流程','密码只在登录请求中出现；服务端创建会话并在每个受保护接口重新检查角色与账号状态');
+s+=box(70,180,280,150,'登录请求',['campusNo + password','失败计数 / 锁定窗口'],'blue');
+s+=box(450,180,300,150,'密码与账号校验',['scrypt 哈希校验','active / muted / locked'],'amber');
+s+=box(850,180,300,150,'会话 Cookie',['HttpOnly + SameSite','8 小时过期 / 退出撤销'],'purple');
+s+=box(1230,180,270,150,'RBAC 中间层',['student / moderator / admin','逐接口检查'],'green');
+s+=box(360,520,340,150,'账号申诉',['登录后提交 5–500 字理由','pending 状态和创建审计'],'cyan');
+s+=box(850,520,380,150,'版主审核与审计',['approved / rejected','操作者、动作、目标、结果、时间'],'red');
+s+=arrow(350,255,450,255); s+=arrow(750,255,850,255); s+=arrow(1150,255,1230,255); s+=arrow(1365,330,1020,520); s+=arrow(500,330,530,520); s+=arrow(700,595,850,595); s+=foot; write('fig-06-auth-session.svg',s);
+
 console.log('generated diagrams');

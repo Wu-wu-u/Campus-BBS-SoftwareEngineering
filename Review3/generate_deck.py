@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v6.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v7.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -162,6 +162,11 @@ for i, (role, can, cannot) in enumerate([
 s = new_slide(prs)
 header(s, '功能与权限工程图', '角色、入口、共享规则和治理动作的责任边界')
 add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-01-permission.svg', 0.45, 1.5, 12.4, 5.75)
+
+# ---------------------------------------------------------------- 账号登录与 RBAC 工程图
+s = new_slide(prs)
+header(s, '账号登录、会话与 RBAC', '密码哈希、会话 Cookie、失败锁定、角色授权、申诉和审计已由本地服务端原型实现')
+add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-06-auth-session.svg', 0.45, 1.5, 12.4, 5.75)
 
 # ---------------------------------------------------------------- 系统架构
 def layer(y, title, desc, fill, text=WHITE):
