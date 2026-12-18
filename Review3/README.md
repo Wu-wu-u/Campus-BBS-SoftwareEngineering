@@ -17,6 +17,7 @@
 - `quality-results/`：Semgrep、ESLint、CodeQL 和质量汇总结果
 - `screenshots/`：界面与质量工具截图
 - `diagrams/`：功能权限、搜索流程、榜单算法、治理状态和测试证据工程图；SVG 为源图，PNG 为 PPT 发布版
+- `database-design-final.md`：账号、登录会话、角色、内容、治理、审计和积分分账的最终数据库设计
 
 ## 本地运行
 
