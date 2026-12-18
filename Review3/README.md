@@ -8,7 +8,7 @@
 
 主要材料：
 
-- `Review3-原型与测试-最终成果-v18.pptx`：最终汇报稿
+- `Review3-原型与测试-最终成果-v19.pptx`：最终汇报稿
 - `lab-checkpoint-audit.md`：Lab 15 项检查点与证据
 - `test-summary.md`：测试结果汇总
 - `browser-regression.md`：浏览器回归记录
@@ -38,7 +38,7 @@ python Review3/tests/browser_regression.py -q
 ## 当前结果
 
 - Node 数据层、可访问性和账号服务测试：47/47
-- Chromium：69/69；Edge、Firefox：上一轮基线 68/68，前端新用例待复跑
+- Chromium、Edge、Firefox：各 69/69
 - `?server=1`：密码登录、会话、角色、失败锁定、申诉、账号限制 / 恢复和服务端 JSON 持久化演示
 - Semgrep：168 条规则，0 findings
 - ESLint：0 errors，0 warnings

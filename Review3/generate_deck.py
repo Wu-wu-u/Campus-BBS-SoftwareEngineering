@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v18.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v19.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -293,7 +293,7 @@ add_image_fit(s, SHOTS / 'moderator-reports.png', 6.85, 1.35, 5.9, 3.0)
 add_text(s, 6.85, 4.4, 5.9, 0.4, [('管理者举报处理工作台', 13, False, MUTE)], anchor=MSO_ANCHOR.MIDDLE)
 add_rect(s, 0.55, 5.0, 12.2, 1.9, FAINT, LINE)
 bullets(s, 0.75, 5.15, 11.9, 1.7, [
-    ('无参数打开页面是本机 localStorage 演示；使用 ?server=1 后进入密码登录、会话、RBAC、账号限制 / 恢复和服务端审计流程。', 14, False),
+    ('无参数打开页面是本机 localStorage 演示；使用 ?server=1 后进入密码登录、会话、RBAC、账号限制 / 恢复、会话撤销和服务端审计流程。', 14, False),
     ('隐藏/恢复与举报状态双向同步；第二次写入失败会回滚并核对两份存储值。', 14, False),
     ('账号禁言后仍可阅读，但不能发帖、回复、举报或互动；恢复后保留治理历史，方便演示“治理—恢复”闭环。', 13, False),
     ('审计记录包含操作者、动作、目标、结果、时间和请求标识，支持全部 / 成功 / 失败 / 待确认筛选及 JSON 导出。', 13, False),
