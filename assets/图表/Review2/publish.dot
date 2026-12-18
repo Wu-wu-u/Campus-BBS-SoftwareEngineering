@@ -1,0 +1,23 @@
+digraph Publish {
+ graph [rankdir=TB, bgcolor=white, pad=.34, nodesep=.65, ranksep=.62, splines=polyline, fontname="Microsoft YaHei"];
+ node [shape=box, style="rounded,filled", fillcolor="#F5F7F9", color="#526579", fontname="Microsoft YaHei", fontsize=14, margin=".28,.18", width=3.35];
+ edge [color="#526579", fontname="Microsoft YaHei", fontsize=12, arrowsize=.7];
+ start [label="提交内容与请求标识"];
+ auth [label="校验会话与输入"];
+ lock [label="开启事务\n锁定账号并重查状态"];
+ receipt [label="查找当前操作的回执"];
+ retry [label="已有回执\n核对摘要并读取当前状态", fillcolor="#EDF7F0"];
+ write [label="无回执\n写内容、积分流水、余额和回执", fillcolor="#EAF2FF", width=4.1];
+ commit [label="提交事务后返回结果", fillcolor="#EDF7F0"];
+ fail [label="校验失败、摘要冲突或写入失败\n拒绝或回滚，不产生部分数据", fillcolor="#FFF1F0", width=4.3];
+ start -> auth -> lock -> receipt;
+ receipt -> retry [label="已有", minlen=2];
+ receipt -> write [label="没有", minlen=2];
+ retry -> commit;
+ write -> commit;
+ auth -> fail [label="不合法", constraint=false];
+ retry -> fail [label="摘要不符", constraint=false];
+ write -> fail [label="失败", constraint=false];
+ {rank=same; retry; write;}
+ retry -> write [style=invis, weight=10];
+}

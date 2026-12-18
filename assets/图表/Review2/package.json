@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node --max-old-space-size=256 render.mjs"
+  },
+  "dependencies": {
+    "@hpcc-js/wasm": "2.38.0"
+  }
+}

@@ -1,0 +1,14 @@
+graph CoreModel {
+ graph [rankdir=TB, bgcolor=white, pad=.3, nodesep=.8, ranksep=.8, splines=polyline];
+ node [shape=box, style="rounded,filled", fillcolor="#F5F7F9", color="#526579", fontname="Arial", fontsize=16, margin=".24,.17", width=1.8];
+ edge [color="#526579", fontname="Arial", fontsize=12];
+ users; sessions; boards; posts; replies;
+ {rank=same; users; boards;}
+ {rank=same; sessions; posts;}
+ users -- sessions [label="1:N"];
+ users -- posts [label="author 1:N"];
+ boards -- posts [label="1:N"];
+ posts -- replies [label="1:N"];
+ users -- replies [label="author 1:N", constraint=false];
+ replies -- replies [label="quote 0..1"];
+}
