@@ -87,6 +87,21 @@ function createPostgresAuthServer(pool) {
       if (blockMatch && !session) return json(res, 401, { error: '未登录' });
       if (req.method === 'PUT' && blockMatch) { await repo.setBlock(session.user_id, blockMatch[1], true); return json(res, 200, { blocked: true }); }
       if (req.method === 'DELETE' && blockMatch) { await repo.setBlock(session.user_id, blockMatch[1], false); return json(res, 200, { blocked: false }); }
+      if (req.method === 'POST' && url.pathname === '/api/account/appeals') {
+        if (!session) return json(res, 401, { error: '未登录' }); const input = await readBody(req); const reason = String(input.reason || '').trim(); if (reason.length < 5 || reason.length > 500) return json(res, 400, { error: '申诉理由长度无效' }); return json(res, 201, { appeal: await repo.createAppeal({ id: crypto.randomUUID(), userId: session.user_id, reason }) });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/account/appeals') { if (!session) return json(res, 401, { error: '未登录' }); return json(res, 200, { appeals: await repo.listAppeals(session.user_id) }); }
+      const accountStatusMatch = url.pathname.match(/^\/api\/admin\/accounts\/([^/]+)\/status$/);
+      if (req.method === 'PATCH' && accountStatusMatch) {
+        if (!session || !(session.roles || []).some(role => ['moderator', 'admin'].includes(role))) return json(res, 403, { error: '需要 moderator 角色' }); const input = await readBody(req); if (!['active', 'restricted'].includes(input.status)) return json(res, 400, { error: 'status 必须是 active 或 restricted' }); return json(res, 200, { user: await repo.setAccountStatus(accountStatusMatch[1], input.status, String(input.reason || '').trim() || null) });
+      }
+      const appealReviewMatch = url.pathname.match(/^\/api\/admin\/appeals\/([^/]+)$/);
+      if (req.method === 'POST' && appealReviewMatch) {
+        if (!session || !(session.roles || []).some(role => ['moderator', 'admin'].includes(role))) return json(res, 403, { error: '需要 moderator 角色' }); const input = await readBody(req); if (!['approved', 'rejected'].includes(input.decision)) return json(res, 400, { error: 'decision 无效' }); return json(res, 200, { appeal: await repo.reviewAppeal(appealReviewMatch[1], session.user_id, input.decision) });
+      }
+      if (req.method === 'GET' && url.pathname === '/api/admin/appeals') { if (!session || !(session.roles || []).some(role => ['moderator', 'admin'].includes(role))) return json(res, 403, { error: '需要 moderator 角色' }); return json(res, 200, { appeals: await repo.listAppeals() }); }
+      if (req.method === 'GET' && url.pathname === '/api/admin/audit') { if (!session || !(session.roles || []).some(role => ['moderator', 'admin'].includes(role))) return json(res, 403, { error: '需要 moderator 角色' }); return json(res, 200, { events: await repo.listAudit() }); }
+      if (req.method === 'GET' && url.pathname === '/api/admin/audit/export') { if (!session || !(session.roles || []).includes('admin')) return json(res, 403, { error: '需要 admin 角色' }); return json(res, 200, { exportedAt: new Date().toISOString(), events: await repo.listAudit() }); }
       if (req.method === 'POST' && url.pathname === '/api/auth/logout') { const token = cookie(req); if (token) { const session = await repo.findActiveSession(digest(token)); if (session) await repo.revokeSessions(session.user_id); } res.setHeader('set-cookie', 'bbs_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'); return json(res, 200, { ok: true }); }
       return json(res, 404, { error: 'not found' });
     } catch (error) { return json(res, error.code === 'IDENTITY_NOT_FOUND' ? 400 : 500, { error: error.message }); }

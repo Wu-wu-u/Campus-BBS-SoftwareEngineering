@@ -151,6 +151,31 @@ function createPostgresRepository(pool) {
       return result.rows[0] || null;
     },
 
+    async setAccountStatus(userId, status, reason = null) {
+      const result = await pool.query('UPDATE users SET status = $1, restriction_reason = $2 WHERE id = $3 RETURNING id, username, status, restriction_reason', [status, status === 'restricted' ? reason : null, userId]);
+      return result.rows[0] || null;
+    },
+
+    async createAppeal({ id, userId, reason }) {
+      const result = await pool.query('INSERT INTO account_appeals (id, user_id, reason) VALUES ($1, $2, $3) RETURNING *', [id, userId, reason]);
+      return result.rows[0];
+    },
+
+    async listAppeals(userId = null) {
+      const result = userId ? await pool.query('SELECT * FROM account_appeals WHERE user_id = $1 ORDER BY created_at DESC', [userId]) : await pool.query('SELECT * FROM account_appeals ORDER BY created_at ASC');
+      return result.rows;
+    },
+
+    async reviewAppeal(appealId, reviewerId, decision) {
+      const result = await pool.query('UPDATE account_appeals SET status = $1, reviewer_id = $2, reviewed_at = now() WHERE id = $3 RETURNING *', [decision, reviewerId, appealId]);
+      return result.rows[0] || null;
+    },
+
+    async listAudit() {
+      const result = await pool.query('SELECT * FROM audit_events ORDER BY created_at DESC LIMIT 100');
+      return result.rows;
+    },
+
     async actionReport({ reportId, moderatorId, status, reason }) {
       const client = await pool.connect();
       try {

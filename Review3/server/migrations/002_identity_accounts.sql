@@ -7,6 +7,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS department text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS identity_type text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS account_status text NOT NULL DEFAULT 'active';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS external_subject text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS restriction_reason text;
 
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_uidx ON users (username) WHERE username IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS users_external_subject_uidx ON users (external_subject) WHERE external_subject IS NOT NULL;
@@ -33,6 +34,16 @@ CREATE TABLE IF NOT EXISTS account_blocks (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (blocker_id, blocked_id),
   CHECK (blocker_id <> blocked_id)
+);
+
+CREATE TABLE IF NOT EXISTS account_appeals (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id),
+  reason text NOT NULL CHECK (char_length(reason) BETWEEN 5 AND 500),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  reviewer_id uuid REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  reviewed_at timestamptz
 );
 
 COMMIT;

@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   account_status text NOT NULL DEFAULT 'active' CHECK (account_status IN ('active', 'enrolled', 'employed', 'inactive')),
   external_subject text UNIQUE,
   status text NOT NULL CHECK (status IN ('active', 'restricted', 'deleted')),
+  restriction_reason text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -166,6 +167,16 @@ CREATE TABLE IF NOT EXISTS audit_events (
   result text NOT NULL CHECK (result IN ('success', 'failed', 'uncertain')),
   request_key text,
   created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS account_appeals (
+  id uuid PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id),
+  reason text NOT NULL CHECK (char_length(reason) BETWEEN 5 AND 500),
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  reviewer_id uuid REFERENCES users(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  reviewed_at timestamptz
 );
 
 CREATE INDEX IF NOT EXISTS posts_board_time_idx ON posts (board_id, created_at DESC, id);
