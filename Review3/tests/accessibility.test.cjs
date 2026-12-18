@@ -63,6 +63,14 @@ test('服务端社交入口覆盖私信、通知和屏蔽操作', () => {
   assert.match(html, /\/api\/account\/blocks/);
 });
 
+test('服务端社交页提供会话管理和密码修改入口', () => {
+  assert.match(html, /id="session-list"/);
+  assert.match(html, /id="revoke-other-sessions"/);
+  assert.match(html, /id="password-change-form"/);
+  assert.match(html, /\/api\/account\/sessions\/revoke-others/);
+  assert.match(html, /\/api\/auth\/password/);
+});
+
 test('服务端管理入口覆盖举报、账号治理、申诉和审计', () => {
   assert.match(html, /服务端治理台/);
   assert.match(html, /\/api\/admin\/reports/);

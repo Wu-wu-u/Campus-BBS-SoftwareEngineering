@@ -1,6 +1,6 @@
 # Review 3 需求—场景—测试追溯
 
-日期：2026-12-19。以 Review 1 的 UC01–UC12、Review 2 设计和本次用户新增需求为准。下表的用例号为 `Review3/tests/browser_regression.py` 的序号；当前已验证基线为 Chromium、Edge、Firefox 各 69/69，Node 数据层、可访问性、账号服务和 PostgreSQL 服务端测试 66/66，PostgreSQL Repository 7/7，组合 Node 测试 72/72。账号服务原型已提供密码哈希、会话、RBAC、失败锁定、申诉和审计；论坛单页仍可独立使用 localStorage 演示，服务端入口使用 PostgreSQL 适配器。
+日期：2026-12-19。以 Review 1 的 UC01–UC12、Review 2 设计和本次用户新增需求为准。下表的用例号为 `Review3/tests/browser_regression.py` 的序号；当前已验证基线为 Chromium、Edge、Firefox 各 69/69，Node 数据层、可访问性、账号服务和 PostgreSQL 服务端测试 67/67，PostgreSQL Repository 7/7，组合 Node 测试 73/73。账号服务原型已提供密码哈希、会话、RBAC、失败锁定、申诉和审计；论坛单页仍可独立使用 localStorage 演示，服务端入口使用 PostgreSQL 适配器。
 
 | 来源 | 原型行为 / 规则 | 浏览器用例 | 当前证据边界 |
 |---|---|---|---|
