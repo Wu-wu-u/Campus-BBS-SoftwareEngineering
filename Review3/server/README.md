@@ -34,6 +34,7 @@
 - 私信也可以独立举报；版主处理后消息隐藏，双方后续读取不再返回该消息，举报同样保留高风险升级和证据指纹。
 - 服务端拒绝帖子、回复和私信中的 `javascript:`、`vbscript:` 以及 HTML / JavaScript `data:` 链接；普通 HTTPS 外链仍需生产环境安全信誉、恶意重定向和钓鱼检测。
 - `schema.sql` 提供 PostgreSQL 基线迁移：账号、角色、会话、帖子、回复、举报、治理动作和审计表包含外键、检查约束、举报去重索引和查询索引；部署时由迁移工具执行，不把 JSON 演示状态冒充生产数据库。
+- `postgresql-demo-seed.sql` 提供幂等虚构种子：角色、校园身份目录、账号名密码、角色绑定和版块目录；只用于演示数据库初始化。
 - moderator 可通过 `/api/admin/accounts/:id/status` 限制或恢复账号；限制原因随账号状态返回，限制账号保留阅读权限，所有写操作统一拒绝，限制时立即撤销该账号的全部会话。
 - 变更请求校验 `Origin`，仅接受本服务的本地来源。
 - 发帖、回复和举报在服务端按账号使用独立时间窗口限流，超限返回 429 和 `Retry-After`；浏览器端限制不是唯一防线。
@@ -62,6 +63,18 @@
 ```text
 node Review3/server/auth-service.cjs
 ```
+
+## PostgreSQL 演示初始化
+
+在已安装 PostgreSQL 的环境中执行：
+
+```text
+createdb campus_bbs_review3
+psql -d campus_bbs_review3 -f Review3/server/schema.sql
+psql -d campus_bbs_review3 -f Review3/server/postgresql-demo-seed.sql
+```
+
+当前 Node 服务端仍使用 JSON 适配器运行原型；`schema.sql` 和 `postgresql-demo-seed.sql` 已把账号名登录、校园身份目录、角色、版块和密码凭据落到 PostgreSQL 结构中，后续切换时按接口事务边界迁移，不把 JSON 文件伪装成数据库运行结果。
 
 默认监听 `http://127.0.0.1:8787`。
 

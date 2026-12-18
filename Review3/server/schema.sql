@@ -4,10 +4,25 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS users (
   id uuid PRIMARY KEY,
+  username text NOT NULL UNIQUE CHECK (username ~ '^[A-Za-z][A-Za-z0-9_]{3,31}$'),
   campus_no text NOT NULL UNIQUE,
   display_name text NOT NULL,
+  department text,
+  identity_type text CHECK (identity_type IN ('undergraduate', 'graduate', 'faculty', 'staff')),
+  account_status text NOT NULL DEFAULT 'active' CHECK (account_status IN ('active', 'enrolled', 'employed', 'inactive')),
+  external_subject text UNIQUE,
   status text NOT NULL CHECK (status IN ('active', 'restricted', 'deleted')),
   created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS campus_identity_registry (
+  campus_no text PRIMARY KEY,
+  display_name text NOT NULL,
+  department text NOT NULL,
+  identity_type text NOT NULL CHECK (identity_type IN ('undergraduate', 'graduate', 'faculty', 'staff')),
+  account_status text NOT NULL CHECK (account_status IN ('enrolled', 'employed', 'inactive')),
+  external_subject text UNIQUE,
+  verified_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE IF NOT EXISTS password_credentials (
