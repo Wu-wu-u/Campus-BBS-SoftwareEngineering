@@ -62,3 +62,11 @@ test('服务端社交入口覆盖私信、通知和屏蔽操作', () => {
   assert.match(html, /\/api\/account\/notifications/);
   assert.match(html, /\/api\/account\/blocks/);
 });
+
+test('服务端管理入口覆盖举报、账号治理、申诉和审计', () => {
+  assert.match(html, /服务端治理台/);
+  assert.match(html, /\/api\/admin\/reports/);
+  assert.match(html, /\/api\/admin\/accounts/);
+  assert.match(html, /\/api\/admin\/appeals/);
+  assert.match(html, /\/api\/admin\/audit/);
+});
