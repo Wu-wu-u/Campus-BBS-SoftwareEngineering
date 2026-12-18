@@ -12,12 +12,22 @@ function cookie(req) { const item = (req.headers.cookie || '').split(';').map(va
 function digest(token) { return crypto.createHash('sha256').update(token, 'utf8').digest(); }
 function evidence(text) { const value = String(text || ''); return { hash: crypto.createHash('sha256').update(value, 'utf8').digest('hex'), excerpt: value.slice(0, 200) }; }
 function publicUser(user) { return { id: user.id, username: user.username, displayName: user.display_name, department: user.department, identityType: user.identity_type, status: user.status, roles: user.roles || [] }; }
+function trustedOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin || ['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return true;
+  try {
+    const parsed = new URL(origin);
+    const host = String(req.headers.host || '127.0.0.1:8788');
+    return ['http:', 'https:'].includes(parsed.protocol) && parsed.host === host;
+  } catch { return false; }
+}
 
 function createPostgresAuthServer(pool) {
   const repo = createPostgresRepository(pool);
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
+      if (!trustedOrigin(req)) return json(res, 403, { error: '不接受当前来源的变更请求' });
       if (req.method === 'GET' && url.pathname === '/api/health') return json(res, 200, { ok: true, database: 'postgresql' });
       if (req.method === 'GET' && url.pathname === '/') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'index.html'), 'text/html; charset=utf-8');
       if (req.method === 'GET' && url.pathname === '/culture.js') return staticFile(res, path.join(__dirname, '..', '..', 'assets', 'UI原型', 'culture.js'), 'text/javascript; charset=utf-8');
@@ -122,4 +132,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { createPostgresAuthServer };
+module.exports = { createPostgresAuthServer, trustedOrigin };

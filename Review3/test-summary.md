@@ -2,7 +2,7 @@
 
 ## 当前质量工具与回归快照（2026-12-18）
 
-当前 `review3` 提交已通过 Node.js 数据层、页面可访问性和账号服务测试 **62/62**，PostgreSQL Repository 测试 **4/4**；Semgrep OSS 扫描 132 个 Git 跟踪文件、168 条规则且 **0 findings**，ESLint **0 errors / 0 warnings**，CodeQL JavaScript/TypeScript 与 GitHub Actions **201 条规则 / 0 findings**。最新 GitHub Actions `Prototype checks` 已成功完成，包含数据回归和浏览器回归。详细原始结果见 `quality-results/`。
+当前 `review3` 提交已通过 Node.js 数据层、页面可访问性、账号服务和 PostgreSQL 服务端测试 **63/63**，PostgreSQL Repository 测试 **4/4**；Semgrep OSS 扫描 132 个 Git 跟踪文件、168 条规则且 **0 findings**，ESLint **0 errors / 0 warnings**，CodeQL JavaScript/TypeScript 与 GitHub Actions **201 条规则 / 0 findings**。最新 GitHub Actions `Prototype checks` 已成功完成，包含数据回归和浏览器回归。详细原始结果见 `quality-results/`。
 
 当前源码完成 Chromium、Edge、Firefox 各 **69/69**；新增用例覆盖举报隐藏/恢复、帖子/回复创建、收藏、赞踩、失败治理操作审计事件、本地审计 JSON 导出、失败结果筛选和服务端入口结构。随后 Chromium 连续操作 60.336 秒、79 轮，页面异常 0 条，最终 18 条帖子和 0 条收藏保持正确，五类交互 p95 均低于探索性目标。稳定性详情见 [性能与连续操作报告](performance-stability.md)。
 
