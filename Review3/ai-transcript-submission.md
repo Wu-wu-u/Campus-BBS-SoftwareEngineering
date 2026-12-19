@@ -1,6 +1,6 @@
 # AI 对话历史提交说明
 
-课程 PPT 第 13 页要求 AI 使用说明和**对话历史数据**。本目录的 `ai-usage.md` 是方法与核验说明，`ai-conversation-notes.md` 是整理摘要；两者都不能冒充平台原始聊天。
+课程 PPT 第 13 页要求 AI 使用说明和**对话历史数据**。本目录的 `ai-usage.md` 是方法与核验说明，`AI-CONVERSATION-RECORD.md` 是主题索引和整理记录；两者都不能冒充平台原始聊天。
 
 ## 建议的提交包
 

@@ -22,4 +22,4 @@
 | 安全性 / 可靠性 | [工程设计](engineering-design.md) + [浏览器验收](browser-regression.md) |
 | 代码质量 / 注释 | [SonarQube 记录](sonarqube-analysis.md) + 源码注释 |
 | 测试 | [测试总结](test-summary.md) + `tests/` |
-| AI 使用 | [ai-usage.md](ai-usage.md) + [对话摘要](ai-conversation-notes.md) |
+| AI 使用 | [ai-usage.md](ai-usage.md) + [AI 对话记录](AI-CONVERSATION-RECORD.md) |
