@@ -40,6 +40,53 @@
 - 发帖、回复和举报在服务端按账号使用独立时间窗口限流，超限返回 429 和 `Retry-After`；浏览器端限制不是唯一防线。
 - PostgreSQL 登录失败按账号原子计数，连续 5 次失败锁定 15 分钟；成功登录会清零失败计数。字段和约束见 `migrations/003_login_lockout.sql`。
 
+## 权限协议与治理约定
+
+服务端从会话和数据库角色读取权限，前端页面只负责展示入口。每个写请求先校验来源、会话、账号状态、资源归属和角色，再执行事务并写入审计事件。
+
+| 角色 | 可执行操作 | 禁止操作 |
+|---|---|---|
+| `student` | 浏览、搜索、发帖、回复、编辑本人内容、收藏、投票、赞踩、举报、私信、屏蔽、查看本人通知/会话、提交申诉、导出和注销本人数据 | 处理举报、隐藏内容、限制账号、查看管理审计 |
+| `moderator` | 继承 `student`；读取举报队列、处理帖子/回复/私信举报、隐藏/恢复内容、限制/恢复账号、审核申诉、查看近期审计 | 导出完整审计、修改角色来源、直接读取密码或会话令牌 |
+| `admin` | 继承 `moderator`；导出完整审计、执行管理初始化和环境级配置 | 读取密码哈希明文、绕过审计写入 |
+
+账号角色由已验证校园身份的 `groups` 声明映射：`bbs-admin → admin`，`bbs-moderator → moderator`，其他有效身份 → `student`。请求体中的 `role`、`actorId` 和 `userId` 不参与授权。账号限制保留阅读权限，拒绝发帖、回复、举报、私信、投票、赞踩和积分互动，并立即撤销全部活动会话。
+
+### HTTP 接口协议
+
+所有 JSON 请求使用 `Content-Type: application/json`。变更请求必须携带同源 `Origin` 和 HttpOnly `bbs_session` Cookie。成功响应返回资源或 `{ ok: true }`；失败响应统一返回 `{ error: string }`，状态码使用 `400` 参数错误、`401` 未登录、`403` 权限/账号状态拒绝、`404` 资源不存在、`409` 重复操作、`429` 频率超限。
+
+| 方法 | 路径 | 认证 / 权限 | 作用 |
+|---|---|---|---|
+| GET | `/api/health` | 无 | 健康检查 |
+| POST | `/api/auth/register` | 无 | 校园身份核验后创建账号 |
+| POST | `/api/auth/login` | 无 | 账号名密码登录，失败计数和锁定 |
+| POST | `/api/auth/logout` | 会话 | 撤销当前账号会话 |
+| GET | `/api/auth/me` | 会话 | 返回当前会话绑定的用户和角色 |
+| POST | `/api/auth/password-reset/request` | 无 | 按校园身份发起找回，统一响应防枚举 |
+| POST | `/api/auth/password-reset/confirm` | 找回令牌 | 一次性令牌重置密码并撤销会话 |
+| POST | `/api/auth/password` | 会话 | 修改密码并撤销旧会话 |
+| GET/POST | `/api/content/posts` | GET 无；POST 会话 | 查询可见帖子 / 创建帖子 |
+| POST | `/api/content/posts/:id/replies` | 会话 | 创建回复，校验作者、账号状态和频率 |
+| POST | `/api/content/posts/:id/reports` | 会话 | 举报帖子，按举报者和目标去重 |
+| POST | `/api/content/posts/:postId/replies/:replyId/reports` | 会话 | 举报回复，支持高风险升级 |
+| GET | `/api/admin/reports` | moderator/admin | 查看待处理举报 |
+| POST | `/api/admin/reports/:id` | moderator/admin | 驳回、隐藏或恢复举报目标 |
+| POST | `/api/admin/accounts/:id/status` | moderator/admin | 限制或恢复账号，原因必填 |
+| POST/GET | `/api/account/appeals` | 会话 | 提交或查看本人申诉 |
+| POST | `/api/admin/appeals/:id` | moderator/admin | 审核申诉并记录决定 |
+| GET | `/api/admin/audit` | moderator/admin | 查看近期审计事件 |
+| GET | `/api/admin/audit/export` | admin | 导出完整审计并记录导出动作 |
+| GET/DELETE | `/api/account` | 会话 | 导出本人数据 / 确认注销账号 |
+| GET/POST | `/api/account/sessions` | 会话 | 查看会话 / 撤销其他会话 |
+| POST | `/api/account/messages/:id/reports` | 会话 | 举报私信并进入治理队列 |
+
+审计事件至少记录 `actorId`、`action`、`targetType`、`targetId`、`result`、`reason`、`createdAt` 和 `requestId`。治理操作先写业务状态，再写审计；失败时事务回滚。演示配置保留全部审计，管理员可以按部署要求设置归档周期、访问范围和备份策略。
+
+### 管理员初始化协议
+
+初始化顺序固定为：执行 schema → 执行迁移 → 导入虚构种子 → 绑定已验证校园身份组 → 使用管理员账号登录 → 检查 `/api/auth/me` → 执行一次审计查询和导出。管理员首次登录后应立即更换演示密码，并将角色组、审计留存周期、备份位置和告警接收人写入部署配置。所有初始化和角色变更必须保留审计记录。
+
 ## 校园身份字段映射样例
 
 `campus-sso-mapping.example.json` 提供了一套可演示的 OIDC 字段映射。样例把身份系统声明映射为服务端用户字段：
@@ -79,7 +126,8 @@ psql -d campus_bbs_review3 -f Review3/server/postgresql-demo-seed.sql
 
 ```text
 docker compose -f Review3/server/docker-compose.postgres.yml up -d
-$env:DATABASE_URL = "postgres://review3:review3_demo_password@127.0.0.1:5432/campus_bbs_review3"+npm install
+$env:DATABASE_URL = "postgres://review3:review3_demo_password@127.0.0.1:5432/campus_bbs_review3"
+npm install
 npm run db:check
 node Review3/server/postgres-auth-service.cjs
 ```

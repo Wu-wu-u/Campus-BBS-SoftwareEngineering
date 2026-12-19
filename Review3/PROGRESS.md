@@ -21,6 +21,13 @@
 - SonarQube Cloud：缺少组织名 / 项目键 / SONAR_TOKEN，需 Wu-wu-u 团队在 SonarQube Cloud 授权 GitHub 仓库并添加三个仓库 secret。Cloud 工作流 [sonarcloud.yml](../.github/workflows/sonarcloud.yml) 已就绪，接入后自动扫描。
 - AI 对话原始导出：需从平台导出，仓库目前只有整理摘要。
 
+## 协议文档与展示稿收口（2026-12-19）
+
+- 更新 `server/README.md`：补齐 student / moderator / admin 权限矩阵、校园身份 groups 映射、统一 JSON 错误协议、完整 API 路由表、管理员初始化顺序、审计字段和留存策略。
+- 更新 `requirements-traceability.md` 与 `rubric-and-commitment-audit.md`：移除与当前代码不一致的“登录未实现 / 服务端权限未实现”旧结论，改为当前实现证据和部署环境边界。
+- 重新生成 `Review3-原型与测试-最终成果-v24.pptx`，48 页，新增服务端权限矩阵、API 协议总览、管理员初始化与审计留存三页；PPT 中的角色来源、接口路径、错误码和测试证据与文档一致。
+- 验证：Node 76/76、Chromium 69/69、`git diff --check` 通过。
+
 ## 未验证边界
 
 - 真实手机触摸、多人并发、小时级长稳、PostgreSQL 事务和生产部署级密钥 / 风险控制。

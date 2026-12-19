@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'Review3' / 'screenshots'
-OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v23.pptx'
+OUT = ROOT / 'Review3' / 'Review3-原型与测试-最终成果-v24.pptx'
 
 # Palette
 NAVY = RGBColor(0x1F, 0x3A, 0x5F)
@@ -167,6 +167,67 @@ add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-01-permission.svg', 0.45, 1.5, 1
 s = new_slide(prs)
 header(s, '账号登录、会话与 RBAC', '密码哈希、会话 Cookie、失败锁定、角色授权、申诉和审计已由本地服务端原型实现')
 add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-06-auth-session.svg', 0.45, 1.5, 12.4, 5.75)
+
+# ---------------------------------------------------------------- 服务端权限矩阵
+s = new_slide(prs)
+header(s, '服务端权限矩阵', '服务端从会话和角色读取权限，前端入口不能替代授权判断')
+cols = [('角色', 0.55, 1.65), ('允许的操作', 2.35, 6.2), ('禁止与审计边界', 8.75, 4.0)]
+for title, x, w in cols:
+    add_rect(s, x, 1.35, w, 0.55, NAVY, None)
+    add_text(s, x + 0.12, 1.49, w - 0.24, 0.25, [(title, 13, True, WHITE)], align=PP_ALIGN.CENTER)
+matrix = [
+    ('student', '浏览、搜索、发帖、回复、编辑本人内容、收藏、投票、赞踩、举报、私信、屏蔽、申诉、导出和注销本人数据', '不能处理举报、隐藏内容、限制账号或查看管理审计'),
+    ('moderator', '继承 student；查看举报队列，处理帖子 / 回复 / 私信举报，隐藏 / 恢复内容，限制 / 恢复账号，审核申诉，查看近期审计', '不能导出完整审计，不能修改角色来源，不能读取密码或令牌'),
+    ('admin', '继承 moderator；导出完整审计，执行管理员初始化和环境配置', '不能读取密码明文，所有角色变更和导出都写入审计'),
+]
+for i, row in enumerate(matrix):
+    y = 1.92 + i * 1.45
+    fill = FAINT if i % 2 == 0 else WHITE
+    for (txt, x, w) in zip(row, [0.55, 2.35, 8.75], [1.65, 6.2, 4.0]):
+        add_rect(s, x, y, w, 1.28, fill, LINE)
+        add_text(s, x + 0.14, y + 0.14, w - 0.28, 0.98, [(txt, 11.5 if x != 0.55 else 13, x == 0.55, BLUE if x == 0.55 else INK)], anchor=MSO_ANCHOR.MIDDLE)
+add_rect(s, 0.55, 6.35, 12.2, 0.55, RGBColor(0xE9, 0xF5, 0xEE), LINE)
+add_text(s, 0.8, 6.5, 11.7, 0.25, [('角色来源：已验证校园身份 groups 映射 bbs-admin → admin、bbs-moderator → moderator，其余有效身份 → student；请求体中的 role / actorId 不参与授权。', 11.5, False, INK)])
+
+# ---------------------------------------------------------------- API 协议
+s = new_slide(prs)
+header(s, '服务端 API 协议总览', '认证、内容、治理和账户隐私接口使用统一 JSON 错误协议')
+api_rows = [
+    ('认证', 'POST /api/auth/register · POST /api/auth/login · POST /api/auth/logout · GET /api/auth/me · POST /api/auth/password-reset/* · POST /api/auth/password', '校园身份注册、账号密码登录、会话、找回、改密和旧会话撤销'),
+    ('内容', 'GET/POST /api/content/posts · POST /api/content/posts/:id/replies', '可见帖子查询、发帖、回复；服务端读取会话作者并校验账号状态'),
+    ('治理', 'POST /api/content/posts/:id/reports · POST /api/content/posts/:postId/replies/:replyId/reports · GET/POST /api/admin/reports/:id', '举报去重、高风险升级、驳回、隐藏、恢复和处理回执'),
+    ('账号治理', 'POST /api/admin/accounts/:id/status · POST/GET /api/account/appeals · POST /api/admin/appeals/:id', '限制 / 恢复账号、提交申诉和管理者审核'),
+    ('审计隐私', 'GET /api/admin/audit · GET /api/admin/audit/export · GET/DELETE /api/account · GET/POST /api/account/sessions', '近期审计、完整导出、个人数据导出 / 注销和会话管理'),
+    ('社交', 'POST/GET /api/account/messages/:id · GET/POST /api/account/notifications · POST /api/account/blocks/:id · POST /api/account/messages/:id/reports', '私信、通知已读、屏蔽和私信举报'),
+]
+y = 1.35
+for i, (group, path, desc) in enumerate(api_rows):
+    fill = FAINT if i % 2 == 0 else WHITE
+    add_rect(s, 0.55, y, 1.55, 0.82, NAVY if i < 2 else BLUE, None)
+    add_text(s, 0.65, y + 0.12, 1.35, 0.55, [(group, 12, True, WHITE)], align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    add_rect(s, 2.2, y, 5.75, 0.82, fill, LINE)
+    add_text(s, 2.38, y + 0.12, 5.4, 0.55, [(path, 10.3, True, INK)], anchor=MSO_ANCHOR.MIDDLE)
+    add_rect(s, 8.05, y, 4.7, 0.82, fill, LINE)
+    add_text(s, 8.25, y + 0.12, 4.3, 0.55, [(desc, 10.5, False, INK)], anchor=MSO_ANCHOR.MIDDLE)
+    y += 0.9
+add_text(s, 0.55, 6.88, 12.2, 0.3, [('变更请求要求同源 Origin + HttpOnly bbs_session；错误统一为 { error }，使用 400 / 401 / 403 / 404 / 409 / 429 表达参数、认证、权限、资源、重复和限流结果。', 11.5, False, MUTE)])
+
+# ---------------------------------------------------------------- 管理初始化与审计
+s = new_slide(prs)
+header(s, '管理员初始化与审计留存', '管理员角色来源、初始化顺序和审计字段形成可追踪的治理协议')
+add_svg(s, ROOT / 'Review3' / 'diagrams' / 'fig-05-test-evidence.svg', 0.45, 1.45, 6.3, 5.35)
+add_rect(s, 7.05, 1.45, 5.7, 5.35, FAINT, LINE)
+add_text(s, 7.35, 1.75, 5.1, 0.35, [('初始化顺序', 18, True, NAVY)])
+bullets(s, 7.35, 2.25, 4.95, 2.15, [
+    '执行 schema、迁移和虚构种子，创建角色与校园身份目录。',
+    '绑定已验证校园身份组，使用管理员账号登录并检查 /api/auth/me。',
+    '执行一次近期审计查询和完整审计导出，确认导出动作自身已记录。',
+], 12)
+add_text(s, 7.35, 4.65, 5.1, 0.35, [('审计字段与留存', 18, True, NAVY)])
+bullets(s, 7.35, 5.1, 4.95, 1.35, [
+    '字段：actorId、action、targetType、targetId、result、reason、createdAt、requestId。',
+    '治理失败回滚；管理员按部署要求设置归档周期、访问范围、备份位置和告警接收人。',
+], 12)
 
 # ---------------------------------------------------------------- 系统架构
 def layer(y, title, desc, fill, text=WHITE):
@@ -615,7 +676,7 @@ for x, fill, title, color in [(0.55, RGBColor(0xE9, 0xF5, 0xEE), '已实现', RG
     add_rect(s, x, 1.3, 3.95, 5.85, fill, LINE)
     add_text(s, x+0.25, 1.55, 3.4, 0.35, [(title, 18, True, color)])
 bullets(s, 0.8, 2.0, 3.4, 4.7, ['搜索、分页、详情、发帖、回复、收藏、投票、积分', '举报、隐藏 / 恢复、账号限制 / 恢复、审计、申诉', '密码登录、会话、会话撤销、失败锁定、RBAC、屏蔽', '数据导出 / 注销、私信通知、异常恢复、窄屏、键盘'], 12)
-bullets(s, 4.95, 2.0, 3.4, 4.7, ['完整前后端论坛业务闭环仍有 localStorage 模式', '真实 PostgreSQL 事务、备份恢复和并发压测', '人工值班升级、私信举报和持续骚扰合并处理', '校园统一身份认证、生产邮件投递、MFA 人工恢复、证据长期保全'], 12)
+bullets(s, 4.95, 2.0, 3.4, 4.7, ['完整前后端论坛业务闭环仍保留 localStorage 演示模式', '真实 PostgreSQL 事务、备份恢复和并发压测属于部署验收', '人工值班升级、私信举报和持续骚扰合并处理属于运营流程', '校园统一身份认证、生产邮件投递、MFA 人工恢复、证据长期保全属于接入项'], 12)
 bullets(s, 9.1, 2.0, 3.35, 4.7, ['GitHub Actions Secret、环境保护和分支保护', 'SonarQube Cloud 项目授权与 Token', '生产 PostgreSQL、SSO、TLS 和环境变量', '生产值班、备份、告警和审计留存', '真实设备、屏幕阅读器和并发环境'], 12)
 
 # ---------------------------------------------------------------- 结尾前交付矩阵
